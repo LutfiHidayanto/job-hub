@@ -4,17 +4,17 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S02 – M1 tasks 5–7
-**Branch:** `main` · **Last commit:** `ci: add test, ingest, digest and keepalive workflows` · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S02 – M1 tasks 5–7 done
+**Branch:** `main` · **Last commit:** `docs: mark task 7 done` · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Finish task 7:** once the three secrets are set, run `gh workflow run ingest.yml` once and check it succeeds, then tick task 7. Then task 8 (web auth).
+1. **Task 8 – web auth** (see below; risky, so `/code-review` after).
 
 **Waiting on user:**
-- Set the GitHub Secrets `DATABASE_URL`, `DISCORD_WEBHOOK_REMOTE_IT`, `DISCORD_WEBHOOK_DEADLINES` (`gh secret set <name>`).
+- Nothing. GitHub Secrets are set; manual ingest and digest runs passed on 2026-12-21.
 
 ---
 
@@ -32,7 +32,7 @@
 - [x] 4. Ingest core: job model, normalization, dedupe hash + `source_job_id`, IDR conversion (annual→monthly; Frankfurter, fall back to last saved rates), preference filters, per-source try/except, `scrape_runs` row. Done: tests pass; a failing fake source doesn't stop others.
 - [x] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
 - [x] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
-- [ ] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
+- [x] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
 - [ ] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects.
 - [ ] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
 - [ ] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
