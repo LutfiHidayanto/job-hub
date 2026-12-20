@@ -1,0 +1,39 @@
+import io
+from contextlib import redirect_stdout
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+
+from jobhub_ingest import db
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def render_migration_sql() -> str:
+    buffer = io.StringIO()
+    config = Config(str(ROOT / "alembic.ini"), stdout=buffer)
+    with redirect_stdout(buffer):
+        command.upgrade(config, "head", sql=True)
+    return buffer.getvalue()
+
+
+def test_migration_creates_every_table_and_column_the_code_knows():
+    sql = render_migration_sql()
+    for table in db.metadata.tables.values():
+        block = sql.split(f"CREATE TABLE {table.name} (")[1].split(";")[0]
+        columns = {line.split()[0] for line in block.splitlines() if line.strip()}
+        for column in table.columns:
+            assert column.name in columns, f"{table.name}.{column.name}"
+
+
+def test_migration_seeds_defaults():
+    sql = render_migration_sql()
+    for expected in ["Ghosted", "Software Engineer", "e-Meterai"]:
+        assert expected in sql
+
+
+def test_neon_urls_use_psycopg():
+    assert db.database_url("postgresql://u:p@h/d") == "postgresql+psycopg://u:p@h/d"
+    assert db.database_url("postgres://h/d") == "postgresql+psycopg://h/d"
+    assert db.database_url("postgresql+psycopg://h/d") == "postgresql+psycopg://h/d"

@@ -1,0 +1,138 @@
+"""Table definitions and the engine factory. Alembic (migrations/) owns the real schema."""
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Engine,
+    ForeignKey,
+    Integer,
+    MetaData,
+    Numeric,
+    Table,
+    Text,
+    create_engine,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY
+
+metadata = MetaData()
+
+
+def _id() -> Column:
+    return Column("id", Integer, primary_key=True)
+
+
+def _timestamp(name: str) -> Column:
+    return Column(name, DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+jobs = Table(
+    "jobs",
+    metadata,
+    _id(),
+    Column("dedupe_hash", Text, nullable=False),
+    Column("source", Text, nullable=False),
+    Column("source_job_id", Text),
+    Column("track", Text, nullable=False),
+    Column("title", Text, nullable=False),
+    Column("company", Text, nullable=False),
+    Column("location", Text),
+    Column("geo_eligibility", Text),
+    Column("work_mode", Text),
+    Column("timezone_overlap", Boolean),
+    Column("seniority", Text),
+    Column("hiring_type", Text),
+    Column("salary_raw", Text),
+    Column("salary_monthly_idr", BigInteger),
+    Column("deadline_at", DateTime(timezone=True)),
+    Column("posted_at", DateTime(timezone=True)),
+    Column("apply_url", Text, nullable=False),
+    Column("description_snippet", Text),
+    Column("feed_status", Text, nullable=False, server_default="new"),
+    _timestamp("created_at"),
+)
+
+pipeline_stages = Table(
+    "pipeline_stages",
+    metadata,
+    _id(),
+    Column("name", Text, nullable=False),
+    Column("position", Integer, nullable=False),
+)
+
+applications = Table(
+    "applications",
+    metadata,
+    _id(),
+    Column("job_id", ForeignKey("jobs.id"), nullable=False),
+    Column("stage_id", ForeignKey("pipeline_stages.id"), nullable=False),
+    Column("cv_version", Text),
+    Column("applied_at", Date),
+    Column("deadline_at", Date),
+    Column("next_action_date", Date),
+    Column("next_action_note", Text),
+    Column("stage_notes", Text),
+    _timestamp("updated_at"),
+)
+
+search_preferences = Table(
+    "search_preferences",
+    metadata,
+    _id(),
+    Column("include_keywords", ARRAY(Text), nullable=False),
+    Column("exclude_keywords", ARRAY(Text), nullable=False),
+    Column("seniority_levels", ARRAY(Text), nullable=False),
+    Column("locations", ARRAY(Text), nullable=False),
+    Column("remote_regions", ARRAY(Text), nullable=False),
+    Column("min_salary_idr", BigInteger),
+    Column("enabled_sources", ARRAY(Text), nullable=False),
+    _timestamp("updated_at"),
+)
+
+document_checklist = Table(
+    "document_checklist",
+    metadata,
+    _id(),
+    Column("doc_name", Text, nullable=False),
+    Column("category", Text, nullable=False),
+    Column("status", Text, nullable=False, server_default="missing"),
+    Column("expiry_date", Date),
+    Column("local_note", Text),
+    _timestamp("updated_at"),
+)
+
+scrape_runs = Table(
+    "scrape_runs",
+    metadata,
+    _id(),
+    Column("source", Text, nullable=False),
+    Column("started_at", DateTime(timezone=True), nullable=False),
+    Column("finished_at", DateTime(timezone=True), nullable=False),
+    Column("status", Text, nullable=False),
+    Column("jobs_found", Integer, nullable=False),
+    Column("new_jobs_added", Integer, nullable=False),
+    Column("error_message", Text),
+)
+
+fx_rates = Table(
+    "fx_rates",
+    metadata,
+    Column("currency", Text, primary_key=True),
+    Column("idr_per_unit", Numeric, nullable=False),
+    _timestamp("updated_at"),
+)
+
+
+def database_url(url: str) -> str:
+    """Neon hands out postgresql:// URLs; SQLAlchemy would pick psycopg2 for those."""
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url.removeprefix(prefix)
+    return url
+
+
+def make_engine(url: str) -> Engine:
+    return create_engine(database_url(url), pool_pre_ping=True)
