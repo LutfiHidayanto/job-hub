@@ -4,17 +4,17 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S02 – M1 tasks 5–6
-**Branch:** `main` · **Last commit:** `fix: keep sending alerts after a refused message` · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S02 – M1 tasks 5–7
+**Branch:** `main` · **Last commit:** `ci: add test, ingest, digest and keepalive workflows` · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 7 – GitHub Actions** (see below). Ask before adding workflows. Secrets needed: `DATABASE_URL`, `DISCORD_WEBHOOK_REMOTE_IT`, `DISCORD_WEBHOOK_DEADLINES`.
+1. **Finish task 7:** once the three secrets are set, run `gh workflow run ingest.yml` once and check it succeeds, then tick task 7. Then task 8 (web auth).
 
 **Waiting on user:**
-- Nothing. Discord webhooks are in `ingest/.env`.
+- Set the GitHub Secrets `DATABASE_URL`, `DISCORD_WEBHOOK_REMOTE_IT`, `DISCORD_WEBHOOK_DEADLINES` (`gh secret set <name>`).
 
 ---
 
@@ -88,6 +88,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 ## Gotchas & known issues
 
+- Public repo: https://github.com/LutfiHidayanto/job-hub. Commits use the GitHub noreply email (history rewritten 2026-12-21, before the first push).
+- Keep Actions usage low: path-filtered CI, timeouts, no repeated manual runs.
 - A Discord alert that fails is not re-sent (the job is already stored); the run exits non-zero.
 - Neon project `job-hub` (Singapore), Postgres 18.7. Env files come from `neon env pull --file <path>`. It has AI Gateway and Functions enabled; unused, and never add a card for them.
 - We Work Remotely's combined `remote-programming-jobs.rss` is stale (nothing after 2026-11-21); ingest reads the four category feeds instead.
