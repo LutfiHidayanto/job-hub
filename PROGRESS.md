@@ -14,6 +14,7 @@
 1. **Task 14 – Deploy to Vercel (ask first).** The last M1 task.
    - Project root is `web/`, Node 26. Env vars: `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET` (the user sets the secrets). Hobby plan only, no card.
    - Deploy not approved yet (asked 2026-12-21: push only). On the live site check sign-in, that signed-out `/login.rsc` and `/login.segments/*` redirect, the feed, a drag on a phone, and one Quick Add fetch.
+   - The login limit trusts `x-real-ip` / `x-forwarded-for`, unverified on Vercel: send 11 wrong passwords with a different fake value each time; the 11th must still be refused.
    - Then `/code-review` on the whole M1 diff before marking M1 done.
    - **Done when:** live URL, login works, feed shows ingested jobs.
 
@@ -67,6 +68,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
 | 2026-12-21 | Quick Add fetches on `GET /add?url=`, and checks the resolved address at connect time | A plain GET form needs no client code; with private addresses refused, a forged link can only fetch a public page | Fetching from a POST action; no DNS check |
+| 2026-12-21 | Login limit is per address only (10 per 15 min), no overall cap | A shared cap lets a stranger lock the owner out | Overall cap |
 | 2026-12-21 | Login uses `APP_PASSWORD` (16+ chars) and `SESSION_SECRET` (32+), 30-day cookie | A stolen cookie can't be used to guess the password; changing the password signs out everywhere | One variable as both password and signing key |
 | 2026-12-20 | Stay on Postgres 18, not 19 | Neon's default; already migrated and tested; nothing needs 19 | New project on 19 |
 | 2026-12-20 | Node 26 on Vercel, Frankfurter for FX rates | Newest supported; Frankfurter needs no key and returns IDR/SGD/EUR | — |
