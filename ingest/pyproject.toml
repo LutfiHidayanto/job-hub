@@ -15,6 +15,7 @@ dependencies = [
 
 [project.scripts]
 jobhub-ingest = "jobhub_ingest:main"
+jobhub-digest = "jobhub_ingest.digest:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
