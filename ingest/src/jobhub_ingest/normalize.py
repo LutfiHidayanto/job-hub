@@ -1,0 +1,109 @@
+"""Turns a RawJob into a Job: geo eligibility, seniority, salary and the dedupe hash."""
+
+import hashlib
+import re
+import unicodedata
+
+from .models import Job, RawJob
+from .money import monthly_idr
+
+WIB_OFFSET = 7
+MAX_HOURS_FROM_WIB = 2
+SNIPPET_LENGTH = 500
+
+_GLOBAL = r"worldwide|anywhere|global"
+_INDONESIA = r"indonesia"
+_APAC = r"apac|asia|asia[- ]pacific|sea|south[- ]?east asia"
+_SENIORITY = [
+    # First match wins, so "Senior" beats a stray "intern" elsewhere in the title.
+    ("senior", r"senior|sr|lead|staff|principal|head|manager|director|architect|vp"),
+    ("mid", r"mid|mid[- ]level|intermediate"),
+    ("intern", r"intern|internship|magang"),
+    ("fresh_graduate", r"fresh graduate|new grad|graduate|trainee|odp|entry[- ]level"),
+    ("junior", r"junior|jr|associate"),
+]
+_COMPANY_SUFFIXES = {"inc", "llc", "ltd", "limited", "gmbh", "corp", "co", "pt", "tbk", "pte"}
+
+
+def has_word(pattern: str, text: str) -> bool:
+    return re.search(rf"\b(?:{pattern})\b", text, re.IGNORECASE) is not None
+
+
+def canonical(text: str) -> str:
+    """Lowercase words only, with common spelling variants joined."""
+    text = unicodedata.normalize("NFKC", text).lower()
+    text = re.sub(r"\b(full|front|back)[\s-]+(stack|end)\b", r"\1\2", text)
+    return " ".join(re.findall(r"[\w+#]+", text))
+
+
+def geo_eligibility(regions: list[str]) -> str | None:
+    """'global', 'apac' or 'id'; None when someone in Indonesia can't apply."""
+    text = ", ".join(r for r in regions if r.strip())
+    if not text:
+        return "global"
+    if has_word(_INDONESIA, text):
+        return "id"
+    if has_word(_APAC, text):
+        return "apac"
+    if has_word(_GLOBAL, text):
+        return "global"
+    return None
+
+
+def timezone_overlap(utc_offsets: list[float]) -> bool | None:
+    if not utc_offsets:
+        return None
+    return any(abs(offset - WIB_OFFSET) <= MAX_HOURS_FROM_WIB for offset in utc_offsets)
+
+
+def seniority(title: str, stated: str | None) -> str | None:
+    for text in (title, stated or ""):
+        for level, pattern in _SENIORITY:
+            if has_word(pattern, text):
+                return level
+    return None
+
+
+def dedupe_hash(company: str, title: str, place: str) -> str:
+    company_words = canonical(company).split()
+    while len(company_words) > 1 and company_words[-1] in _COMPANY_SUFFIXES:
+        company_words.pop()
+    if len(company_words) > 1 and company_words[0] == "pt":
+        company_words.pop(0)
+    title = re.sub(r"[(\[][^)\]]*remote[^)\]]*[)\]]", " ", title, flags=re.IGNORECASE)
+    key = "|".join([" ".join(company_words), canonical(title), canonical(place)])
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def snippet(description: str | None) -> str | None:
+    if not description:
+        return None
+    text = " ".join(re.sub(r"<[^>]+>", " ", description).split())
+    return text[:SNIPPET_LENGTH] or None
+
+
+def normalize(raw: RawJob, rates: dict[str, float]) -> Job:
+    """Every source so far is a remote board, so track and work_mode are fixed."""
+    geo = geo_eligibility(raw.regions)
+    return Job(
+        # Boards word the same eligibility differently, so hash the bucket, not the text.
+        dedupe_hash=dedupe_hash(raw.company, raw.title, "remote"),
+        source=raw.source,
+        source_job_id=raw.source_job_id,
+        track="remote",
+        title=raw.title,
+        company=raw.company,
+        location=raw.location or ", ".join(raw.regions) or None,
+        geo_eligibility=geo,
+        work_mode="remote",
+        timezone_overlap=timezone_overlap(raw.utc_offsets),
+        seniority=seniority(raw.title, raw.seniority),
+        salary_raw=raw.salary_raw,
+        salary_monthly_idr=monthly_idr(
+            raw.salary_min, raw.salary_max, raw.salary_currency, raw.salary_period, rates
+        ),
+        deadline_at=raw.deadline_at,
+        posted_at=raw.posted_at,
+        apply_url=raw.apply_url,
+        description_snippet=snippet(raw.description),
+    )

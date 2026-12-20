@@ -1,0 +1,66 @@
+import pytest
+from factories import raw_job
+
+from jobhub_ingest.normalize import geo_eligibility, normalize, seniority
+
+
+@pytest.mark.parametrize(
+    ("regions", "expected"),
+    [
+        ([], "global"),
+        ([""], "global"),
+        (["Anywhere in the World"], "global"),
+        (["Worldwide"], "global"),
+        (["Indonesia", "Japan"], "id"),
+        (["APAC, Europe"], "apac"),
+        (["Southeast Asia"], "apac"),
+        (["USA Only"], None),
+        (["Eurasia Customs Union"], None),
+    ],
+)
+def test_geo_eligibility(regions, expected):
+    assert geo_eligibility(regions) == expected
+
+
+@pytest.mark.parametrize(
+    ("title", "stated", "expected"),
+    [
+        ("Senior Developer", None, "senior"),
+        ("Engineering Manager", None, "senior"),
+        ("Developer", "Senior", "senior"),
+        ("Software Engineer Intern", None, "intern"),
+        ("Jr. Developer", None, "junior"),
+        ("Internal Tools Developer", None, None),
+        ("Developer", "Any", None),
+    ],
+)
+def test_seniority(title, stated, expected):
+    assert seniority(title, stated) == expected
+
+
+def test_same_job_on_two_boards_has_one_hash():
+    first = raw_job(source="a", company="Acme, Inc.", title="Full-Stack Developer (Remote)",
+                    regions=["Worldwide"])
+    second = raw_job(source="b", company="ACME", title="Fullstack Developer",
+                     regions=["Anywhere in the World"])
+    assert normalize(first, {}).dedupe_hash == normalize(second, {}).dedupe_hash
+
+
+def test_different_titles_and_companies_differ():
+    hashes = {
+        normalize(raw_job(**fields), {}).dedupe_hash
+        for fields in ({}, {"company": "Other"}, {"title": "Junior Frontend Developer"})
+    }
+    assert len(hashes) == 3
+
+
+def test_normalize_fills_salary_timezone_and_snippet():
+    job = normalize(
+        raw_job(salary_min=12000, salary_currency="USD", salary_period="year",
+                utc_offsets=[-5, 8], description="<p>Hello   <b>there</b></p>"),
+        {"USD": 18000.0},
+    )
+    assert job.salary_monthly_idr == 18_000_000
+    assert job.timezone_overlap is True
+    assert job.description_snippet == "Hello there"
+    assert job.apply_url == "https://example.com/1"
