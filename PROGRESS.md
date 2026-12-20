@@ -4,14 +4,18 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S03 – M1 task 8 done
-**Branch:** `main` · **Last commit:** `docs: mark task 8 done` · **Tree:** clean
+**Last updated:** 2026-12-21 00:48 · **By session:** S03 – M1 task 8 done and pushed
+**Branch:** `main` · **Last commit:** `docs: hand off task 9` (local; `origin/main` is at `67cb08f`, web CI passed) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 9 – feed** (see below). Start every data read and Server Action with `requireSession()`.
+1. **Task 9 – feed.** Spec: `docs/prd.md` §4.1 and the UI line in §6. No database client exists in `web/` yet.
+   - `web/src/db/index.ts` (new): Drizzle over `@neondatabase/serverless`, using `DATABASE_URL`; tables are in `web/src/db/schema.ts`.
+   - `web/src/app/page.tsx` (replace the starter page): dense table, newest `posted_at` first, dismissed jobs hidden; tabs All / Remote / Private / CPNS-BUMN (`jobs.track`); filters; source name + link to `apply_url` on every row. `cacheComponents` is on, so request-time reads go inside `<Suspense>`.
+   - Server Actions: Save sets `feed_status='saved'` and creates the `applications` row in the first `pipeline_stages` position (one per job); Dismiss sets `dismissed`. Call `requireSession()` (`web/src/lib/session.ts`) in every action and data read.
+   - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, and the page shows ingested Neon jobs with Save and Dismiss persisting after a reload.
 
 **Waiting on user:**
 - Nothing now. Vercel needs `APP_PASSWORD` and `SESSION_SECRET` at task 14 (set locally on 2026-12-21).
@@ -33,7 +37,7 @@
 - [x] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
 - [x] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
 - [x] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
-- [x] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects.
+- [x] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects. (`79d0431`)
 - [ ] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
 - [ ] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
 - [ ] 11. Settings: edit preferences and stages. Done: next ingest run uses them.
@@ -91,6 +95,10 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 - Public repo: https://github.com/LutfiHidayanto/job-hub. Commits use the GitHub noreply email (history rewritten 2026-12-21, before the first push).
 - The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). No login attempt limit; the long password is the protection.
+- `fnm` is not on the Bash tool's PATH; call `$LOCALAPPDATA/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/fnm.exe exec --using=26 …`.
+- Claude is denied reading `.env*` files (including `web/.env.example`); the user checks and edits them.
+- To smoke-test login without the real password, pass throwaway `APP_PASSWORD` / `SESSION_SECRET` inline to `next start`; they override `.env.local`.
+- Unchecked: signed-out `/login.rsc` and `/login.segments/*` redirect to `/login`. Verify sign-in on the live site at task 14.
 - Keep Actions usage low: path-filtered CI, timeouts, no repeated manual runs.
 - A Discord alert that fails is not re-sent (the job is already stored); the run exits non-zero.
 - Neon project `job-hub` (Singapore), Postgres 18.7. Env files come from `neon env pull --file <path>`. It has AI Gateway and Functions enabled; unused, and never add a card for them.
@@ -110,8 +118,8 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 
 ### 2026-12-21 — S03 — M1 task 8
 - **Did:** password login, signed cookie, proxy; `/code-review` found short passwords were guessable, fixed with three nits.
-- **Verified:** 15 web tests, lint, typecheck, build; login smoke test on `next start`.
-- **Left off:** task 9. Not pushed.
+- **Verified:** 15 web tests, lint, typecheck, build; login smoke test on `next start`; app accepts the local login settings; web CI green.
+- **Left off:** task 9, not started. Pushed up to `67cb08f`.
 
 ### 2026-12-21 — S02 — M1 task 6
 - **Did:** Discord job alerts and `jobhub-digest`; `/code-review` found that one refused message dropped the later ones, fixed.
