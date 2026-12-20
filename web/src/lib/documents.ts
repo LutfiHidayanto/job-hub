@@ -11,6 +11,12 @@ export const STATUSES: Record<string, string> = {
   ready: "Ready",
 };
 
+/** True once the date has passed in Jakarta, the same day the digest uses. */
+export function isExpired(expiryDate: string | null, now: Date): boolean {
+  const today = now.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  return expiryDate !== null && expiryDate < today;
+}
+
 export function parseDocumentForm(data: FormData) {
   const docName = formText(data, "docName", 100);
   if (!docName) throw new Error("Invalid name");

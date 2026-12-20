@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { Nav } from "@/components/nav";
 import { Button } from "@/components/ui/button";
 import { listDocuments } from "@/lib/checklist";
-import { CATEGORIES, STATUSES } from "@/lib/documents";
+import { CATEGORIES, isExpired, STATUSES } from "@/lib/documents";
+import { MAX_DATE, MIN_DATE } from "@/lib/form";
 
 import { addDocument, deleteDocument, updateDocument } from "./actions";
 
@@ -23,6 +24,7 @@ export default function DocumentsPage() {
 
 async function Checklist() {
   const documents = await listDocuments();
+  const now = new Date();
 
   return (
     <>
@@ -34,7 +36,8 @@ async function Checklist() {
             <h2 className="font-semibold">
               {category}{" "}
               <span className="font-normal text-muted-foreground">
-                {rows.filter((row) => row.status === "ready").length} of {rows.length} ready
+                {rows.filter((row) => row.status === "ready" && !isExpired(row.expiryDate, now)).length} of{" "}
+                {rows.length} ready
               </span>
             </h2>
             <ul className="flex flex-col gap-2">
@@ -51,9 +54,12 @@ async function Checklist() {
                       Save
                     </Button>
                   </form>
+                  {isExpired(row.expiryDate, now) && (
+                    <span className="py-1 font-medium text-destructive">Expired</span>
+                  )}
                   {/* Two clicks, so a row isn't lost by accident. */}
                   <details className="relative">
-                    <summary className="cursor-pointer py-1">Delete</summary>
+                    <summary className="cursor-pointer py-1" aria-label={`Delete ${row.docName}`}>Delete</summary>
                     <form
                       action={deleteDocument.bind(null, row.id)}
                       className="absolute right-0 z-10 rounded-md border bg-background p-1 shadow"
@@ -92,6 +98,9 @@ function Fields({ document }: { document?: Awaited<ReturnType<typeof listDocumen
         aria-label={`Name${of}`}
         placeholder="Document name"
         required
+        // `required` alone lets a name of only spaces through, which the server refuses.
+        pattern=".*\S.*"
+        title="Document name"
         maxLength={100}
         defaultValue={document?.docName}
         className={`${field} min-w-48 flex-1`}
@@ -113,6 +122,8 @@ function Fields({ document }: { document?: Awaited<ReturnType<typeof listDocumen
         name="expiryDate"
         aria-label={`Expiry date${of}`}
         title="Expiry date"
+        min={MIN_DATE}
+        max={MAX_DATE}
         defaultValue={document?.expiryDate ?? ""}
         className={field}
       />

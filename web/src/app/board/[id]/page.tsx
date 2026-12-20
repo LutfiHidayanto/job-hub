@@ -7,6 +7,7 @@ import { OriginalLink } from "@/components/original-link";
 import { Button } from "@/components/ui/button";
 import { getApplication, listStages } from "@/lib/board";
 import { SOURCE_NAMES } from "@/lib/feed";
+import { MAX_DATE, MIN_DATE } from "@/lib/form";
 
 import { updateApplication } from "../actions";
 
@@ -74,7 +75,14 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         ).map(([name, label]) => (
           <label key={name} className="flex flex-col gap-1">
             {label}
-            <input type="date" name={name} defaultValue={application[name] ?? ""} className={field} />
+            <input
+              type="date"
+              name={name}
+              min={MIN_DATE}
+              max={MAX_DATE}
+              defaultValue={application[name] ?? ""}
+              className={field}
+            />
           </label>
         ))}
         <label className="flex flex-col gap-1">

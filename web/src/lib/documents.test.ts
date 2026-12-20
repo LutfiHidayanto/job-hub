@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseDocumentForm } from "./documents";
+import { isExpired, parseDocumentForm } from "./documents";
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
@@ -40,7 +40,21 @@ describe("parseDocumentForm", () => {
     [{ category: "Other" }, "Invalid category"],
     [{ status: "toString" }, "Invalid status"],
     [{ expiryDate: "2027-02-30" }, "Invalid date"],
+    [{ expiryDate: "0027-06-30" }, "Invalid date"],
   ])("refuses %j", (fields, message) => {
     expect(() => parseDocumentForm(form(fields))).toThrow(message);
+  });
+});
+
+describe("isExpired", () => {
+  // 18:00 UTC on 30 June is already 1 July in Jakarta.
+  const now = new Date("2027-06-30T18:00:00Z");
+
+  it.each([
+    ["2027-06-30", true],
+    ["2027-07-01", false],
+    [null, false],
+  ])("%s -> %s", (date, expired) => {
+    expect(isExpired(date, now)).toBe(expired);
   });
 });
