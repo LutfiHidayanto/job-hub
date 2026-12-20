@@ -4,17 +4,18 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–11 done
-**Branch:** `main` · **Last commit:** `docs: mark task 11 done` (local; `origin/main` is at `fc6bbd0`, web CI passed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–12 done
+**Branch:** `main` · **Last commit:** `docs: mark task 12 done` (local; `origin/main` is at `fc6bbd0`, web CI passed) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 12 – Document checklist.** Spec: `docs/prd.md` §4.3. Table `document_checklist` is already seeded.
-   - Status, expiry date, local-path note; **metadata only, never scans**. Follow the settings pattern (`web/src/lib/` parsing and reads, `actions.ts` next to the page, link in `web/src/components/nav.tsx`).
-   - Deleting a row is deleting data: `/code-review` once tests pass.
-   - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, and add / edit / delete persist on Neon.
+1. **Task 13 – Quick Add by URL.** Pre-fill from JSON-LD `JobPosting` / og tags → edit → job + application.
+   - The server fetches a URL the user types: only http(s), no private or local addresses (check redirects too), size limit and timeout. It adds a page that fetches and writes rows, so `/code-review` once tests pass.
+   - `jobs` needs `dedupe_hash`, `source`, `track`, `apply_url`: match the hash in `ingest/src/jobhub_ingest/normalize.py`, and new saves go to the first open stage as in `saveJob`.
+   - LinkedIn: logged-out guest pages only.
+   - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, fixture parser tests included, and a manual URL works.
 
 **Waiting on user:**
 - Nothing now. Vercel needs `APP_PASSWORD` and `SESSION_SECRET` at task 14 (set locally on 2026-12-21).
@@ -40,7 +41,7 @@
 - [x] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
 - [x] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
 - [x] 11. Settings: edit preferences and stages. Done: next ingest run uses them.
-- [ ] 12. Document checklist: status, expiry, local-path note; metadata only. Done: CRUD + tests.
+- [x] 12. Document checklist: status, expiry, local-path note; metadata only. Done: CRUD + tests.
 - [ ] 13. Quick Add by URL: pre-fill from JSON-LD `JobPosting` / og tags → edit → job + application. Done: fixture parser tests; a manual URL works.
 - [ ] 14. Deploy to Vercel (ask first). Done: live URL, login works, feed shows ingested jobs.
 
@@ -126,7 +127,9 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 - **Verified:** 54 web tests, lint (2 old warnings in generated `schema.ts`), typecheck, build; in Edge against Neon, a mouse drag and every edited field except applied date persisted across a reload; no console errors; test rows removed. Keyboard and touch dragging not tried.
 - **Then task 11:** `/settings` for preferences and stages; `/code-review` found that a decimal salary was saved 100× too large and new saves could land in a closed stage, both fixed with two nits.
 - **Verified:** 82 web tests, lint, typecheck, build; in Edge against Neon, ingest's `load_preferences()` returned the edited values; preferences and stages restored. A real ingest run was not started.
-- **Left off:** task 12, not started.
+- **Then task 12:** `/documents` checklist (metadata only); `/code-review` found that a blank name hit the error screen and a mistyped year was saved, both fixed with two nits. Date inputs on `/board/[id]` got the same limits.
+- **Verified:** 98 web tests, lint, typecheck, build; add, edit and delete in Edge against Neon; rows restored.
+- **Left off:** task 13, not started.
 
 ### 2026-12-21 — S04 — M1 task 9
 - **Did:** feed page with track tabs, filters, Save / Dismiss and source links.
