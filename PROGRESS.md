@@ -4,33 +4,44 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-20 · **By session:** S00 – project setup
-**Branch:** `main` · **Last commit:** `chore: set up lite kit` · **Tree:** clean
+**Last updated:** 2026-12-20 · **By session:** S01 – M1 planning
+**Branch:** `main` · **Last commit:** `docs: plan M1` · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Plan M1 in plan mode** (see Planning in `CLAUDE.md`), from `docs/prd.md`; done when: the plan is approved and its tasks are written under "Current milestone".
-2. Install the toolchain as M1's first task: uv, Python 3.15 (through uv), Node 26 LTS through a version manager so other projects keep Node 22; done when: all three report the expected versions.
+1. **Task 1 – toolchain:** uv, Python 3.15 (through uv), Node 26 LTS through fnm so other projects keep Node 22; done when: `uv --version`, `uv run python -V`, `node -v` show the expected versions.
+2. **Task 2 – scaffold** `ingest/` and `web/` (see below).
 
 **Waiting on user:**
-- Sign up for Neon and Vercel and confirm neither asks for a card (Neon says no card; Vercel is unconfirmed). If Vercel asks, look at Cloudflare.
-- Create a private Discord server with `#remote-it` and `#deadlines-and-health` webhooks (needed for M1 alerts, not for starting).
-
-**To check while planning M1:**
-- Vercel supports Node 26; if not, use the newest LTS it offers.
-- Newest Postgres version on Neon; use that.
-- GitHub's rule on pausing scheduled workflows in inactive public repos.
-- Which free exchange-rate source to use for IDR conversion.
+- Neon `DATABASE_URL` (needed at task 3). Sign up for Neon and Vercel and confirm neither asks for a card (Vercel unconfirmed; if it asks, look at Cloudflare).
+- Discord server with `#remote-it` and `#deadlines-and-health` webhooks (needed at task 6).
 
 ---
 
 ## Current milestone: M1 — Core web app, tracker & remote feeds
 
-**Goal:** A working personal web app live on $0 infrastructure, with automated remote job discovery, full manual/semi-auto tracking and Discord alerts.
+**Goal:** A working personal web app live on $0 infrastructure, with automated remote job discovery, full manual/semi-auto tracking and Discord alerts. Spec: `docs/prd.md` §3–6.
 
-**Definition of done and tasks:** not planned yet.
+**Definition of done:** all tests + lint/tsc green, `/code-review` on the M1 diff with blockers fixed, app live, ingest running on a schedule.
+
+**Order:** 1→2→3, then ingest (4–7) and web (8–13) can interleave; 14 last. If Neon isn't ready at task 3, build 4 and 8–13 against local tests and run migrations later.
+
+- [ ] 1. Toolchain: uv, Python 3.15, fnm + Node 26. Done: versions reported.
+- [ ] 2. Scaffold `ingest/` (uv, ruff, pytest, alembic) and `web/` (create-next-app, TS 6.0.x, Tailwind, shadcn, Vitest); fix commands table in `CLAUDE.md`. Done: empty suites, lint and tsc pass.
+- [ ] 3. Schema (risky → `/code-review`): Alembic migration for PRD §5 tables + `pipeline_stages` + `fx_rates`; seed preferences, stages, checklist docs. Done: `alembic upgrade head` on Neon, `drizzle-kit pull` works, migration test passes. Needs `DATABASE_URL`.
+- [ ] 4. Ingest core: job model, normalization, dedupe hash + `source_job_id`, IDR conversion (annual→monthly; Frankfurter, fall back to last saved rates), preference filters, per-source try/except, `scrape_runs` row. Done: tests pass; a failing fake source doesn't stop others.
+- [ ] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
+- [ ] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
+- [ ] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
+- [ ] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects.
+- [ ] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
+- [ ] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
+- [ ] 11. Settings: edit preferences and stages. Done: next ingest run uses them.
+- [ ] 12. Document checklist: status, expiry, local-path note; metadata only. Done: CRUD + tests.
+- [ ] 13. Quick Add by URL: pre-fill from JSON-LD `JobPosting` / og tags → edit → job + application. Done: fixture parser tests; a manual URL works.
+- [ ] 14. Deploy to Vercel (ask first). Done: live URL, login works, feed shows ingested jobs.
 
 ---
 
@@ -40,7 +51,7 @@
 
 | # | Milestone | Status | Notes |
 |---|---|---|---|
-| M1 | Core web app, tracker & remote feeds | ⏳ planned | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
+| M1 | Core web app, tracker & remote feeds | 🔨 in progress | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
 | M2 | Indonesian, LinkedIn guest & CPNS/BUMN scrapers | ⏳ planned | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ⏳ planned | 1-click clipper, form autofill with human review |
 | M4 | AI assistant & email sync | ⏳ planned | Future |
@@ -53,6 +64,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
+| 2026-12-20 | Postgres 19 on Neon, Node 26 on Vercel, Frankfurter for FX rates | Newest supported; Frankfurter needs no key and returns IDR/SGD/EUR | Postgres 18 (Neon default) |
+| 2026-12-20 | Monthly keepalive workflow | GitHub disables schedules after 60 days without repo activity | — |
 | 2026-12-20 | Python for background work, Next.js for the web app, meeting only at the database | Python suits scraping and has python-jobspy; the UI and Chrome extension need JS/TS anyway; no Python server to host | FastAPI backend – extra API to host; all TypeScript – Lutfi wants Python; Go/Rust – no noticeable gain, slower to build |
 | 2026-12-20 | `ingest/`: uv, httpx, selectolax, Pydantic, SQLAlchemy + Alembic + psycopg, pytest, ruff; Playwright only where a browser is needed | Plain HTTP is faster and breaks less | Playwright everywhere |
 | 2026-12-20 | `web/`: Next.js, Tailwind + shadcn/ui, dnd-kit, Drizzle, Vitest; single password + signed cookie | Ready-made tables and forms; enough protection for one user | Full auth provider |
