@@ -4,18 +4,18 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 00:48 · **By session:** S03 – M1 task 8 done and pushed
-**Branch:** `main` · **Last commit:** `docs: hand off task 9` (local; `origin/main` is at `67cb08f`, web CI passed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S04 – M1 task 9 done
+**Branch:** `main` · **Last commit:** `docs: mark task 9 done` (local; `origin/main` is at `67cb08f`, web CI passed) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 9 – feed.** Spec: `docs/prd.md` §4.1 and the UI line in §6. No database client exists in `web/` yet.
-   - `web/src/db/index.ts` (new): Drizzle over `@neondatabase/serverless`, using `DATABASE_URL`; tables are in `web/src/db/schema.ts`.
-   - `web/src/app/page.tsx` (replace the starter page): dense table, newest `posted_at` first, dismissed jobs hidden; tabs All / Remote / Private / CPNS-BUMN (`jobs.track`); filters; source name + link to `apply_url` on every row. `cacheComponents` is on, so request-time reads go inside `<Suspense>`.
-   - Server Actions: Save sets `feed_status='saved'` and creates the `applications` row in the first `pipeline_stages` position (one per job); Dismiss sets `dismissed`. Call `requireSession()` (`web/src/lib/session.ts`) in every action and data read.
-   - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, and the page shows ingested Neon jobs with Save and Dismiss persisting after a reload.
+1. **Task 10 – Kanban.** Spec: `docs/prd.md` §4.2. dnd-kit is not installed yet (check the current version and React 19 support first).
+   - Board of `applications` by `pipeline_stages.position`; card detail edits CV version, applied date, deadline, next action date and note, stage notes.
+   - Reuse `getDb()` (`web/src/db/index.ts`); `requireSession()` first in every action and read, then `refresh()` from `next/cache` (see `web/src/app/actions.ts`). neon-http has no `transaction()`; use `db.batch`.
+   - The feed has no link to other pages yet; add one.
+   - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, and a move persists on Neon after a reload.
 
 **Waiting on user:**
 - Nothing now. Vercel needs `APP_PASSWORD` and `SESSION_SECRET` at task 14 (set locally on 2026-12-21).
@@ -38,7 +38,7 @@
 - [x] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
 - [x] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
 - [x] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects. (`79d0431`)
-- [ ] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
+- [x] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
 - [ ] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
 - [ ] 11. Settings: edit preferences and stages. Done: next ingest run uses them.
 - [ ] 12. Document checklist: status, expiry, local-path note; metadata only. Done: CRUD + tests.
@@ -93,6 +93,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 ## Gotchas & known issues
 
+- Feed shows the newest 200 jobs and has no pagination. `SOURCE_NAMES` is duplicated in `web/src/lib/feed.ts` and `ingest/.../discord.py`.
 - Public repo: https://github.com/LutfiHidayanto/job-hub. Commits use the GitHub noreply email (history rewritten 2026-12-21, before the first push).
 - The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). No login attempt limit; the long password is the protection.
 - `fnm` is not on the Bash tool's PATH; call `$LOCALAPPDATA/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/fnm.exe exec --using=26 …`.
@@ -115,6 +116,11 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Session log
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
+
+### 2026-12-21 — S04 — M1 task 9
+- **Did:** feed page with track tabs, filters, Save / Dismiss and source links.
+- **Verified:** 28 web tests, lint, typecheck, build; on `next start` against Neon, Save and Dismiss persisted across a reload (test rows restored). Layout not looked at in a browser.
+- **Left off:** task 10, not started.
 
 ### 2026-12-21 — S03 — M1 task 8
 - **Did:** password login, signed cookie, proxy; `/code-review` found short passwords were guessable, fixed with three nits.
