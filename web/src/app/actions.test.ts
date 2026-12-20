@@ -10,7 +10,7 @@ const getDb = vi.fn(() => {
   throw new Error("database reached");
 });
 vi.mock("@/db", () => ({ getDb: () => getDb() }));
-vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+vi.mock("next/cache", () => ({ io: async () => {}, refresh: vi.fn() }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => (token ? { value: token } : undefined) }),
 }));
