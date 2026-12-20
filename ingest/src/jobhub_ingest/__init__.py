@@ -1,2 +1,43 @@
+"""Fetch every enabled source, store the new matches and log each run."""
+
+import logging
+import os
+
+import httpx
+
+from .db import make_engine
+from .money import fetch_rates
+from .runner import run_all
+from .sources import himalayas, jobicy, remoteok, remotive, weworkremotely
+from .store import DbStore
+
+SOURCES = [m.SOURCE for m in (himalayas, jobicy, remotive, remoteok, weworkremotely)]
+
+log = logging.getLogger(__name__)
+
+
+def current_rates(client: httpx.Client, store: DbStore) -> dict[str, float]:
+    """Today's rates, or the last saved ones when they can't be fetched."""
+    try:
+        rates = fetch_rates(client)
+    except Exception:
+        log.exception("could not fetch exchange rates, using the saved ones")
+        return store.load_rates()
+    store.save_rates(rates)
+    return rates
+
+
 def main() -> None:
-    raise SystemExit("jobhub-ingest: no sources implemented yet")
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    # httpx logs full URLs, which would include Discord webhook URLs.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        raise SystemExit("jobhub-ingest: DATABASE_URL is not set")
+    store = DbStore(make_engine(url))
+    with httpx.Client(
+        follow_redirects=True, timeout=30, headers={"User-Agent": "jobhub-ingest/0.1"}
+    ) as client:
+        rates = current_rates(client, store)
+        added = run_all(SOURCES, client, store, store.load_preferences(), rates)
+    log.info("added %d new job(s)", len(added))
