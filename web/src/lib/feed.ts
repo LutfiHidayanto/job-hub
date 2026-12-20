@@ -1,0 +1,74 @@
+/** Feed filters read from the URL, and the labels the table shows. */
+
+export const TABS = [
+  { value: "", label: "All" },
+  { value: "remote", label: "Remote" },
+  { value: "id_private", label: "Private" },
+  { value: "cpns_bumn", label: "CPNS-BUMN" },
+] as const;
+
+// Keep in step with SOURCE_NAMES in ingest/src/jobhub_ingest/discord.py.
+export const SOURCE_NAMES: Record<string, string> = {
+  himalayas: "Himalayas",
+  jobicy: "Jobicy",
+  remotive: "Remotive",
+  remoteok: "Remote OK",
+  weworkremotely: "We Work Remotely",
+};
+
+export const REGIONS: Record<string, string> = { global: "Global", apac: "APAC", id: "Indonesia" };
+
+export const LEVELS: Record<string, string> = {
+  intern: "Intern",
+  fresh_graduate: "Fresh graduate",
+  junior: "Junior",
+  mid: "Mid",
+  senior: "Senior",
+};
+
+export const PAGE_LIMIT = 200;
+
+export type SearchParams = Record<string, string | string[] | undefined>;
+
+export type FeedFilters = {
+  tab: string;
+  q: string;
+  source: string;
+  region: string;
+  level: string;
+};
+
+/** Unknown values become "", which means no filter. */
+export function parseFilters(params: SearchParams): FeedFilters {
+  const read = (key: string) => {
+    const value = params[key];
+    return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
+  };
+  const known = (key: string, options: Record<string, string>) => {
+    const value = read(key);
+    return Object.hasOwn(options, value) ? value : "";
+  };
+  const tab = read("tab");
+  return {
+    tab: TABS.some((t) => t.value === tab) ? tab : "",
+    q: read("q").slice(0, 100),
+    source: known("source", SOURCE_NAMES),
+    region: known("region", REGIONS),
+    level: known("level", LEVELS),
+  };
+}
+
+export function feedHref(filters: FeedFilters): string {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString();
+  return query ? `/?${query}` : "/";
+}
+
+/** For use inside a LIKE pattern. */
+export function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, "\\$&");
+}
+
+export function formatSalary(monthlyIdr: number | null, raw: string | null): string {
+  if (monthlyIdr) return `Rp ${monthlyIdr.toLocaleString("id-ID")} / month`;
+  return raw || "—";
+}
