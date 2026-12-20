@@ -4,8 +4,8 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–13 done
-**Branch:** `main` · **Last commit:** `docs: mark task 13 done` (`origin/main` is at `3b2c19c`, web CI passed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–13 and login hardening done
+**Branch:** `main` · **Last commit:** `docs: record login hardening` (local; `origin/main` is at `3b2c19c`, web CI passed) · **Tree:** clean
 
 ---
 
@@ -100,8 +100,9 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 - `Rejected` and `Ghosted` are matched by name (`CLOSED_STAGES` in `web/src/lib/preferences.ts` and `digest.py`): they can't be renamed or deleted, and new saves skip them.
 - A Server Action `redirect()` to the same page scrolls to the top; use `refresh()` when the URL needn't change.
 - Quick Add: Himalayas answers 403 to the fetch and We Work Remotely pages give only a title, so those need typing. `dedupeHash` in `web/src/lib/dedupe.ts` must stay identical to `normalize.py`.
+- Open security items, accepted for now: the CSP allows inline scripts, GitHub Actions are pinned to tags, and the web app's database role is probably the owner (unchecked).
 - Public repo: https://github.com/LutfiHidayanto/job-hub. Commits use the GitHub noreply email (history rewritten 2026-12-21, before the first push).
-- The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). No login attempt limit; the long password is the protection.
+- The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). Sign-in allows 10 attempts per address per 15 minutes (table `login_attempts`, migration 0002, applied on Neon; whatever database is deployed needs it). Sign out clears only this browser; change `APP_PASSWORD` or `SESSION_SECRET` to cancel a copied cookie.
 - `uv` isn't on the Bash tool's PATH either: `$LOCALAPPDATA/Microsoft/WinGet/Packages/astral-sh.uv*/uv.exe`.
 - `fnm` is not on the Bash tool's PATH; call `$LOCALAPPDATA/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/fnm.exe exec --using=26 …`.
 - Claude is denied reading `.env*` files (including `web/.env.example`); the user checks and edits them.
@@ -133,6 +134,7 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 - **Verified:** 98 web tests, lint, typecheck, build; add, edit and delete in Edge against Neon; rows restored.
 - **Then task 13:** `/add` Quick Add by URL; `/code-review` found that a name could resolve to a private address, a deadline could land a day late, and a guessed track could duplicate a job. Fixed with the nits, except fetching on GET (see decisions).
 - **Verified:** 167 web tests, lint, typecheck, build; real listings in Edge against Neon; test rows removed.
+- **Then hardening:** login limit, sign out, security headers; `/code-review` found that an overall attempt cap let a stranger lock the owner out, so it was removed. 178 web and 99 ingest tests; lockout checked against Neon.
 - **Left off:** task 14, not started.
 
 ### 2026-12-21 — S04 — M1 task 9
