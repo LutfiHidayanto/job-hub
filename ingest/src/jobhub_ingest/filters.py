@@ -20,7 +20,9 @@ def _mentions(title: str, keyword: str) -> bool:
 
 
 def matches(job: Job, prefs: Preferences) -> bool:
-    if job.geo_eligibility is None or job.geo_eligibility not in prefs.remote_regions:
+    if job.geo_eligibility is None:
+        return False
+    if prefs.remote_regions and job.geo_eligibility not in prefs.remote_regions:
         return False
     # A worldwide job tied to far-off timezones isn't really open from WIB.
     if job.geo_eligibility == "global" and job.timezone_overlap is False:

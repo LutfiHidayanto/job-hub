@@ -48,9 +48,13 @@ class DbStore:
         )
         with self.engine.begin() as connection:
             inserted = set(connection.execute(statement).scalars())
-        # pop: of two batch entries with the same hash, only one row was written.
-        by_hash = {job.dedupe_hash: job for job in reversed(jobs)}
-        return [by_hash.pop(h) for h in list(by_hash) if h in inserted]
+        added = []
+        for job in jobs:
+            # Of two batch entries with the same hash, only one row was written.
+            if job.dedupe_hash in inserted:
+                inserted.remove(job.dedupe_hash)
+                added.append(job)
+        return added
 
     def record_run(self, run: Run) -> None:
         with self.engine.begin() as connection:

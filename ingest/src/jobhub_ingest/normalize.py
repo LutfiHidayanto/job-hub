@@ -1,6 +1,7 @@
 """Turns a RawJob into a Job: geo eligibility, seniority, salary and the dedupe hash."""
 
 import hashlib
+import html
 import re
 import unicodedata
 
@@ -11,12 +12,18 @@ WIB_OFFSET = 7
 MAX_HOURS_FROM_WIB = 2
 SNIPPET_LENGTH = 500
 
-_GLOBAL = r"worldwide|anywhere|global"
+# A whole region value: "Anywhere in the US" must not count.
+_GLOBAL = r"(?:fully )?(?:remote )?(?:worldwide|anywhere|global)(?: in the world)?(?: remote)?"
 _INDONESIA = r"indonesia"
 _APAC = r"apac|asia|asia[- ]pacific|sea|south[- ]?east asia"
 _SENIORITY = [
     # First match wins, so "Senior" beats a stray "intern" elsewhere in the title.
-    ("senior", r"senior|sr|lead|staff|principal|head|manager|director|architect|vp"),
+    (
+        "senior",
+        # Bare "staff" means an ordinary employee in Indonesian titles.
+        r"senior|sr|lead|principal|head|manager|director|architect|vp"
+        r"|staff(?: software| backend| frontend)? engineer",
+    ),
     ("mid", r"mid|mid[- ]level|intermediate"),
     ("intern", r"intern|internship|magang"),
     ("fresh_graduate", r"fresh graduate|new grad|graduate|trainee|odp|entry[- ]level"),
@@ -45,7 +52,7 @@ def geo_eligibility(regions: list[str]) -> str | None:
         return "id"
     if has_word(_APAC, text):
         return "apac"
-    if has_word(_GLOBAL, text):
+    if any(re.fullmatch(_GLOBAL, canonical(part)) for part in re.split(r"[,;/|]", text)):
         return "global"
     return None
 
@@ -71,6 +78,7 @@ def dedupe_hash(company: str, title: str, place: str) -> str:
     if len(company_words) > 1 and company_words[0] == "pt":
         company_words.pop(0)
     title = re.sub(r"[(\[][^)\]]*remote[^)\]]*[)\]]", " ", title, flags=re.IGNORECASE)
+    title = re.sub(r"\s*[-–—,|]\s*(?:fully )?remote\s*$", "", title, flags=re.IGNORECASE)
     key = "|".join([" ".join(company_words), canonical(title), canonical(place)])
     return hashlib.sha256(key.encode()).hexdigest()
 
@@ -78,7 +86,7 @@ def dedupe_hash(company: str, title: str, place: str) -> str:
 def snippet(description: str | None) -> str | None:
     if not description:
         return None
-    text = " ".join(re.sub(r"<[^>]+>", " ", description).split())
+    text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", description)).split())
     return text[:SNIPPET_LENGTH] or None
 
 

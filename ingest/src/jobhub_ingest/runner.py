@@ -54,12 +54,17 @@ def run_source(
     found, errors, added = 0, [], []
     try:
         jobs = []
-        for parse in source.fetch(client):
-            found += 1
-            try:
-                jobs.append(normalize(parse(), rates))
-            except Exception as error:
-                errors.append(_describe(error))
+        try:
+            for parse in source.fetch(client):
+                found += 1
+                try:
+                    jobs.append(normalize(parse(), rates))
+                except Exception as error:
+                    errors.append(_describe(error))
+        except Exception as error:
+            # Keep what was parsed before the feed broke (e.g. a 429 on page 2).
+            log.exception("source %s stopped early", source.name)
+            errors.insert(0, _describe(error))
         added = store.add_new_jobs([job for job in jobs if matches(job, prefs)])
         status = "success" if not errors else "partial" if jobs else "failed"
     except Exception as error:
@@ -67,9 +72,12 @@ def run_source(
         errors.append(_describe(error))
         status = "failed"
     message = f"{len(errors)} error(s), first: {errors[0]}" if errors else None
-    store.record_run(
-        Run(source.name, started, datetime.now(UTC), status, found, len(added), message)
-    )
+    try:
+        store.record_run(
+            Run(source.name, started, datetime.now(UTC), status, found, len(added), message)
+        )
+    except Exception:
+        log.exception("could not record the run of %s", source.name)
     return added
 
 

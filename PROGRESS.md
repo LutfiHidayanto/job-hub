@@ -4,18 +4,18 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-20 · **By session:** S01 – M1 planning
-**Branch:** `main` · **Last commit:** `docs: plan M1` · **Tree:** clean
+**Last updated:** 2026-12-20 · **By session:** S01 – M1 tasks 1–4
+**Branch:** `main` · **Last commit:** `fix: address review of schema and ingest core` · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 3 – schema** (see below); done when: `alembic upgrade head` runs on Neon and `drizzle-kit pull` works.
-2. **Task 4 – ingest core**; can start before Neon is ready.
+1. **Task 5 – five source modules** (see below), tests on small fixtures; wire them into `main()`. The real run waits for Neon.
+2. **Finish task 3** once `ingest/.env` has `DATABASE_URL`: `uv run --env-file .env alembic upgrade head`, then `drizzle-kit pull` in `web/`.
 
 **Waiting on user:**
-- Neon `DATABASE_URL` (needed at task 3). Sign up for Neon and Vercel and confirm neither asks for a card (Vercel unconfirmed; if it asks, look at Cloudflare).
+- Neon `DATABASE_URL` in `ingest/.env` and `web/.env.local` (see the `.env.example` files). Sign up for Neon and Vercel and confirm neither asks for a card (Vercel unconfirmed; if it asks, look at Cloudflare).
 - Discord server with `#remote-it` and `#deadlines-and-health` webhooks (needed at task 6).
 
 ---
@@ -30,8 +30,8 @@
 
 - [x] 1. Toolchain: uv, Python 3.15, fnm + Node 26. Done: versions reported.
 - [x] 2. Scaffold `ingest/` (uv, ruff, pytest, alembic) and `web/` (create-next-app, TS 6.0.x, Tailwind, shadcn, Vitest); fix commands table in `CLAUDE.md`. Done: empty suites, lint and tsc pass.
-- [ ] 3. Schema (risky → `/code-review`): Alembic migration for PRD §5 tables + `pipeline_stages` + `fx_rates`; seed preferences, stages, checklist docs. Done: `alembic upgrade head` on Neon, `drizzle-kit pull` works, migration test passes. Needs `DATABASE_URL`.
-- [ ] 4. Ingest core: job model, normalization, dedupe hash + `source_job_id`, IDR conversion (annual→monthly; Frankfurter, fall back to last saved rates), preference filters, per-source try/except, `scrape_runs` row. Done: tests pass; a failing fake source doesn't stop others.
+- [ ] 3. (code written, reviewed and fixed; **not yet run on Neon**) Schema (risky → `/code-review`): Alembic migration for PRD §5 tables + `pipeline_stages` + `fx_rates`; seed preferences, stages, checklist docs. Done: `alembic upgrade head` on Neon, `drizzle-kit pull` works, migration test passes. Needs `DATABASE_URL`.
+- [x] 4. Ingest core: job model, normalization, dedupe hash + `source_job_id`, IDR conversion (annual→monthly; Frankfurter, fall back to last saved rates), preference filters, per-source try/except, `scrape_runs` row. Done: tests pass; a failing fake source doesn't stop others.
 - [ ] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
 - [ ] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
 - [ ] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
@@ -98,6 +98,11 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Session log
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
+
+### 2026-12-20 — S01 — M1 tasks 1–4
+- **Did:** M1 plan, toolchain, scaffold, schema + migration, ingest core; `/code-review` found 9 issues, all fixed.
+- **Verified:** 62 ingest tests, ruff, web build. Migration only rendered offline, never run on a real Postgres; `DbStore` not tested against one either.
+- **Left off:** task 5.
 
 ### 2026-12-20 — S00 — project setup
 - **Did:** settled stack and UI, installed the lite kit, saved the PRD, filled in `CLAUDE.md` and this file.
