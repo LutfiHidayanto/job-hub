@@ -14,6 +14,9 @@
 1. **Task 13 – Quick Add by URL.** Pre-fill from JSON-LD `JobPosting` / og tags → edit → job + application.
    - The server fetches a URL the user types: only http(s), no private or local addresses (check redirects too), size limit and timeout. It adds a page that fetches and writes rows, so `/code-review` once tests pass.
    - `jobs` needs `dedupe_hash`, `source`, `track`, `apply_url`: match the hash in `ingest/src/jobhub_ingest/normalize.py`, and new saves go to the first open stage as in `saveJob`.
+   - Hash parity: Python `\w` matches any Unicode letter, JS `\w` only ASCII. Test the TS hash against outputs from the Python function.
+   - A job already in the feed must not hit the unique constraint: upsert on `dedupe_hash`, then add the application.
+   - When fetching or parsing fails, still show the form with the URL filled in.
    - LinkedIn: logged-out guest pages only.
    - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, fixture parser tests included, and a manual URL works.
 
