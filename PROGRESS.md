@@ -4,17 +4,17 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S02 – M1 tasks 5–7 done
-**Branch:** `main` · **Last commit:** `docs: mark task 7 done` · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S03 – M1 task 8 done
+**Branch:** `main` · **Last commit:** `docs: mark task 8 done` · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 8 – web auth** (see below; risky, so `/code-review` after).
+1. **Task 9 – feed** (see below). Start every data read and Server Action with `requireSession()`.
 
 **Waiting on user:**
-- Nothing. GitHub Secrets are set; manual ingest and digest runs passed on 2026-12-21.
+- Add `APP_PASSWORD` (16+ characters) and `SESSION_SECRET` (32+ random characters) to `web/.env.local` and `web/.env.example` (names only in the example). Needed to sign in; Vercel needs them at task 14.
 
 ---
 
@@ -33,7 +33,7 @@
 - [x] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
 - [x] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
 - [x] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
-- [ ] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects.
+- [x] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects.
 - [ ] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
 - [ ] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
 - [ ] 11. Settings: edit preferences and stages. Done: next ingest run uses them.
@@ -49,7 +49,6 @@
 
 | # | Milestone | Status | Notes |
 |---|---|---|---|
-| 2026-12-20 | Stay on Postgres 18, not 19 | Neon's default; already migrated and tested; nothing needs 19 | New project on 19 |
 | M1 | Core web app, tracker & remote feeds | 🔨 in progress | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
 | M2 | Indonesian, LinkedIn guest & CPNS/BUMN scrapers | ⏳ planned | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ⏳ planned | 1-click clipper, form autofill with human review |
@@ -63,6 +62,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
+| 2026-12-21 | Login uses `APP_PASSWORD` (16+ chars) and `SESSION_SECRET` (32+), 30-day cookie | A stolen cookie can't be used to guess the password; changing the password signs out everywhere | One variable as both password and signing key |
+| 2026-12-20 | Stay on Postgres 18, not 19 | Neon's default; already migrated and tested; nothing needs 19 | New project on 19 |
 | 2026-12-20 | Node 26 on Vercel, Frankfurter for FX rates | Newest supported; Frankfurter needs no key and returns IDR/SGD/EUR | — |
 | 2026-12-20 | Monthly keepalive workflow | GitHub disables schedules after 60 days without repo activity | — |
 | 2026-12-20 | Python for background work, Next.js for the web app, meeting only at the database | Python suits scraping and has python-jobspy; the UI and Chrome extension need JS/TS anyway; no Python server to host | FastAPI backend – extra API to host; all TypeScript – Lutfi wants Python; Go/Rust – no noticeable gain, slower to build |
@@ -89,6 +90,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Gotchas & known issues
 
 - Public repo: https://github.com/LutfiHidayanto/job-hub. Commits use the GitHub noreply email (history rewritten 2026-12-21, before the first push).
+- The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). No login attempt limit; the long password is the protection.
 - Keep Actions usage low: path-filtered CI, timeouts, no repeated manual runs.
 - A Discord alert that fails is not re-sent (the job is already stored); the run exits non-zero.
 - Neon project `job-hub` (Singapore), Postgres 18.7. Env files come from `neon env pull --file <path>`. It has AI Gateway and Functions enabled; unused, and never add a card for them.
@@ -105,6 +107,11 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Session log
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
+
+### 2026-12-21 — S03 — M1 task 8
+- **Did:** password login, signed cookie, proxy; `/code-review` found short passwords were guessable, fixed with three nits.
+- **Verified:** 15 web tests, lint, typecheck, build; login smoke test on `next start`.
+- **Left off:** task 9. Not pushed.
 
 ### 2026-12-21 — S02 — M1 task 6
 - **Did:** Discord job alerts and `jobhub-digest`; `/code-review` found that one refused message dropped the later ones, fixed.
