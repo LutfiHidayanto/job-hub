@@ -1,4 +1,5 @@
 name: Ingest
+# Runs jobhub-ingest every 6 hours.
 on:
   schedule:
     - cron: "17 */6 * * *"

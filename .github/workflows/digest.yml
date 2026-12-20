@@ -1,4 +1,5 @@
 name: Daily digest
+# Sends the daily Discord digest.
 on:
   schedule:
     # 06:53 WIB
