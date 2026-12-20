@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Nav } from "@/components/nav";
 import { Button } from "@/components/ui/button";
 import { LEVELS, REGIONS, SOURCE_NAMES, type SearchParams } from "@/lib/feed";
-import { CLOSED_STAGES } from "@/lib/preferences";
+import { CLOSED_STAGES, SALARY_PATTERN } from "@/lib/preferences";
 import { getPreferences, listStagesWithCounts } from "@/lib/settings";
 
 import { addStage, deleteStage, moveStage, renameStage, savePreferences } from "./actions";
@@ -24,6 +24,10 @@ const field = "rounded-md border bg-background px-2 text-sm";
 async function Settings({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { saved, error } = await searchParams;
   const [preferences, stages] = await Promise.all([getPreferences(), listStagesWithCounts()]);
+
+  const openStages = stages.filter((stage) => !CLOSED_STAGES.includes(stage.name)).length;
+
+  const hasMessage = Boolean(saved || error);
 
   return (
     <>
@@ -73,8 +77,9 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
             <input
               name="minSalaryIdr"
               inputMode="numeric"
-              pattern="[0-9., ]*"
-              maxLength={20}
+              pattern={SALARY_PATTERN}
+              title="Whole rupiah, for example 8000000 or 8.000.000"
+              maxLength={15}
               defaultValue={preferences.minSalaryIdr ?? ""}
               className={`${field} h-8`}
             />
@@ -96,7 +101,8 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
       <section className="flex flex-col gap-2 text-sm">
         <h2 className="font-semibold">Pipeline stages</h2>
         <p className="text-xs text-muted-foreground">
-          Newly saved jobs go to the first stage. A stage can be deleted once it is empty.{" "}
+          Newly saved jobs go to the first stage that isn&apos;t closed. A stage can be deleted once it is
+          empty.{" "}
           {CLOSED_STAGES.join(" and ")} are fixed: the daily digest skips them.
         </p>
         {error === "name" && (
@@ -127,12 +133,12 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
                 <span className="w-8 text-right text-muted-foreground" title="Applications">
                   {stage.applications}
                 </span>
-                <form action={moveStage.bind(null, stage.id, -1)}>
+                <form action={moveStage.bind(null, stage.id, -1, hasMessage)}>
                   <Button type="submit" variant="ghost" disabled={index === 0} aria-label={`Move ${stage.name} up`}>
                     ↑
                   </Button>
                 </form>
-                <form action={moveStage.bind(null, stage.id, 1)}>
+                <form action={moveStage.bind(null, stage.id, 1, hasMessage)}>
                   <Button
                     type="submit"
                     variant="ghost"
@@ -142,11 +148,11 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
                     ↓
                   </Button>
                 </form>
-                <form action={deleteStage.bind(null, stage.id)}>
+                <form action={deleteStage.bind(null, stage.id, hasMessage)}>
                   <Button
                     type="submit"
                     variant="ghost"
-                    disabled={fixed || stage.applications > 0 || stages.length === 1}
+                    disabled={fixed || stage.applications > 0 || openStages === 1}
                     aria-label={`Delete ${stage.name}`}
                   >
                     Delete

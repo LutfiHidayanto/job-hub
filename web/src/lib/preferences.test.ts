@@ -65,7 +65,7 @@ describe("parsePreferences", () => {
     expect(includeKeywords[0]).toHaveLength(100);
   });
 
-  it.each(["-1", "8jt", "1e6", "9".repeat(20)])("refuses salary %s", (value) => {
+  it.each(["-1", "8jt", "1e6", "9".repeat(20), "8.5", "8.500.000,00", "8,000,000.00", "1000000000000"])("refuses salary %s", (value) => {
     expect(() => parsePreferences(form([["minSalaryIdr", value]]))).toThrow("Invalid salary");
   });
 });

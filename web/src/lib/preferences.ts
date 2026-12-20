@@ -6,6 +6,10 @@ import { LEVELS, REGIONS, SOURCE_NAMES } from "./feed";
 // Keep in step with CLOSED_STAGES in ingest/src/jobhub_ingest/digest.py.
 export const CLOSED_STAGES = ["Rejected", "Ghosted"];
 
+// Plain digits, or groups of three. Anything with decimals is refused rather than
+// read as a far larger number. Shared with the input's pattern.
+export const SALARY_PATTERN = "\\d{1,12}|\\d{1,3}([., ]\\d{3}){1,3}";
+
 export function parsePreferences(data: FormData) {
   const lines = (name: string) => {
     const value = data.get(name);
@@ -16,9 +20,8 @@ export function parsePreferences(data: FormData) {
   const checked = (name: string, options: Record<string, string>) =>
     data.getAll(name).filter((v): v is string => typeof v === "string" && Object.hasOwn(options, v));
 
-  // Dots, commas and spaces are accepted as thousands separators.
-  const salary = String(data.get("minSalaryIdr") ?? "").replace(/[.,\s]/g, "");
-  if (!/^\d{0,12}$/.test(salary)) throw new Error("Invalid salary");
+  const salary = String(data.get("minSalaryIdr") ?? "").trim();
+  if (salary && !new RegExp(`^(${SALARY_PATTERN})$`).test(salary)) throw new Error("Invalid salary");
 
   return {
     includeKeywords: lines("includeKeywords"),
@@ -26,7 +29,7 @@ export function parsePreferences(data: FormData) {
     seniorityLevels: checked("seniorityLevels", LEVELS),
     locations: lines("locations"),
     remoteRegions: checked("remoteRegions", REGIONS),
-    minSalaryIdr: Number(salary) || null,
+    minSalaryIdr: Number(salary.replace(/\D/g, "")) || null,
     enabledSources: checked("enabledSources", SOURCE_NAMES),
   };
 }

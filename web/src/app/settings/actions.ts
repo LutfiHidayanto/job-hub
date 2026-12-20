@@ -2,7 +2,7 @@
 
 import { and, asc, eq, notExists, notInArray, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 
 import { getDb } from "@/db";
 import { applications, pipelineStages, searchPreferences } from "@/db/schema";
@@ -53,7 +53,13 @@ export async function renameStage(id: number, data: FormData): Promise<void> {
   redirect(renamed.length ? "/settings" : "/settings?error=name");
 }
 
-export async function moveStage(id: number, step: -1 | 1): Promise<void> {
+// A redirect scrolls to the top, so it is only used to drop a ?saved or ?error message.
+function reload(clearMessage: boolean): void {
+  if (clearMessage === true) redirect("/settings", RedirectType.replace);
+  refresh();
+}
+
+export async function moveStage(id: number, step: -1 | 1, clearMessage: boolean): Promise<void> {
   await requireSession();
   checkId(id);
   if (step !== -1 && step !== 1) throw new Error("Invalid step");
@@ -73,21 +79,21 @@ export async function moveStage(id: number, step: -1 | 1): Promise<void> {
   );
   // neon-http has no transaction(), but a batch is one.
   await db.batch([first, ...rest]);
-  refresh();
+  reload(clearMessage);
 }
 
-export async function deleteStage(id: number): Promise<void> {
+export async function deleteStage(id: number, clearMessage: boolean): Promise<void> {
   await requireSession();
   checkId(id);
   const db = getDb();
-  // Only an empty stage goes. New saves need at least one stage to land in.
+  // Only an empty stage goes. New saves need at least one open stage to land in.
   await db.delete(pipelineStages).where(
     and(
       eq(pipelineStages.id, id),
       notInArray(pipelineStages.name, CLOSED_STAGES),
       notExists(db.select().from(applications).where(eq(applications.stageId, pipelineStages.id))),
-      sql`(select count(*) from ${pipelineStages}) > 1`,
+      sql`(select count(*) from ${pipelineStages} where ${notInArray(pipelineStages.name, CLOSED_STAGES)}) > 1`,
     ),
   );
-  refresh();
+  reload(clearMessage);
 }

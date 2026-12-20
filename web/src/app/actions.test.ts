@@ -1,3 +1,4 @@
+import { drizzle } from "drizzle-orm/neon-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSession } from "@/lib/auth";
@@ -27,6 +28,23 @@ beforeEach(() => {
   vi.stubEnv("SESSION_SECRET", "s".repeat(32));
 });
 afterEach(() => vi.unstubAllEnvs());
+
+describe("saveJob", () => {
+  it("never puts a new application in a closed stage", async () => {
+    token = createSession();
+    const db = drizzle.mock();
+    let statements: { sql: string; params: unknown[] }[] = [];
+    Object.assign(db, {
+      batch: async (queries: { toSQL: () => (typeof statements)[number] }[]) => {
+        statements = queries.map((query) => query.toSQL());
+      },
+    });
+    getDb.mockReturnValueOnce(db as never);
+    await saveJob(1);
+    expect(statements[1].sql).toContain("not in");
+    expect(statements[1].params).toEqual(expect.arrayContaining(["Rejected", "Ghosted"]));
+  });
+});
 
 describe("feed access", () => {
   it.each([

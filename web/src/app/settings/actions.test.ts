@@ -32,8 +32,8 @@ describe("settings access", () => {
     ["savePreferences", () => savePreferences(1, new FormData())],
     ["addStage", () => addStage(new FormData())],
     ["renameStage", () => renameStage(1, new FormData())],
-    ["moveStage", () => moveStage(1, 1)],
-    ["deleteStage", () => deleteStage(1)],
+    ["moveStage", () => moveStage(1, 1, false)],
+    ["deleteStage", () => deleteStage(1, false)],
     ["getPreferences", () => getPreferences()],
     ["listStagesWithCounts", () => listStagesWithCounts()],
   ])("%s redirects without a session", async (_name, call) => {
@@ -45,9 +45,9 @@ describe("settings access", () => {
     token = createSession();
     await expect(savePreferences(0, new FormData())).rejects.toThrow("Invalid id");
     await expect(renameStage(1.5, new FormData())).rejects.toThrow("Invalid id");
-    await expect(moveStage(-1, 1)).rejects.toThrow("Invalid id");
-    await expect(deleteStage(Number.NaN)).rejects.toThrow("Invalid id");
-    await expect(moveStage(1, 2 as 1)).rejects.toThrow("Invalid step");
+    await expect(moveStage(-1, 1, false)).rejects.toThrow("Invalid id");
+    await expect(deleteStage(Number.NaN, false)).rejects.toThrow("Invalid id");
+    await expect(moveStage(1, 2 as 1, false)).rejects.toThrow("Invalid step");
     await expect(addStage(new FormData())).rejects.toThrow("Invalid stage name");
     expect(getDb).not.toHaveBeenCalled();
   });
