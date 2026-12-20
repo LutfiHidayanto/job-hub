@@ -4,21 +4,18 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–12 done
-**Branch:** `main` · **Last commit:** `docs: mark task 12 done` (local; `origin/main` is at `fc6bbd0`, web CI passed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–13 done
+**Branch:** `main` · **Last commit:** `docs: mark task 13 done` (local; `origin/main` is at `2edf4b3`, web CI passed) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 13 – Quick Add by URL.** Pre-fill from JSON-LD `JobPosting` / og tags → edit → job + application.
-   - The server fetches a URL the user types: only http(s), no private or local addresses (check redirects too), size limit and timeout. It adds a page that fetches and writes rows, so `/code-review` once tests pass.
-   - `jobs` needs `dedupe_hash`, `source`, `track`, `apply_url`: match the hash in `ingest/src/jobhub_ingest/normalize.py`, and new saves go to the first open stage as in `saveJob`.
-   - Hash parity: Python `\w` matches any Unicode letter, JS `\w` only ASCII. Test the TS hash against outputs from the Python function.
-   - A job already in the feed must not hit the unique constraint: upsert on `dedupe_hash`, then add the application.
-   - When fetching or parsing fails, still show the form with the URL filled in.
-   - LinkedIn: logged-out guest pages only.
-   - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, fixture parser tests included, and a manual URL works.
+1. **Task 14 – Deploy to Vercel (ask first).** The last M1 task.
+   - Project root is `web/`, Node 26. Env vars: `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET` (the user sets the secrets). Hobby plan only, no card.
+   - Push first (ask). On the live site check sign-in, that signed-out `/login.rsc` and `/login.segments/*` redirect, the feed, a drag on a phone, and one Quick Add fetch.
+   - Then `/code-review` on the whole M1 diff before marking M1 done.
+   - **Done when:** live URL, login works, feed shows ingested jobs.
 
 **Waiting on user:**
 - Nothing now. Vercel needs `APP_PASSWORD` and `SESSION_SECRET` at task 14 (set locally on 2026-12-21).
@@ -45,7 +42,7 @@
 - [x] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
 - [x] 11. Settings: edit preferences and stages. Done: next ingest run uses them.
 - [x] 12. Document checklist: status, expiry, local-path note; metadata only. Done: CRUD + tests.
-- [ ] 13. Quick Add by URL: pre-fill from JSON-LD `JobPosting` / og tags → edit → job + application. Done: fixture parser tests; a manual URL works.
+- [x] 13. Quick Add by URL: pre-fill from JSON-LD `JobPosting` / og tags → edit → job + application. Done: fixture parser tests; a manual URL works.
 - [ ] 14. Deploy to Vercel (ask first). Done: live URL, login works, feed shows ingested jobs.
 
 ---
@@ -69,6 +66,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
+| 2026-12-21 | Quick Add fetches on `GET /add?url=`, and checks the resolved address at connect time | A plain GET form needs no client code; with private addresses refused, a forged link can only fetch a public page | Fetching from a POST action; no DNS check |
 | 2026-12-21 | Login uses `APP_PASSWORD` (16+ chars) and `SESSION_SECRET` (32+), 30-day cookie | A stolen cookie can't be used to guess the password; changing the password signs out everywhere | One variable as both password and signing key |
 | 2026-12-20 | Stay on Postgres 18, not 19 | Neon's default; already migrated and tested; nothing needs 19 | New project on 19 |
 | 2026-12-20 | Node 26 on Vercel, Frankfurter for FX rates | Newest supported; Frankfurter needs no key and returns IDR/SGD/EUR | — |
@@ -101,6 +99,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 - `/board/<unknown id>` shows the not-found page with HTTP 200, because the page is already streaming.
 - `Rejected` and `Ghosted` are matched by name (`CLOSED_STAGES` in `web/src/lib/preferences.ts` and `digest.py`): they can't be renamed or deleted, and new saves skip them.
 - A Server Action `redirect()` to the same page scrolls to the top; use `refresh()` when the URL needn't change.
+- Quick Add: Himalayas answers 403 to the fetch and We Work Remotely pages give only a title, so those need typing. `dedupeHash` in `web/src/lib/dedupe.ts` must stay identical to `normalize.py`.
 - Public repo: https://github.com/LutfiHidayanto/job-hub. Commits use the GitHub noreply email (history rewritten 2026-12-21, before the first push).
 - The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). No login attempt limit; the long password is the protection.
 - `uv` isn't on the Bash tool's PATH either: `$LOCALAPPDATA/Microsoft/WinGet/Packages/astral-sh.uv*/uv.exe`.
@@ -132,7 +131,9 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 - **Verified:** 82 web tests, lint, typecheck, build; in Edge against Neon, ingest's `load_preferences()` returned the edited values; preferences and stages restored. A real ingest run was not started.
 - **Then task 12:** `/documents` checklist (metadata only); `/code-review` found that a blank name hit the error screen and a mistyped year was saved, both fixed with two nits. Date inputs on `/board/[id]` got the same limits.
 - **Verified:** 98 web tests, lint, typecheck, build; add, edit and delete in Edge against Neon; rows restored.
-- **Left off:** task 13, not started.
+- **Then task 13:** `/add` Quick Add by URL; `/code-review` found that a name could resolve to a private address, a deadline could land a day late, and a guessed track could duplicate a job. Fixed with the nits, except fetching on GET (see decisions).
+- **Verified:** 167 web tests, lint, typecheck, build; real listings in Edge against Neon; test rows removed.
+- **Left off:** task 14, not started.
 
 ### 2026-12-21 — S04 — M1 task 9
 - **Did:** feed page with track tabs, filters, Save / Dismiss and source links.
