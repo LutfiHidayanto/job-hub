@@ -1,0 +1,17 @@
+import Link from "next/link";
+
+export function Nav() {
+  return (
+    <header className="flex items-center gap-4">
+      <h1 className="text-xl font-semibold">Job Hub</h1>
+      <nav className="flex gap-3 text-sm underline-offset-4">
+        <Link href="/" className="hover:underline">
+          Feed
+        </Link>
+        <Link href="/board" className="hover:underline">
+          Board
+        </Link>
+      </nav>
+    </header>
+  );
+}

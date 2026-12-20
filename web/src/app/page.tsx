@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { Nav } from "@/components/nav";
+import { OriginalLink } from "@/components/original-link";
 import { Button } from "@/components/ui/button";
 import {
   feedHref,
@@ -21,7 +23,7 @@ import { dismissJob, saveJob } from "./actions";
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="flex w-full flex-col gap-3 p-4">
-      <h1 className="text-xl font-semibold">Job Hub</h1>
+      <Nav />
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading jobs…</p>}>
         <Feed searchParams={searchParams} />
       </Suspense>
@@ -153,15 +155,6 @@ function Filters({ filters }: { filters: FeedFilters }) {
         Clear
       </Link>
     </form>
-  );
-}
-
-/** Some sources require a followable link, so no rel="nofollow". */
-function OriginalLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-      {children}
-    </a>
   );
 }
 

@@ -5,12 +5,8 @@ import { refresh } from "next/cache";
 
 import { getDb } from "@/db";
 import { applications, jobs, pipelineStages } from "@/db/schema";
+import { checkId } from "@/lib/application";
 import { requireSession } from "@/lib/session";
-
-// Actions are public POST endpoints, so the argument can be anything.
-function checkId(jobId: number): void {
-  if (!Number.isInteger(jobId) || jobId < 1) throw new Error("Invalid job id");
-}
 
 export async function saveJob(jobId: number): Promise<void> {
   await requireSession();

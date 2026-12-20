@@ -40,8 +40,8 @@ describe("feed access", () => {
 
   it.each([0, -1, 1.5, Number.NaN, "1" as unknown as number])("rejects job id %s", async (id) => {
     token = createSession();
-    await expect(saveJob(id)).rejects.toThrow("Invalid job id");
-    await expect(dismissJob(id)).rejects.toThrow("Invalid job id");
+    await expect(saveJob(id)).rejects.toThrow("Invalid id");
+    await expect(dismissJob(id)).rejects.toThrow("Invalid id");
     expect(getDb).not.toHaveBeenCalled();
   });
 });
