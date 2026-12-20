@@ -1,0 +1,208 @@
+import { Suspense } from "react";
+
+import { Nav } from "@/components/nav";
+import { Button } from "@/components/ui/button";
+import { LEVELS, REGIONS, SOURCE_NAMES, type SearchParams } from "@/lib/feed";
+import { CLOSED_STAGES } from "@/lib/preferences";
+import { getPreferences, listStagesWithCounts } from "@/lib/settings";
+
+import { addStage, deleteStage, moveStage, renameStage, savePreferences } from "./actions";
+
+export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
+  return (
+    <main className="flex w-full max-w-2xl flex-col gap-6 p-4">
+      <Nav />
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading settings…</p>}>
+        <Settings searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+const field = "rounded-md border bg-background px-2 text-sm";
+
+async function Settings({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const { saved, error } = await searchParams;
+  const [preferences, stages] = await Promise.all([getPreferences(), listStagesWithCounts()]);
+
+  return (
+    <>
+      <section className="flex flex-col gap-3 text-sm">
+        <h2 className="font-semibold">Search preferences</h2>
+        {saved && <p role="status">Saved. The next ingest run uses these.</p>}
+        {/* The key drops old field values after a save. */}
+        <form
+          key={preferences.updatedAt}
+          action={savePreferences.bind(null, preferences.id)}
+          className="flex flex-col gap-3"
+        >
+          <Lines
+            name="includeKeywords"
+            label="Title keywords to include"
+            hint="One per line. Empty means any title."
+            values={preferences.includeKeywords}
+          />
+          <Lines
+            name="excludeKeywords"
+            label="Title keywords to exclude"
+            hint="One per line."
+            values={preferences.excludeKeywords}
+          />
+          <Checks
+            name="seniorityLevels"
+            label="Seniority"
+            hint="None checked means any. Jobs that state no level are kept."
+            options={LEVELS}
+            values={preferences.seniorityLevels}
+          />
+          <Checks
+            name="remoteRegions"
+            label="Remote eligibility"
+            hint="None checked means any."
+            options={REGIONS}
+            values={preferences.remoteRegions}
+          />
+          <Lines
+            name="locations"
+            label="Onsite or hybrid locations"
+            hint="One per line. Used by the Indonesian sources, which aren't built yet."
+            values={preferences.locations}
+          />
+          <label className="flex flex-col gap-1">
+            Minimum monthly salary (IDR)
+            <input
+              name="minSalaryIdr"
+              inputMode="numeric"
+              pattern="[0-9., ]*"
+              maxLength={20}
+              defaultValue={preferences.minSalaryIdr ?? ""}
+              className={`${field} h-8`}
+            />
+            <span className="text-xs text-muted-foreground">Jobs that state no salary are kept.</span>
+          </label>
+          <Checks
+            name="enabledSources"
+            label="Sources"
+            hint="An unchecked source is not fetched."
+            options={SOURCE_NAMES}
+            values={preferences.enabledSources}
+          />
+          <Button type="submit" className="self-start">
+            Save preferences
+          </Button>
+        </form>
+      </section>
+
+      <section className="flex flex-col gap-2 text-sm">
+        <h2 className="font-semibold">Pipeline stages</h2>
+        <p className="text-xs text-muted-foreground">
+          Newly saved jobs go to the first stage. A stage can be deleted once it is empty.{" "}
+          {CLOSED_STAGES.join(" and ")} are fixed: the daily digest skips them.
+        </p>
+        {error === "name" && (
+          <p role="alert" className="text-destructive">
+            Another stage already has that name.
+          </p>
+        )}
+        <ol className="flex flex-col gap-1">
+          {stages.map((stage, index) => {
+            const fixed = CLOSED_STAGES.includes(stage.name);
+            return (
+              <li key={stage.id} className="flex items-center gap-1">
+                <form action={renameStage.bind(null, stage.id)} className="flex flex-1 gap-1">
+                  <input
+                    key={stage.name}
+                    name="name"
+                    aria-label={`Name of stage ${stage.name}`}
+                    defaultValue={stage.name}
+                    readOnly={fixed}
+                    required
+                    maxLength={50}
+                    className={`${field} h-8 flex-1 read-only:text-muted-foreground`}
+                  />
+                  <Button type="submit" variant="outline" disabled={fixed}>
+                    Rename
+                  </Button>
+                </form>
+                <span className="w-8 text-right text-muted-foreground" title="Applications">
+                  {stage.applications}
+                </span>
+                <form action={moveStage.bind(null, stage.id, -1)}>
+                  <Button type="submit" variant="ghost" disabled={index === 0} aria-label={`Move ${stage.name} up`}>
+                    ↑
+                  </Button>
+                </form>
+                <form action={moveStage.bind(null, stage.id, 1)}>
+                  <Button
+                    type="submit"
+                    variant="ghost"
+                    disabled={index === stages.length - 1}
+                    aria-label={`Move ${stage.name} down`}
+                  >
+                    ↓
+                  </Button>
+                </form>
+                <form action={deleteStage.bind(null, stage.id)}>
+                  <Button
+                    type="submit"
+                    variant="ghost"
+                    disabled={fixed || stage.applications > 0 || stages.length === 1}
+                    aria-label={`Delete ${stage.name}`}
+                  >
+                    Delete
+                  </Button>
+                </form>
+              </li>
+            );
+          })}
+        </ol>
+        <form action={addStage} className="flex gap-1">
+          <input
+            name="name"
+            aria-label="New stage name"
+            placeholder="New stage"
+            required
+            maxLength={50}
+            className={`${field} h-8 flex-1`}
+          />
+          <Button type="submit" variant="outline">
+            Add stage
+          </Button>
+        </form>
+      </section>
+    </>
+  );
+}
+
+function Lines(props: { name: string; label: string; hint: string; values: string[] }) {
+  return (
+    <label className="flex flex-col gap-1">
+      {props.label}
+      <textarea name={props.name} rows={5} defaultValue={props.values.join("\n")} className={`${field} py-1`} />
+      <span className="text-xs text-muted-foreground">{props.hint}</span>
+    </label>
+  );
+}
+
+function Checks(props: {
+  name: string;
+  label: string;
+  hint: string;
+  options: Record<string, string>;
+  values: string[];
+}) {
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend>{props.label}</legend>
+      <div className="flex flex-wrap gap-3">
+        {Object.entries(props.options).map(([value, label]) => (
+          <label key={value} className="flex items-center gap-1">
+            <input type="checkbox" name={props.name} value={value} defaultChecked={props.values.includes(value)} />
+            {label}
+          </label>
+        ))}
+      </div>
+      <span className="text-xs text-muted-foreground">{props.hint}</span>
+    </fieldset>
+  );
+}

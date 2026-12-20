@@ -1,0 +1,49 @@
+/** Parsing for the settings forms. */
+
+import { LEVELS, REGIONS, SOURCE_NAMES } from "./feed";
+
+// The digest leaves these out by name, so they can't be renamed or deleted.
+// Keep in step with CLOSED_STAGES in ingest/src/jobhub_ingest/digest.py.
+export const CLOSED_STAGES = ["Rejected", "Ghosted"];
+
+export function parsePreferences(data: FormData) {
+  const lines = (name: string) => {
+    const value = data.get(name);
+    if (typeof value !== "string") return [];
+    const trimmed = value.split("\n").map((line) => line.trim().slice(0, 100));
+    return [...new Set(trimmed.filter(Boolean))].slice(0, 100);
+  };
+  const checked = (name: string, options: Record<string, string>) =>
+    data.getAll(name).filter((v): v is string => typeof v === "string" && Object.hasOwn(options, v));
+
+  // Dots, commas and spaces are accepted as thousands separators.
+  const salary = String(data.get("minSalaryIdr") ?? "").replace(/[.,\s]/g, "");
+  if (!/^\d{0,12}$/.test(salary)) throw new Error("Invalid salary");
+
+  return {
+    includeKeywords: lines("includeKeywords"),
+    excludeKeywords: lines("excludeKeywords"),
+    seniorityLevels: checked("seniorityLevels", LEVELS),
+    locations: lines("locations"),
+    remoteRegions: checked("remoteRegions", REGIONS),
+    minSalaryIdr: Number(salary) || null,
+    enabledSources: checked("enabledSources", SOURCE_NAMES),
+  };
+}
+
+export function parseStageName(data: FormData): string {
+  const value = data.get("name");
+  const name = typeof value === "string" ? value.trim().slice(0, 50) : "";
+  if (!name) throw new Error("Invalid stage name");
+  return name;
+}
+
+/** The ids with one moved a place up (-1) or down (1), or null if it can't move. */
+export function swapped(ids: number[], id: number, step: -1 | 1): number[] | null {
+  const from = ids.indexOf(id);
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= ids.length) return null;
+  const next = [...ids];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+}

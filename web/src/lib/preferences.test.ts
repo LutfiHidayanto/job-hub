@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+
+import { parsePreferences, parseStageName, swapped } from "./preferences";
+
+function form(entries: [string, string][]): FormData {
+  const data = new FormData();
+  for (const [name, value] of entries) data.append(name, value);
+  return data;
+}
+
+describe("parsePreferences", () => {
+  it("reads every field", () => {
+    expect(
+      parsePreferences(
+        form([
+          ["includeKeywords", " Backend Developer \r\n\r\nDevOps\nDevOps"],
+          ["excludeKeywords", "PHP"],
+          ["seniorityLevels", "junior"],
+          ["seniorityLevels", "mid"],
+          ["locations", "Jakarta"],
+          ["remoteRegions", "apac"],
+          ["minSalaryIdr", "8.000.000"],
+          ["enabledSources", "himalayas"],
+          ["enabledSources", "jobicy"],
+        ]),
+      ),
+    ).toEqual({
+      includeKeywords: ["Backend Developer", "DevOps"],
+      excludeKeywords: ["PHP"],
+      seniorityLevels: ["junior", "mid"],
+      locations: ["Jakarta"],
+      remoteRegions: ["apac"],
+      minSalaryIdr: 8_000_000,
+      enabledSources: ["himalayas", "jobicy"],
+    });
+  });
+
+  it("gives empty lists and no minimum for an empty form", () => {
+    expect(parsePreferences(form([["minSalaryIdr", " "]]))).toEqual({
+      includeKeywords: [],
+      excludeKeywords: [],
+      seniorityLevels: [],
+      locations: [],
+      remoteRegions: [],
+      minSalaryIdr: null,
+      enabledSources: [],
+    });
+  });
+
+  it("drops unknown checkbox values", () => {
+    const parsed = parsePreferences(
+      form([
+        ["seniorityLevels", "boss"],
+        ["remoteRegions", "toString"],
+        ["enabledSources", "linkedin"],
+      ]),
+    );
+    expect([parsed.seniorityLevels, parsed.remoteRegions, parsed.enabledSources]).toEqual([[], [], []]);
+  });
+
+  it("caps the number and length of keywords", () => {
+    const lines = Array.from({ length: 150 }, (_, i) => `${i} ${"x".repeat(200)}`).join("\n");
+    const { includeKeywords } = parsePreferences(form([["includeKeywords", lines]]));
+    expect(includeKeywords).toHaveLength(100);
+    expect(includeKeywords[0]).toHaveLength(100);
+  });
+
+  it.each(["-1", "8jt", "1e6", "9".repeat(20)])("refuses salary %s", (value) => {
+    expect(() => parsePreferences(form([["minSalaryIdr", value]]))).toThrow("Invalid salary");
+  });
+});
+
+describe("parseStageName", () => {
+  it("trims and cuts the name", () => {
+    expect(parseStageName(form([["name", `  ${"a".repeat(80)} `]]))).toHaveLength(50);
+  });
+
+  it.each(["", "   "])("refuses %j", (name) => {
+    expect(() => parseStageName(form([["name", name]]))).toThrow("Invalid stage name");
+  });
+});
+
+describe("swapped", () => {
+  it("moves an id one place up or down", () => {
+    expect(swapped([1, 2, 3], 2, -1)).toEqual([2, 1, 3]);
+    expect(swapped([1, 2, 3], 2, 1)).toEqual([1, 3, 2]);
+  });
+
+  it.each([
+    [1, -1],
+    [3, 1],
+    [9, 1],
+  ] as const)("returns null when %i can't move %i", (id, step) => {
+    expect(swapped([1, 2, 3], id, step)).toBeNull();
+  });
+});
