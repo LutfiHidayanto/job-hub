@@ -6,6 +6,8 @@ import os
 import httpx
 
 from .db import make_engine
+from .discord import DiscordError, job_messages, post
+from .models import Job
 from .money import fetch_rates
 from .runner import run_all
 from .sources import himalayas, jobicy, remoteok, remotive, weworkremotely
@@ -27,6 +29,20 @@ def current_rates(client: httpx.Client, store: DbStore) -> dict[str, float]:
     return rates
 
 
+def alert(client: httpx.Client, webhook: str | None, jobs: list[Job]) -> bool:
+    """Posts the new jobs; False when Discord refused, since they won't be sent again."""
+    if not webhook:
+        log.warning("DISCORD_WEBHOOK_REMOTE_IT is not set, so no alerts")
+        return True
+    try:
+        for message in job_messages([job for job in jobs if job.track == "remote"]):
+            post(client, webhook, message)
+    except DiscordError as error:
+        log.error("%s", error)
+        return False
+    return True
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     # httpx logs full URLs, which would include Discord webhook URLs.
@@ -40,4 +56,7 @@ def main() -> None:
     ) as client:
         rates = current_rates(client, store)
         added = run_all(SOURCES, client, store, store.load_preferences(), rates)
-    log.info("added %d new job(s)", len(added))
+        log.info("added %d new job(s)", len(added))
+        sent = alert(client, os.environ.get("DISCORD_WEBHOOK_REMOTE_IT"), added)
+    if not sent:
+        raise SystemExit(1)
