@@ -11,8 +11,8 @@
 
 ## ▶ Next up (start here)
 
-1. **Task 1 – toolchain:** uv, Python 3.15 (through uv), Node 26 LTS through fnm so other projects keep Node 22; done when: `uv --version`, `uv run python -V`, `node -v` show the expected versions.
-2. **Task 2 – scaffold** `ingest/` and `web/` (see below).
+1. **Task 3 – schema** (see below); done when: `alembic upgrade head` runs on Neon and `drizzle-kit pull` works.
+2. **Task 4 – ingest core**; can start before Neon is ready.
 
 **Waiting on user:**
 - Neon `DATABASE_URL` (needed at task 3). Sign up for Neon and Vercel and confirm neither asks for a card (Vercel unconfirmed; if it asks, look at Cloudflare).
@@ -28,8 +28,8 @@
 
 **Order:** 1→2→3, then ingest (4–7) and web (8–13) can interleave; 14 last. If Neon isn't ready at task 3, build 4 and 8–13 against local tests and run migrations later.
 
-- [ ] 1. Toolchain: uv, Python 3.15, fnm + Node 26. Done: versions reported.
-- [ ] 2. Scaffold `ingest/` (uv, ruff, pytest, alembic) and `web/` (create-next-app, TS 6.0.x, Tailwind, shadcn, Vitest); fix commands table in `CLAUDE.md`. Done: empty suites, lint and tsc pass.
+- [x] 1. Toolchain: uv, Python 3.15, fnm + Node 26. Done: versions reported.
+- [x] 2. Scaffold `ingest/` (uv, ruff, pytest, alembic) and `web/` (create-next-app, TS 6.0.x, Tailwind, shadcn, Vitest); fix commands table in `CLAUDE.md`. Done: empty suites, lint and tsc pass.
 - [ ] 3. Schema (risky → `/code-review`): Alembic migration for PRD §5 tables + `pipeline_stages` + `fx_rates`; seed preferences, stages, checklist docs. Done: `alembic upgrade head` on Neon, `drizzle-kit pull` works, migration test passes. Needs `DATABASE_URL`.
 - [ ] 4. Ingest core: job model, normalization, dedupe hash + `source_job_id`, IDR conversion (annual→monthly; Frankfurter, fall back to last saved rates), preference filters, per-source try/except, `scrape_runs` row. Done: tests pass; a failing fake source doesn't stop others.
 - [ ] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
@@ -89,6 +89,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 ## Gotchas & known issues
 
+- uv and fnm were installed with winget; shells opened before the install need a restart to find them. System Node stays 22.
+- `npm install` in `web/` warns that `eslint-plugin-react` wants ESLint ≤9 while the scaffold ships ESLint 10; lint runs clean.
 - Job feed quirks (pagination, legal-notice rows, credit rules) are in `docs/prd.md` section 3.
 
 ---

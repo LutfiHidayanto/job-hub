@@ -1,0 +1,36 @@
+[project]
+name = "jobhub-ingest"
+version = "0.1.0"
+description = "Fetches, dedupes and stores job listings for Job Hub"
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = [
+    "alembic>=1.20.1",
+    "httpx>=0.29.0",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
+    "selectolax>=1.0.2",
+    "sqlalchemy>=2.1.10",
+]
+
+[project.scripts]
+jobhub-ingest = "jobhub_ingest:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]

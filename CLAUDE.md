@@ -10,15 +10,15 @@ Job Hub: a personal, single-user IT job feed + application tracker. Requirements
 - The two sides meet only at the Neon Postgres database.
 
 ## Commands
-Neither folder exists until M1 creates it. Correct these if the scaffold ends up different.
+Run `ingest/` commands from `ingest/`, `web/` commands from `web/`. `web/` needs Node 26: prefix commands with `fnm exec --using=26` (on Windows call `npm.cmd` / `npx.cmd` there).
 
 | | `ingest/` | `web/` |
 |---|---|---|
 | Install | `uv sync` | `npm install` |
-| Run | `<cmd>` (set in M1) | `npm run dev` |
+| Run | `uv run jobhub-ingest` | `npm run dev` |
 | Test all | `uv run pytest` | `npx vitest run` |
 | Test one file | `uv run pytest path/to/test.py` | `npx vitest run path/to/file.test.ts` |
-| Lint / typecheck | `uv run ruff check .` | `npm run lint` · `npx tsc --noEmit` |
+| Lint / typecheck | `uv run ruff check .` | `npm run lint` · `npm run typecheck` (after `npx next typegen` on a fresh clone) |
 | Schema | `uv run alembic upgrade head` | `npx drizzle-kit pull` (after every migration) |
 
 ## Project rules
