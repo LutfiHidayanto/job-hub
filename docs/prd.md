@@ -48,7 +48,7 @@ Source notes (tested 2026-12-20):
 - **Jobicy** `https://jobicy.com/api/jobs`: the unified endpoint its legacy API tells clients to move to. The legacy `/api/v2/remote-jobs` was the one tested. Requires credit, a direct link to the source, and apply buttons that go to the original job URL.
 - **Remotive** `https://remotive.com/api/remote-jobs`: jobs are delayed 24 hours. Requires a link back and source credit. Don't resubmit its jobs to other job sites.
 - **Remote OK** `https://remoteok.com/api`: the first array item is a legal notice, not a job. Requires a followable link back and source credit. No logo use.
-- **We Work Remotely** `https://weworkremotely.com/categories/remote-programming-jobs.rss`: company and title share one field (`Company: Title`).
+- **We Work Remotely** `https://weworkremotely.com/categories/remote-programming-jobs.rss`: company and title share one field (`Company: Title`). The combined feed stopped updating (nothing after 2026-11-21), so ingest reads the back-end, front-end, full-stack and devops category feeds.
 - **RemoteFirstJobs:** no public API or feed found. Out of M1; revisit in M2.
 
 ## 4. Functional requirements

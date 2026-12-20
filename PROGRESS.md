@@ -4,14 +4,14 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-20 · **By session:** S01 – M1 tasks 1–4
-**Branch:** `main` · **Last commit:** `fix: address review of schema and ingest core` · **Tree:** clean
+**Last updated:** 2026-12-20 · **By session:** S02 – M1 task 5
+**Branch:** `main` · **Last commit:** `feat: run all five sources from jobhub-ingest` · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 5 – five source modules** (see below), tests on small fixtures; wire them into `main()`. The real run waits for Neon.
+1. **Task 6 – Discord alerts** (see below). Mocked tests can be built now; the real message needs the webhooks.
 
 **Waiting on user:**
 - Discord server with `#remote-it` and `#deadlines-and-health` webhooks (needed at task 6).
@@ -30,7 +30,7 @@
 - [x] 2. Scaffold `ingest/` (uv, ruff, pytest, alembic) and `web/` (create-next-app, TS 6.0.x, Tailwind, shadcn, Vitest); fix commands table in `CLAUDE.md`. Done: empty suites, lint and tsc pass.
 - [x] 3. Schema (risky → `/code-review`): Alembic migration for PRD §5 tables + `pipeline_stages` + `fx_rates`; seed preferences, stages, checklist docs. Done: `alembic upgrade head` on Neon, `drizzle-kit pull` works, migration test passes. Needs `DATABASE_URL`.
 - [x] 4. Ingest core: job model, normalization, dedupe hash + `source_job_id`, IDR conversion (annual→monthly; Frankfurter, fall back to last saved rates), preference filters, per-source try/except, `scrape_runs` row. Done: tests pass; a failing fake source doesn't stop others.
-- [ ] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
+- [x] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
 - [ ] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
 - [ ] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
 - [ ] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects.
@@ -89,6 +89,9 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Gotchas & known issues
 
 - Neon project `job-hub` (`sparkling-boat-40324641`, Singapore), Postgres 18.7. Env files come from `neon env pull --file <path>`. It has AI Gateway and Functions enabled; unused, and never add a card for them.
+- We Work Remotely's combined `remote-programming-jobs.rss` is stale (nothing after 2026-11-21); ingest reads the four category feeds instead.
+- Remotive salaries are free text: kept in `salary_raw`, not converted to IDR.
+- Seniority/geo filter gaps, not fixed: "Staff Security Software Engineer" and "Staff Software Development Engineer" are not read as senior; a region of only "Western Asia" counts as APAC.
 - `drizzle-kit pull` renders empty-array defaults as `[""]`; always pass array values explicitly on insert.
 - uv and fnm were installed with winget; shells opened before the install need a restart to find them. System Node stays 22.
 - `npm install` in `web/` warns that `eslint-plugin-react` wants ESLint ≤9 while the scaffold ships ESLint 10; lint runs clean.
@@ -99,6 +102,11 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Session log
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
+
+### 2026-12-20 — S02 — M1 task 5
+- **Did:** Himalayas, Jobicy, Remotive, Remote OK and WWR modules, wired into `jobhub-ingest`; feed period names (`annual`, `yearly`) now convert.
+- **Verified:** 76 tests, ruff. One real run against Neon: all five `success`, 31 jobs added.
+- **Left off:** task 6.
 
 ### 2026-12-20 — S01 — M1 tasks 1–4
 - **Later:** Neon linked; migration run on it, `DbStore` checked in a rolled-back transaction, Drizzle types pulled (task 3 done).
