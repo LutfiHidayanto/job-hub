@@ -14,7 +14,7 @@
 1. **Task 9 – feed** (see below). Start every data read and Server Action with `requireSession()`.
 
 **Waiting on user:**
-- Add `APP_PASSWORD` (16+ characters) and `SESSION_SECRET` (32+ random characters) to `web/.env.local` and `web/.env.example` (names only in the example). Needed to sign in; Vercel needs them at task 14.
+- Nothing now. Vercel needs `APP_PASSWORD` and `SESSION_SECRET` at task 14 (set locally on 2026-12-21).
 
 ---
 
