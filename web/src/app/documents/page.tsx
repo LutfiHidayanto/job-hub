@@ -9,7 +9,7 @@ import { addDocument, deleteDocument, updateDocument } from "./actions";
 
 export default function DocumentsPage() {
   return (
-    <main className="flex w-full max-w-4xl flex-col gap-4 p-4">
+    <main className="flex w-full max-w-6xl flex-col gap-4 p-4">
       <Nav />
       <p className="text-xs text-muted-foreground">
         Track status only. Keep the files on your own computer and note the folder here.
