@@ -51,6 +51,13 @@ describe("login", () => {
     expect(set).not.toHaveBeenCalled();
   });
 
+  it("says so, and stays signed out, when the database fails", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    recordAttempt.mockRejectedValue(new Error("down"));
+    expect(await submit("correct horse battery")).toContain("unavailable");
+    expect(set).not.toHaveBeenCalled();
+  });
+
   it("forgets the attempts once signed in", async () => {
     await expect(submit("correct horse battery")).rejects.toThrow("redirect /");
     expect(clearAttempts).toHaveBeenCalled();
