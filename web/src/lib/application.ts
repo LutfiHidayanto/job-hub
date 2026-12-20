@@ -1,5 +1,7 @@
 /** Checks for input that reaches Server Actions, which anyone can post to. */
 
+import { formDate, formText } from "./form";
+
 const MAX_ID = 2 ** 31 - 1;
 
 export function checkId(id: number): void {
@@ -7,20 +9,8 @@ export function checkId(id: number): void {
 }
 
 export function parseApplicationForm(data: FormData) {
-  const text = (name: string, max: number) => {
-    const value = data.get(name);
-    return (typeof value === "string" && value.trim().slice(0, max)) || null;
-  };
-  const date = (name: string) => {
-    const value = text(name, 20);
-    if (value === null) return null;
-    // Round-tripping rejects dates that don't exist, such as 30 February.
-    const time = Date.parse(`${value}T00:00:00Z`);
-    if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== value) {
-      throw new Error("Invalid date");
-    }
-    return value;
-  };
+  const text = (name: string, max: number) => formText(data, name, max);
+  const date = (name: string) => formDate(data, name);
   const stageId = Number(data.get("stageId"));
   checkId(stageId);
 
