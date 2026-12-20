@@ -108,7 +108,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 - Remotive salaries are free text: kept in `salary_raw`, not converted to IDR.
 - Listings posted more than 30 days ago are skipped (`MAX_AGE` in `filters.py`).
 - `drizzle-kit pull` renders empty-array defaults as `[""]`; always pass array values explicitly on insert.
-- uv and fnm were installed with winget; shells opened before the install need a restart to find them. System Node stays 22.
+- uv and fnm were installed with winget; shells opened before the install need a restart to find them. System Node is 26 since 2026-12-21, so plain `npm` works in `web/`; `nvm` also holds 16, 18 and 20.
 - `npm install` in `web/` warns that `eslint-plugin-react` wants ESLint ≤9 while the scaffold ships ESLint 10; lint runs clean.
 - Job feed quirks (pagination, legal-notice rows, credit rules) are in `docs/prd.md` section 3.
 
