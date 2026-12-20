@@ -4,18 +4,17 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S04 – M1 task 9 done
-**Branch:** `main` · **Last commit:** `docs: mark task 9 done` (local; `origin/main` is at `67cb08f`, web CI passed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S05 – M1 task 10 done
+**Branch:** `main` · **Last commit:** `docs: mark task 10 done` (local, not pushed; `origin/main` is at `67cb08f`) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 10 – Kanban.** Spec: `docs/prd.md` §4.2. dnd-kit is not installed yet (check the current version and React 19 support first).
-   - Board of `applications` by `pipeline_stages.position`; card detail edits CV version, applied date, deadline, next action date and note, stage notes.
-   - Reuse `getDb()` (`web/src/db/index.ts`); `requireSession()` first in every action and read, then `refresh()` from `next/cache` (see `web/src/app/actions.ts`). neon-http has no `transaction()`; use `db.batch`.
-   - The feed has no link to other pages yet; add one.
-   - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, and a move persists on Neon after a reload.
+1. **Task 11 – Settings.** Edit `search_preferences` and `pipeline_stages`.
+   - Follow the board's pattern: pure parsing in `web/src/lib/`, reads that call `requireSession()` first, actions in an `actions.ts` next to the page; add the link in `web/src/components/nav.tsx`.
+   - Always pass array columns explicitly (see gotchas). A stage that has applications can't be deleted (foreign key).
+   - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, and the next ingest run uses the new preferences.
 
 **Waiting on user:**
 - Nothing now. Vercel needs `APP_PASSWORD` and `SESSION_SECRET` at task 14 (set locally on 2026-12-21).
@@ -39,7 +38,7 @@
 - [x] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
 - [x] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects. (`79d0431`)
 - [x] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
-- [ ] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
+- [x] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
 - [ ] 11. Settings: edit preferences and stages. Done: next ingest run uses them.
 - [ ] 12. Document checklist: status, expiry, local-path note; metadata only. Done: CRUD + tests.
 - [ ] 13. Quick Add by URL: pre-fill from JSON-LD `JobPosting` / og tags → edit → job + application. Done: fixture parser tests; a manual URL works.
@@ -94,6 +93,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Gotchas & known issues
 
 - Feed shows the newest 200 jobs and has no pagination. `SOURCE_NAMES` is duplicated in `web/src/lib/feed.ts` and `ingest/.../discord.py`.
+- Browser checks: `playwright-core` installed in a temp folder with `chromium.launch({ channel: 'msedge' })` drives the app; no browser download. `getByText('Saved')` also matches the "Save" + "Dismiss" buttons, so use `exact: true`.
 - Public repo: https://github.com/LutfiHidayanto/job-hub. Commits use the GitHub noreply email (history rewritten 2026-12-21, before the first push).
 - The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). No login attempt limit; the long password is the protection.
 - `uv` isn't on the Bash tool's PATH either: `$LOCALAPPDATA/Microsoft/WinGet/Packages/astral-sh.uv*/uv.exe`.
@@ -117,6 +117,11 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Session log
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
+
+### 2026-12-21 — S05 — M1 task 10
+- **Did:** `/board` with drag between stages (`@dnd-kit/core` 6.3.1, drag by the card's handle), `/board/[id]` edit form, Feed / Board links.
+- **Verified:** 54 web tests, lint (2 old warnings in generated `schema.ts`), typecheck, build; in Edge against Neon, a mouse drag and every edited field except applied date persisted across a reload; no console errors; test rows removed. Keyboard and touch dragging not tried.
+- **Left off:** task 11, not started.
 
 ### 2026-12-21 — S04 — M1 task 9
 - **Did:** feed page with track tabs, filters, Save / Dismiss and source links.
