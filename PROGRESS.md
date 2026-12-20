@@ -14,7 +14,6 @@
 1. **Task 5 – five source modules** (see below), tests on small fixtures; wire them into `main()`. The real run waits for Neon.
 
 **Waiting on user:**
-- Postgres version: the Neon project was created on 18, the plan said 19. Decide before real data lands.
 - Discord server with `#remote-it` and `#deadlines-and-health` webhooks (needed at task 6).
 
 ---
@@ -50,6 +49,7 @@
 
 | # | Milestone | Status | Notes |
 |---|---|---|---|
+| 2026-12-20 | Stay on Postgres 18, not 19 | Neon's default; already migrated and tested; nothing needs 19 | New project on 19 |
 | M1 | Core web app, tracker & remote feeds | 🔨 in progress | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
 | M2 | Indonesian, LinkedIn guest & CPNS/BUMN scrapers | ⏳ planned | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ⏳ planned | 1-click clipper, form autofill with human review |
@@ -63,7 +63,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
-| 2026-12-20 | Postgres 19 on Neon, Node 26 on Vercel, Frankfurter for FX rates | Newest supported; Frankfurter needs no key and returns IDR/SGD/EUR | Postgres 18 (Neon default) |
+| 2026-12-20 | Node 26 on Vercel, Frankfurter for FX rates | Newest supported; Frankfurter needs no key and returns IDR/SGD/EUR | — |
 | 2026-12-20 | Monthly keepalive workflow | GitHub disables schedules after 60 days without repo activity | — |
 | 2026-12-20 | Python for background work, Next.js for the web app, meeting only at the database | Python suits scraping and has python-jobspy; the UI and Chrome extension need JS/TS anyway; no Python server to host | FastAPI backend – extra API to host; all TypeScript – Lutfi wants Python; Go/Rust – no noticeable gain, slower to build |
 | 2026-12-20 | `ingest/`: uv, httpx, selectolax, Pydantic, SQLAlchemy + Alembic + psycopg, pytest, ruff; Playwright only where a browser is needed | Plain HTTP is faster and breaks less | Playwright everywhere |
