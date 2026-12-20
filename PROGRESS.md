@@ -5,7 +5,7 @@
 > Write for someone with zero context. Newest info at the top of each section.
 
 **Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–13 done
-**Branch:** `main` · **Last commit:** `docs: mark task 13 done` (local; `origin/main` is at `2edf4b3`, web CI passed) · **Tree:** clean
+**Branch:** `main` · **Last commit:** `docs: mark task 13 done` (`origin/main` is at `3b2c19c`, web CI passed) · **Tree:** clean
 
 ---
 
@@ -13,7 +13,7 @@
 
 1. **Task 14 – Deploy to Vercel (ask first).** The last M1 task.
    - Project root is `web/`, Node 26. Env vars: `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET` (the user sets the secrets). Hobby plan only, no card.
-   - Push first (ask). On the live site check sign-in, that signed-out `/login.rsc` and `/login.segments/*` redirect, the feed, a drag on a phone, and one Quick Add fetch.
+   - Deploy not approved yet (asked 2026-12-21: push only). On the live site check sign-in, that signed-out `/login.rsc` and `/login.segments/*` redirect, the feed, a drag on a phone, and one Quick Add fetch.
    - Then `/code-review` on the whole M1 diff before marking M1 done.
    - **Done when:** live URL, login works, feed shows ingested jobs.
 
