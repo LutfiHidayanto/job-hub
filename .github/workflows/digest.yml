@@ -1,0 +1,27 @@
+name: Daily digest
+on:
+  schedule:
+    # 06:53 WIB
+    - cron: "53 23 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: digest
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ingest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: ingest/uv.lock
+      - run: uv run --locked --no-dev jobhub-digest
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DISCORD_WEBHOOK_DEADLINES: ${{ secrets.DISCORD_WEBHOOK_DEADLINES }}

@@ -1,0 +1,28 @@
+name: CI ingest
+on:
+  push:
+    branches: [main]
+    paths: ["ingest/**", ".github/workflows/ci-ingest.yml"]
+  pull_request:
+    paths: ["ingest/**", ".github/workflows/ci-ingest.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: ci-ingest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: ingest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: ingest/uv.lock
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest -q
