@@ -12,10 +12,9 @@
 ## ▶ Next up (start here)
 
 1. **Task 5 – five source modules** (see below), tests on small fixtures; wire them into `main()`. The real run waits for Neon.
-2. **Finish task 3** once `ingest/.env` has `DATABASE_URL`: `uv run --env-file .env alembic upgrade head`, then `drizzle-kit pull` in `web/`.
 
 **Waiting on user:**
-- Neon `DATABASE_URL` in `ingest/.env` and `web/.env.local` (see the `.env.example` files). Sign up for Neon and Vercel and confirm neither asks for a card (Vercel unconfirmed; if it asks, look at Cloudflare).
+- Postgres version: the Neon project was created on 18, the plan said 19. Decide before real data lands.
 - Discord server with `#remote-it` and `#deadlines-and-health` webhooks (needed at task 6).
 
 ---
@@ -30,7 +29,7 @@
 
 - [x] 1. Toolchain: uv, Python 3.15, fnm + Node 26. Done: versions reported.
 - [x] 2. Scaffold `ingest/` (uv, ruff, pytest, alembic) and `web/` (create-next-app, TS 6.0.x, Tailwind, shadcn, Vitest); fix commands table in `CLAUDE.md`. Done: empty suites, lint and tsc pass.
-- [ ] 3. (code written, reviewed and fixed; **not yet run on Neon**) Schema (risky → `/code-review`): Alembic migration for PRD §5 tables + `pipeline_stages` + `fx_rates`; seed preferences, stages, checklist docs. Done: `alembic upgrade head` on Neon, `drizzle-kit pull` works, migration test passes. Needs `DATABASE_URL`.
+- [x] 3. Schema (risky → `/code-review`): Alembic migration for PRD §5 tables + `pipeline_stages` + `fx_rates`; seed preferences, stages, checklist docs. Done: `alembic upgrade head` on Neon, `drizzle-kit pull` works, migration test passes. Needs `DATABASE_URL`.
 - [x] 4. Ingest core: job model, normalization, dedupe hash + `source_job_id`, IDR conversion (annual→monthly; Frankfurter, fall back to last saved rates), preference filters, per-source try/except, `scrape_runs` row. Done: tests pass; a failing fake source doesn't stop others.
 - [ ] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
 - [ ] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
@@ -89,6 +88,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 ## Gotchas & known issues
 
+- Neon project `job-hub` (`sparkling-boat-40324641`, Singapore), Postgres 18.7. Env files come from `neon env pull --file <path>`. It has AI Gateway and Functions enabled; unused, and never add a card for them.
+- `drizzle-kit pull` renders empty-array defaults as `[""]`; always pass array values explicitly on insert.
 - uv and fnm were installed with winget; shells opened before the install need a restart to find them. System Node stays 22.
 - `npm install` in `web/` warns that `eslint-plugin-react` wants ESLint ≤9 while the scaffold ships ESLint 10; lint runs clean.
 - Job feed quirks (pagination, legal-notice rows, credit rules) are in `docs/prd.md` section 3.
@@ -100,6 +101,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
 
 ### 2026-12-20 — S01 — M1 tasks 1–4
+- **Later:** Neon linked; migration run on it, `DbStore` checked in a rolled-back transaction, Drizzle types pulled (task 3 done).
 - **Did:** M1 plan, toolchain, scaffold, schema + migration, ingest core; `/code-review` found 9 issues, all fixed.
 - **Verified:** 62 ingest tests, ruff, web build. Migration only rendered offline, never run on a real Postgres; `DbStore` not tested against one either.
 - **Left off:** task 5.

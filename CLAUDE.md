@@ -19,7 +19,7 @@ Run `ingest/` commands from `ingest/`, `web/` commands from `web/`. `web/` needs
 | Test all | `uv run pytest` | `npx vitest run` |
 | Test one file | `uv run pytest path/to/test.py` | `npx vitest run path/to/file.test.ts` |
 | Lint / typecheck | `uv run ruff check .` | `npm run lint` · `npm run typecheck` (after `npx next typegen` on a fresh clone) |
-| Schema | `uv run alembic upgrade head` | `npx drizzle-kit pull` (after every migration) |
+| Schema | `uv run --env-file .env alembic upgrade head` | `npx drizzle-kit pull` (after every migration) |
 
 ## Project rules
 - **Alembic owns the schema.** Never run `drizzle-kit push`, `generate` or `migrate`; the web side only pulls.

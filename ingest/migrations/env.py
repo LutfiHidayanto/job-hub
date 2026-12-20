@@ -9,7 +9,9 @@ if context.is_offline_mode():
     with context.begin_transaction():
         context.run_migrations()
 else:
-    with db.make_engine(os.environ["DATABASE_URL"]).connect() as connection:
+    # Migrations want a direct connection; Neon's pooled one is for the app.
+    url = os.environ.get("DATABASE_URL_UNPOOLED") or os.environ["DATABASE_URL"]
+    with db.make_engine(url).connect() as connection:
         context.configure(connection=connection, target_metadata=db.metadata)
         with context.begin_transaction():
             context.run_migrations()

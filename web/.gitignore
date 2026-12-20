@@ -40,3 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# drizzle-kit pull by-products; only schema.ts and relations.ts are used
+/src/db/*.sql
+/src/db/meta/
