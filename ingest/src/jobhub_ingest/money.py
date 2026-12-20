@@ -11,6 +11,7 @@ _PER_MONTH = {
     "day": 260 / 12,
     "hour": 2080 / 12,
 }
+_ALIASES = {"annual": "year", "yearly": "year", "monthly": "month", "hourly": "hour"}
 
 
 def fetch_rates(client: httpx.Client) -> dict[str, float]:
@@ -31,7 +32,8 @@ def monthly_idr(
     """Midpoint of the range as monthly IDR, or None when it can't be known."""
     amounts = [a for a in (low, high) if a and a > 0]  # feeds use 0 for "not given"
     rate = rates.get((currency or "").upper())
-    per_month = _PER_MONTH.get((period or "").lower())
+    period = (period or "").lower()
+    per_month = _PER_MONTH.get(_ALIASES.get(period, period))
     if not amounts or rate is None or per_month is None:
         return None
     return round(sum(amounts) / len(amounts) * per_month * rate)

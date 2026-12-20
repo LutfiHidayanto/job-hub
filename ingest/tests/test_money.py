@@ -35,3 +35,12 @@ def test_rate_errors_raise():
 )
 def test_monthly_idr(low, high, currency, period, expected):
     assert monthly_idr(low, high, currency, period, RATES) == expected
+
+
+@pytest.mark.parametrize(
+    "alias, period",
+    [("annual", "year"), ("yearly", "year"), ("monthly", "month"), ("Hourly", "hour")],
+)
+def test_feed_period_names(alias, period):
+    rates = {"USD": 16000.0}
+    assert monthly_idr(100, 100, "USD", alias, rates) == monthly_idr(100, 100, "USD", period, rates)
