@@ -1,7 +1,12 @@
+from datetime import UTC, datetime, timedelta
+
 from pydantic import BaseModel
 
 from .models import Job
 from .normalize import canonical
+
+# Some feeds keep listings for years.
+MAX_AGE = timedelta(days=30)
 
 
 class Preferences(BaseModel):
@@ -19,7 +24,17 @@ def _mentions(title: str, keyword: str) -> bool:
     return bool(words) and set(words) <= set(canonical(title).split())
 
 
+def _is_old(posted_at: datetime | None) -> bool:
+    if posted_at is None:
+        return False
+    if posted_at.tzinfo is None:
+        posted_at = posted_at.replace(tzinfo=UTC)
+    return datetime.now(UTC) - posted_at > MAX_AGE
+
+
 def matches(job: Job, prefs: Preferences) -> bool:
+    if _is_old(job.posted_at):
+        return False
     if job.geo_eligibility is None:
         return False
     if prefs.remote_regions and job.geo_eligibility not in prefs.remote_regions:

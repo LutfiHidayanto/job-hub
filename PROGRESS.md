@@ -91,7 +91,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 - Neon project `job-hub` (`sparkling-boat-40324641`, Singapore), Postgres 18.7. Env files come from `neon env pull --file <path>`. It has AI Gateway and Functions enabled; unused, and never add a card for them.
 - We Work Remotely's combined `remote-programming-jobs.rss` is stale (nothing after 2026-11-21); ingest reads the four category feeds instead.
 - Remotive salaries are free text: kept in `salary_raw`, not converted to IDR.
-- Seniority/geo filter gaps, not fixed: "Staff Security Software Engineer" and "Staff Software Development Engineer" are not read as senior; a region of only "Western Asia" counts as APAC.
+- Listings posted more than 30 days ago are skipped (`MAX_AGE` in `filters.py`).
 - `drizzle-kit pull` renders empty-array defaults as `[""]`; always pass array values explicitly on insert.
 - uv and fnm were installed with winget; shells opened before the install need a restart to find them. System Node stays 22.
 - `npm install` in `web/` warns that `eslint-plugin-react` wants ESLint ≤9 while the scaffold ships ESLint 10; lint runs clean.
@@ -105,7 +105,8 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 
 ### 2026-12-20 — S02 — M1 task 5
 - **Did:** Himalayas, Jobicy, Remotive, Remote OK and WWR modules, wired into `jobhub-ingest`; feed period names (`annual`, `yearly`) now convert.
-- **Verified:** 76 tests, ruff. One real run against Neon: all five `success`, 31 jobs added.
+- **Then:** added the 30-day age limit; fixed staff-engineer seniority and Western Asia.
+- **Verified:** 85 tests, ruff. One real run against Neon: all five `success`, 31 jobs added.
 - **Left off:** task 6.
 
 ### 2026-12-20 — S01 — M1 tasks 1–4

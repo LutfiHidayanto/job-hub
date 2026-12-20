@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from factories import raw_job
 
@@ -31,3 +33,14 @@ PREFS = Preferences(
 )
 def test_matches(fields, expected):
     assert matches(normalize(raw_job(**fields), {"USD": 18000.0}), PREFS) is expected
+
+
+@pytest.mark.parametrize(("days_ago", "expected"), [(29, True), (31, False)])
+def test_old_listings_are_rejected(days_ago, expected):
+    posted = datetime.now(UTC) - timedelta(days=days_ago)
+    assert matches(normalize(raw_job(posted_at=posted), {}), PREFS) is expected
+
+
+def test_a_posting_date_without_a_timezone_is_read_as_utc():
+    posted = datetime.now(UTC).replace(tzinfo=None)
+    assert matches(normalize(raw_job(posted_at=posted), {}), PREFS)

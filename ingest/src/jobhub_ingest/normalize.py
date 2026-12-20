@@ -22,7 +22,7 @@ _SENIORITY = [
         "senior",
         # Bare "staff" means an ordinary employee in Indonesian titles.
         r"senior|sr|lead|principal|head|manager|director|architect|vp"
-        r"|staff(?: software| backend| frontend)? engineer",
+        r"|staff(?: [\w-]+){0,3} engineer",
     ),
     ("mid", r"mid|mid[- ]level|intermediate"),
     ("intern", r"intern|internship|magang"),
@@ -50,7 +50,8 @@ def geo_eligibility(regions: list[str]) -> str | None:
         return "global"
     if has_word(_INDONESIA, text):
         return "id"
-    if has_word(_APAC, text):
+    # Western Asia is the Middle East.
+    if has_word(_APAC, re.sub(r"western asia", " ", text, flags=re.IGNORECASE)):
         return "apac"
     if any(re.fullmatch(_GLOBAL, canonical(part)) for part in re.split(r"[,;/|]", text)):
         return "global"

@@ -16,6 +16,8 @@ from jobhub_ingest.normalize import geo_eligibility, normalize, seniority
         (["Southeast Asia"], "apac"),
         (["USA Only"], None),
         (["Eurasia Customs Union"], None),
+        (["Western Asia (Middle East)"], None),
+        (["Western Asia (Middle East)", "APAC"], "apac"),
     ],
 )
 def test_geo_eligibility(regions, expected):
@@ -32,6 +34,10 @@ def test_geo_eligibility(regions, expected):
         ("Jr. Developer", None, "junior"),
         ("Internal Tools Developer", None, None),
         ("Developer", "Any", None),
+        ("Staff Security Software Engineer", None, "senior"),
+        ("Staff Software Development Engineer", None, "senior"),
+        ("Staff Front-End Engineer", None, "senior"),
+        ("Staff IT Support", None, None),
     ],
 )
 def test_seniority(title, stated, expected):
