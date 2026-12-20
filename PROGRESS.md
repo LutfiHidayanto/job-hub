@@ -5,7 +5,7 @@
 > Write for someone with zero context. Newest info at the top of each section.
 
 **Last updated:** 2026-12-21 · **By session:** S05 – M1 task 10 done
-**Branch:** `main` · **Last commit:** `docs: mark task 10 done` (local, not pushed; `origin/main` is at `67cb08f`) · **Tree:** clean
+**Branch:** `main` · **Last commit:** `docs: mark task 10 done` (`origin/main` is at `fc6bbd0`, web CI passed) · **Tree:** clean
 
 ---
 
