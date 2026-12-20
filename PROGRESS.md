@@ -89,7 +89,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Gotchas & known issues
 
 - A Discord alert that fails is not re-sent (the job is already stored); the run exits non-zero.
-- Neon project `job-hub` (`sparkling-boat-40324641`, Singapore), Postgres 18.7. Env files come from `neon env pull --file <path>`. It has AI Gateway and Functions enabled; unused, and never add a card for them.
+- Neon project `job-hub` (Singapore), Postgres 18.7. Env files come from `neon env pull --file <path>`. It has AI Gateway and Functions enabled; unused, and never add a card for them.
 - We Work Remotely's combined `remote-programming-jobs.rss` is stale (nothing after 2026-11-21); ingest reads the four category feeds instead.
 - Remotive salaries are free text: kept in `salary_raw`, not converted to IDR.
 - Listings posted more than 30 days ago are skipped (`MAX_AGE` in `filters.py`).
