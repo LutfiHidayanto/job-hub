@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import httpx
 from sqlalchemy import Connection, select
+from sqlalchemy.dialects.postgresql import distinct_on
 
 from . import db
 from .discord import SOURCE_NAMES, DiscordError, post, text_messages
@@ -65,7 +66,7 @@ def _source_lines(connection: Connection, now: datetime) -> list[str]:
     latest = connection.execute(
         select(r.c.source, r.c.status, r.c.error_message)
         .where(r.c.started_at >= now - timedelta(hours=24))
-        .distinct(r.c.source)
+        .ext(distinct_on(r.c.source))
         .order_by(r.c.source, r.c.started_at.desc())
     )
     runs = {row.source: row for row in latest}

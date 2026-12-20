@@ -53,12 +53,15 @@ def _embed(job: Job) -> dict:
     else:
         salary = _cut(job.salary_raw or "Not stated", 80)
     region = _REGIONS.get(job.geo_eligibility or "", "Unknown")
-    return {
+    embed = {
         "title": _cut(job.title, 150),
-        "url": job.apply_url,
         "description": _cut(f"{_cut(job.company, 80)} · {region} · {salary}", 200),
         "fields": [{"name": "Source", "value": link}],
     }
+    # Discord refuses the whole message over a longer one.
+    if len(job.apply_url) <= 2048:
+        embed["url"] = job.apply_url
+    return embed
 
 
 def job_messages(jobs: list[Job]) -> list[dict]:

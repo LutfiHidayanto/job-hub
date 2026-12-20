@@ -83,3 +83,19 @@ def test_no_webhook_or_no_jobs_sends_nothing():
 
     assert alert(client(never), None, [job()]) is True
     assert alert(client(never), URL, []) is True
+
+
+def test_one_refused_message_does_not_drop_the_rest():
+    posts = []
+
+    def handler(request):
+        posts.append(request)
+        return httpx.Response(400 if len(posts) == 1 else 204)
+
+    assert alert(client(handler), URL, [job()] * 25) is False
+    assert len(posts) == 3
+
+
+def test_an_overlong_link_is_left_out_of_the_embed():
+    [message] = discord.job_messages([job(apply_url="https://example.com/" + "u" * 2100)])
+    assert "url" not in message["embeds"][0]

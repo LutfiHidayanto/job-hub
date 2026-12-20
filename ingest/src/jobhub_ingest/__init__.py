@@ -34,13 +34,14 @@ def alert(client: httpx.Client, webhook: str | None, jobs: list[Job]) -> bool:
     if not webhook:
         log.warning("DISCORD_WEBHOOK_REMOTE_IT is not set, so no alerts")
         return True
-    try:
-        for message in job_messages([job for job in jobs if job.track == "remote"]):
+    sent = True
+    for message in job_messages([job for job in jobs if job.track == "remote"]):
+        try:
             post(client, webhook, message)
-    except DiscordError as error:
-        log.error("%s", error)
-        return False
-    return True
+        except DiscordError as error:
+            log.error("%s", error)
+            sent = False
+    return sent
 
 
 def main() -> None:

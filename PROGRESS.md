@@ -4,17 +4,17 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-20 · **By session:** S02 – M1 task 5
-**Branch:** `main` · **Last commit:** `feat: run all five sources from jobhub-ingest` · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S02 – M1 tasks 5–6
+**Branch:** `main` · **Last commit:** `fix: keep sending alerts after a refused message` · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 6 – Discord alerts** (see below). Mocked tests can be built now; the real message needs the webhooks.
+1. **Task 7 – GitHub Actions** (see below). Ask before adding workflows. Secrets needed: `DATABASE_URL`, `DISCORD_WEBHOOK_REMOTE_IT`, `DISCORD_WEBHOOK_DEADLINES`.
 
 **Waiting on user:**
-- Discord server with `#remote-it` and `#deadlines-and-health` webhooks (needed at task 6).
+- Nothing. Discord webhooks are in `ingest/.env`.
 
 ---
 
@@ -31,7 +31,7 @@
 - [x] 3. Schema (risky → `/code-review`): Alembic migration for PRD §5 tables + `pipeline_stages` + `fx_rates`; seed preferences, stages, checklist docs. Done: `alembic upgrade head` on Neon, `drizzle-kit pull` works, migration test passes. Needs `DATABASE_URL`.
 - [x] 4. Ingest core: job model, normalization, dedupe hash + `source_job_id`, IDR conversion (annual→monthly; Frankfurter, fall back to last saved rates), preference filters, per-source try/except, `scrape_runs` row. Done: tests pass; a failing fake source doesn't stop others.
 - [x] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
-- [ ] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
+- [x] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
 - [ ] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
 - [ ] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects.
 - [ ] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
@@ -88,6 +88,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 ## Gotchas & known issues
 
+- A Discord alert that fails is not re-sent (the job is already stored); the run exits non-zero.
 - Neon project `job-hub` (`sparkling-boat-40324641`, Singapore), Postgres 18.7. Env files come from `neon env pull --file <path>`. It has AI Gateway and Functions enabled; unused, and never add a card for them.
 - We Work Remotely's combined `remote-programming-jobs.rss` is stale (nothing after 2026-11-21); ingest reads the four category feeds instead.
 - Remotive salaries are free text: kept in `salary_raw`, not converted to IDR.
@@ -102,6 +103,10 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Session log
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
+
+### 2026-12-21 — S02 — M1 task 6
+- **Did:** Discord job alerts and `jobhub-digest`; `/code-review` found that one refused message dropped the later ones, fixed.
+- **Verified:** tests, ruff, digest SQL on Neon (rolled back), real messages in both channels (confirmed by user).
 
 ### 2026-12-20 — S02 — M1 task 5
 - **Did:** Himalayas, Jobicy, Remotive, Remote OK and WWR modules, wired into `jobhub-ingest`; feed period names (`annual`, `yearly`) now convert.
