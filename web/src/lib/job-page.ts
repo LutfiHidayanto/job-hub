@@ -1,0 +1,114 @@
+/** Reads job details from a listing page: JSON-LD JobPosting first, then og tags. */
+
+import { MIN_DATE } from "./form";
+
+export type JobDraft = {
+  title: string;
+  company: string;
+  location: string;
+  remote: boolean;
+  salaryRaw: string;
+  postedAt: string;
+  deadline: string;
+  description: string;
+};
+
+type Json = Record<string, unknown>;
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+function decode(text: string): string {
+  return text.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (whole, name: string) => {
+    if (name[0] !== "#") return ENTITIES[name.toLowerCase()] ?? whole;
+    const code = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+    return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
+}
+
+const clean = (text: string) => text.replace(/\s+/g, " ").trim();
+const text = (value: unknown) => (typeof value === "string" ? clean(decode(value)) : "");
+const object = (value: unknown): Json => (value && typeof value === "object" ? (value as Json) : {});
+const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
+
+function findPosting(value: unknown): Json | undefined {
+  if (Array.isArray(value)) return value.map(findPosting).find(Boolean);
+  const node = object(value);
+  if ([node["@type"]].flat().includes("JobPosting")) return node;
+  return node["@graph"] ? findPosting(node["@graph"]) : undefined;
+}
+
+function postingFrom(html: string): Json {
+  const scripts = html.matchAll(
+    /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+  );
+  for (const [, body] of scripts) {
+    try {
+      const posting = findPosting(JSON.parse(body));
+      if (posting) return posting;
+    } catch {
+      // Broken JSON-LD is common: try the next block.
+    }
+  }
+  return {};
+}
+
+function metaTags(html: string): Record<string, string> {
+  const tags: Record<string, string> = {};
+  for (const [tag] of html.matchAll(/<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
+    const attributes: Record<string, string> = {};
+    for (const [, name, double, single] of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+      attributes[name.toLowerCase()] = double ?? single;
+    }
+    const key = attributes.property ?? attributes.name;
+    if (key) tags[key.toLowerCase()] = attributes.content ?? "";
+  }
+  return tags;
+}
+
+/** YYYY-MM-DD in Jakarta, or "" when the value isn't a usable date. */
+function date(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const time = new Date(value);
+  if (Number.isNaN(time.getTime())) return "";
+  const day = time.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  return day >= MIN_DATE ? day : "";
+}
+
+function location(value: unknown): string {
+  const address = object(object(first(value)).address);
+  const country = address.addressCountry;
+  const parts = [address.addressLocality, address.addressRegion, object(country).name ?? country];
+  return parts.map(text).filter(Boolean).join(", ");
+}
+
+function salary(value: unknown): string {
+  const base = object(value);
+  const amount = object(base.value);
+  const figures = [amount.minValue, amount.maxValue].filter((n) => n !== undefined);
+  const range = (figures.length ? figures : [amount.value ?? base.value])
+    .filter((n) => typeof n === "number" || typeof n === "string")
+    .join(" - ");
+  if (!range) return "";
+  const period = text(amount.unitText);
+  return clean(`${text(base.currency)} ${range}${period ? ` / ${period}` : ""}`);
+}
+
+export function parseJobPage(html: string): JobDraft {
+  const posting = postingFrom(html);
+  const meta = metaTags(html);
+  const organization = first(posting.hiringOrganization);
+  // Descriptions are HTML, often with the tags themselves escaped.
+  const description = decode(String(posting.description ?? meta["og:description"] ?? ""));
+
+  return {
+    title:
+      text(posting.title) || text(meta["og:title"]) || text(/<title[^>]*>([^<]*)</i.exec(html)?.[1]),
+    company: text(object(organization).name ?? organization),
+    location: location(posting.jobLocation),
+    remote: [posting.jobLocationType].flat().includes("TELECOMMUTE"),
+    salaryRaw: salary(posting.baseSalary),
+    postedAt: date(posting.datePosted),
+    deadline: date(posting.validThrough),
+    description: clean(decode(description.replace(/<\/?(p|br|li|ul|ol|div|h\d)\b[^>]*>/gi, " ").replace(/<[^>]*>/g, ""))).slice(0, 500),
+  };
+}

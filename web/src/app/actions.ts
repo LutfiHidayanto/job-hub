@@ -1,13 +1,13 @@
 "use server";
 
-import { and, eq, notInArray, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 
 import { getDb } from "@/db";
-import { applications, jobs, pipelineStages } from "@/db/schema";
+import { applications, jobs } from "@/db/schema";
 import { checkId } from "@/lib/application";
-import { CLOSED_STAGES } from "@/lib/preferences";
 import { requireSession } from "@/lib/session";
+import { firstOpenStage } from "@/lib/stages";
 
 export async function saveJob(jobId: number): Promise<void> {
   await requireSession();
@@ -20,7 +20,7 @@ export async function saveJob(jobId: number): Promise<void> {
       .insert(applications)
       .values({
         jobId,
-        stageId: sql`(select ${pipelineStages.id} from ${pipelineStages} where ${notInArray(pipelineStages.name, CLOSED_STAGES)} order by ${pipelineStages.position} limit 1)`,
+        stageId: firstOpenStage,
       })
       .onConflictDoNothing({ target: applications.jobId }),
   ]);
