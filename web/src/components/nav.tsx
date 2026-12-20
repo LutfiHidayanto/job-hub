@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { logout } from "@/app/login/actions";
+
 export function Nav() {
   return (
     <header className="flex items-center gap-4">
@@ -21,6 +23,11 @@ export function Nav() {
           Settings
         </Link>
       </nav>
+      <form action={logout} className="ml-auto">
+        <button type="submit" className="text-sm text-muted-foreground hover:underline">
+          Sign out
+        </button>
+      </form>
     </header>
   );
 }

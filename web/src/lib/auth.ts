@@ -10,7 +10,7 @@ function setting(name: "APP_PASSWORD" | "SESSION_SECRET", minLength: number): st
   console.error(`Sign-in is disabled: ${name} must be at least ${minLength} characters`);
 }
 
-// A long password is the protection against guessing: there is no attempt limit.
+// Attempts are limited too (login-limit.ts), but a long password matters most.
 const appPassword = () => setting("APP_PASSWORD", 16);
 const sessionSecret = () => setting("SESSION_SECRET", 32);
 

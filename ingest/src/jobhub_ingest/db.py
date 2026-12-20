@@ -125,6 +125,15 @@ fx_rates = Table(
     _timestamp("updated_at"),
 )
 
+# Used by the web app only, to limit password guessing.
+login_attempts = Table(
+    "login_attempts",
+    metadata,
+    _id(),
+    Column("client", Text, nullable=False),
+    _timestamp("attempted_at"),
+)
+
 
 def database_url(url: str) -> str:
     """Neon hands out postgresql:// URLs; SQLAlchemy would pick psycopg2 for those."""

@@ -111,3 +111,11 @@ export const fxRates = pgTable("fx_rates", {
 	idrPerUnit: numeric("idr_per_unit").notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
+
+export const loginAttempts = pgTable("login_attempts", {
+	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "login_attempts_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	client: text().notNull(),
+	attemptedAt: timestamp("attempted_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("ix_login_attempts_at").using("btree", table.attemptedAt.asc().nullsLast().op("timestamptz_ops")),
+]);
