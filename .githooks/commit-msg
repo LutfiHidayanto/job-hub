@@ -1,0 +1,13 @@
+#!/bin/sh
+# Strips AI attribution trailers from commit messages (backup for .claude/settings.json "attribution").
+# Enable once per clone:  git config core.hooksPath .githooks
+
+msg_file="$1"
+tmp="$msg_file.tmp"
+
+grep -viE '^(co-authored-by:.*(claude|anthropic)|.*generated with \[?claude code|claude-session:)' "$msg_file" > "$tmp"
+
+# Remove trailing blank lines left behind
+awk 'NF {p=1} p' "$tmp" | awk '{a[NR]=$0} END {n=NR; while (n>0 && a[n] ~ /^[[:space:]]*$/) n--; for (i=1;i<=n;i++) print a[i]}' > "$msg_file"
+rm -f "$tmp"
+exit 0
