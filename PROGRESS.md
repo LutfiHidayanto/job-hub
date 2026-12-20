@@ -4,17 +4,17 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S05 – M1 task 10 done
-**Branch:** `main` · **Last commit:** `docs: mark task 10 done` (`origin/main` is at `fc6bbd0`, web CI passed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–11 done
+**Branch:** `main` · **Last commit:** `docs: mark task 11 done` (local; `origin/main` is at `fc6bbd0`, web CI passed) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 11 – Settings.** Edit `search_preferences` and `pipeline_stages`.
-   - Follow the board's pattern: pure parsing in `web/src/lib/`, reads that call `requireSession()` first, actions in an `actions.ts` next to the page; add the link in `web/src/components/nav.tsx`.
-   - Always pass array columns explicitly (see gotchas). A stage that has applications can't be deleted (foreign key).
-   - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, and the next ingest run uses the new preferences.
+1. **Task 12 – Document checklist.** Spec: `docs/prd.md` §4.3. Table `document_checklist` is already seeded.
+   - Status, expiry date, local-path note; **metadata only, never scans**. Follow the settings pattern (`web/src/lib/` parsing and reads, `actions.ts` next to the page, link in `web/src/components/nav.tsx`).
+   - Deleting a row is deleting data: `/code-review` once tests pass.
+   - **Done when:** `npx vitest run`, lint, typecheck and `npm run build` pass, and add / edit / delete persist on Neon.
 
 **Waiting on user:**
 - Nothing now. Vercel needs `APP_PASSWORD` and `SESSION_SECRET` at task 14 (set locally on 2026-12-21).
@@ -39,7 +39,7 @@
 - [x] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects. (`79d0431`)
 - [x] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
 - [x] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
-- [ ] 11. Settings: edit preferences and stages. Done: next ingest run uses them.
+- [x] 11. Settings: edit preferences and stages. Done: next ingest run uses them.
 - [ ] 12. Document checklist: status, expiry, local-path note; metadata only. Done: CRUD + tests.
 - [ ] 13. Quick Add by URL: pre-fill from JSON-LD `JobPosting` / og tags → edit → job + application. Done: fixture parser tests; a manual URL works.
 - [ ] 14. Deploy to Vercel (ask first). Done: live URL, login works, feed shows ingested jobs.
@@ -95,6 +95,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 - Feed shows the newest 200 jobs and has no pagination. `SOURCE_NAMES` is duplicated in `web/src/lib/feed.ts` and `ingest/.../discord.py`.
 - Browser checks: `playwright-core` installed in a temp folder with `chromium.launch({ channel: 'msedge' })` drives the app; no browser download. Wait for the action's POST response or the database row, not a label: `getByText('Saved')` matches the "Save" + "Dismiss" buttons.
 - `/board/<unknown id>` shows the not-found page with HTTP 200, because the page is already streaming.
+- `Rejected` and `Ghosted` are matched by name (`CLOSED_STAGES` in `web/src/lib/preferences.ts` and `digest.py`): they can't be renamed or deleted, and new saves skip them.
+- A Server Action `redirect()` to the same page scrolls to the top; use `refresh()` when the URL needn't change.
 - Public repo: https://github.com/LutfiHidayanto/job-hub. Commits use the GitHub noreply email (history rewritten 2026-12-21, before the first push).
 - The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). No login attempt limit; the long password is the protection.
 - `uv` isn't on the Bash tool's PATH either: `$LOCALAPPDATA/Microsoft/WinGet/Packages/astral-sh.uv*/uv.exe`.
@@ -122,7 +124,9 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 ### 2026-12-21 — S05 — M1 task 10
 - **Did:** `/board` with drag between stages (`@dnd-kit/core` 6.3.1, drag by the card's handle), `/board/[id]` edit form, Feed / Board links.
 - **Verified:** 54 web tests, lint (2 old warnings in generated `schema.ts`), typecheck, build; in Edge against Neon, a mouse drag and every edited field except applied date persisted across a reload; no console errors; test rows removed. Keyboard and touch dragging not tried.
-- **Left off:** task 11, not started.
+- **Then task 11:** `/settings` for preferences and stages; `/code-review` found that a decimal salary was saved 100× too large and new saves could land in a closed stage, both fixed with two nits.
+- **Verified:** 82 web tests, lint, typecheck, build; in Edge against Neon, ingest's `load_preferences()` returned the edited values; preferences and stages restored. A real ingest run was not started.
+- **Left off:** task 12, not started.
 
 ### 2026-12-21 — S04 — M1 task 9
 - **Did:** feed page with track tabs, filters, Save / Dismiss and source links.
