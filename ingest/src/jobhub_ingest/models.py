@@ -1,6 +1,7 @@
+import html
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class RawJob(BaseModel):
@@ -26,6 +27,12 @@ class RawJob(BaseModel):
     posted_at: datetime | None = None
     deadline_at: datetime | None = None
     description: str | None = None
+
+    @field_validator("title", "company", "location", "salary_raw", mode="before")
+    @classmethod
+    def _unescape(cls, value):
+        """Some feeds send HTML entities in plain-text fields."""
+        return html.unescape(value) if isinstance(value, str) else value
 
 
 class Job(BaseModel):
