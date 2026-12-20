@@ -76,7 +76,11 @@ async function QuickAdd({ searchParams }: { searchParams: Promise<SearchParams> 
           <Text name="company" label="Company" value={draft.company} required />
           <label className="flex flex-col gap-1">
             Track
-            <select name="track" defaultValue={draft.remote || !draft.location ? "remote" : "id_private"} className={field}>
+            {/* Left open unless the page says remote: the track decides what counts as a duplicate. */}
+            <select name="track" required defaultValue={draft.remote ? "remote" : ""} className={field}>
+              <option value="" disabled>
+                Choose a track
+              </option>
               {TRACKS.map((track) => (
                 <option key={track.value} value={track.value}>
                   {track.label}

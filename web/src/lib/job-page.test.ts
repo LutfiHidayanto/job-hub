@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { parseJobPage } from "./job-page";
 
@@ -36,6 +36,23 @@ describe("parseJobPage", () => {
     ["a list of types", { ...posting, "@type": ["JobPosting", "Thing"] }],
   ])("finds the posting inside %s", (_name, data) => {
     expect(parseJobPage(ld(data)).company).toBe("Acme");
+  });
+
+  it("keeps the written day when a time has no zone", () => {
+    vi.stubEnv("TZ", "UTC");
+    expect(parseJobPage(ld({ ...posting, validThrough: "2026-12-31T23:59:59" })).deadline).toBe("2026-12-31");
+    vi.unstubAllEnvs();
+  });
+
+  it("accepts salary and address given as plain values", () => {
+    const parsed = parseJobPage(
+      ld({ ...posting, baseSalary: 9000000, jobLocation: { address: "Jakarta" } }),
+    );
+    expect([parsed.salaryRaw, parsed.location]).toEqual(["9000000", "Jakarta"]);
+  });
+
+  it("decodes text that a site escaped twice", () => {
+    expect(parseJobPage(ld({ ...posting, title: "Engineer &amp;#8211; Auth" })).title).toBe("Engineer – Auth");
   });
 
   it("accepts an organization given as text, and remote jobs", () => {

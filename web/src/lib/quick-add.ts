@@ -3,11 +3,24 @@
 import { TABS } from "./feed";
 import { formDate, formText } from "./form";
 
+const MAX_URL = 2000;
+
+// Listings on a board the ingest reads get the same source name it uses.
+const BOARDS: Record<string, string> = {
+  "himalayas.app": "himalayas",
+  "jobicy.com": "jobicy",
+  "remotive.com": "remotive",
+  "remoteok.com": "remoteok",
+  "weworkremotely.com": "weworkremotely",
+};
+
 export const TRACKS = TABS.filter((tab) => tab.value);
 
 export function parseQuickAddForm(data: FormData) {
   // Only linked to, never fetched, so any web address will do.
-  const url = URL.parse(formText(data, "url", 2000) ?? "");
+  // One over the limit, so a longer address is refused and not saved cut off.
+  const address = formText(data, "url", MAX_URL + 1) ?? "";
+  const url = address.length > MAX_URL ? null : URL.parse(address);
   if (!url || !["http:", "https:"].includes(url.protocol)) throw new Error("Invalid address");
   const title = formText(data, "title", 200);
   if (!title) throw new Error("Invalid title");
@@ -16,9 +29,11 @@ export function parseQuickAddForm(data: FormData) {
   const track = String(data.get("track"));
   if (!TRACKS.some((t) => t.value === track)) throw new Error("Invalid track");
 
+  const host = url.hostname.replace(/^www\./, "");
+
   return {
     applyUrl: url.href,
-    source: url.hostname.replace(/^www\./, ""),
+    source: BOARDS[host] ?? host,
     title,
     company,
     track,

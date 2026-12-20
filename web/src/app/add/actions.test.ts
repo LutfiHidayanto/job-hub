@@ -56,6 +56,7 @@ describe("addJob", () => {
     await expect(addJob(form())).rejects.toThrow("redirect /board/7");
     expect(statements[0].sql).toContain('on conflict ("dedupe_hash") do update');
     expect(statements[1].params).toEqual(expect.arrayContaining(["Rejected", "Ghosted"]));
-    expect(statements[1].sql).toContain("do nothing");
+    // An application that exists keeps its own deadline, or takes the new one.
+    expect(statements[1].sql).toContain("coalesce");
   });
 });

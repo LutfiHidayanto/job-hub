@@ -34,8 +34,17 @@ describe("parseQuickAddForm", () => {
   });
 
   it.each([
+    ["https://remoteok.com/1", "remoteok"],
+    ["https://www.himalayas.app/1", "himalayas"],
+    ["https://weworkremotely.com/1", "weworkremotely"],
+  ])("gives %s the feed's source name", (url, source) => {
+    expect(parseQuickAddForm(form({ url })).source).toBe(source);
+  });
+
+  it.each([
     [{ url: "javascript:alert(1)" }, "Invalid address"],
     [{ url: "nope" }, "Invalid address"],
+    [{ url: `https://example.com/?q=${"a".repeat(2000)}` }, "Invalid address"],
     [{ title: "  " }, "Invalid title"],
     [{ company: "" }, "Invalid company"],
     [{ track: "other" }, "Invalid track"],

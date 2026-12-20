@@ -26,7 +26,8 @@ function decode(text: string): string {
 }
 
 const clean = (text: string) => text.replace(/\s+/g, " ").trim();
-const text = (value: unknown) => (typeof value === "string" ? clean(decode(value)) : "");
+// Some sites escape their text twice.
+const text = (value: unknown) => (typeof value === "string" ? clean(decode(decode(value))) : "");
 const object = (value: unknown): Json => (value && typeof value === "object" ? (value as Json) : {});
 const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
 
@@ -70,18 +71,24 @@ function date(value: unknown): string {
   if (typeof value !== "string") return "";
   const time = new Date(value);
   if (Number.isNaN(time.getTime())) return "";
-  const day = time.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  // Without a zone the written day is the day meant: don't shift it from the server's zone.
+  const day = /^\d{4}-\d{2}-\d{2}(?!.*(?:Z|[+-]\d{2}:?\d{2})$)/.test(value)
+    ? value.slice(0, 10)
+    : time.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   return day >= MIN_DATE ? day : "";
 }
 
 function location(value: unknown): string {
-  const address = object(object(first(value)).address);
+  const raw = object(first(value)).address;
+  if (typeof raw === "string") return text(raw);
+  const address = object(raw);
   const country = address.addressCountry;
   const parts = [address.addressLocality, address.addressRegion, object(country).name ?? country];
   return parts.map(text).filter(Boolean).join(", ");
 }
 
 function salary(value: unknown): string {
+  if (typeof value === "number" || typeof value === "string") return text(String(value));
   const base = object(value);
   const amount = object(base.value);
   const figures = [amount.minValue, amount.maxValue].filter((n) => n !== undefined);

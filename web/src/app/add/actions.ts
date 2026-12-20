@@ -34,7 +34,11 @@ export async function addJob(data: FormData): Promise<void> {
     db
       .insert(applications)
       .values({ jobId, stageId: firstOpenStage, deadlineAt: deadline })
-      .onConflictDoNothing({ target: applications.jobId }),
+      // An application that exists keeps its own deadline, or takes the new one.
+      .onConflictDoUpdate({
+        target: applications.jobId,
+        set: { deadlineAt: sql`coalesce(${applications.deadlineAt}, excluded.deadline_at)` },
+      }),
     db.select({ id: applications.id }).from(applications).where(eq(applications.jobId, jobId)),
   ]);
   redirect(`/board/${application.id}`);
