@@ -8,6 +8,9 @@
       label { display: block; margin: 12px 0 4px; }
       input { width: 100%; box-sizing: border-box; padding: 6px; }
       button { margin-top: 16px; padding: 6px 12px; }
+      textarea { width: 100%; box-sizing: border-box; padding: 6px; font: inherit; height: 80px; }
+      h2 { margin-top: 32px; }
+      small { color: #555; }
     </style>
   </head>
   <body>
@@ -20,6 +23,27 @@
       <button type="submit">Save</button>
     </form>
     <p id="message" role="status"></p>
+
+    <h2>Master IT Profile</h2>
+    <p><small>Stays in this browser only. Used to fill application forms; you always review and submit yourself. Export files hold personal details: keep them out of the repo.</small></p>
+    <form id="profileForm">
+      <label for="fullName">Full name</label><input id="fullName" autocomplete="off" />
+      <label for="email">Email</label><input id="email" autocomplete="off" />
+      <label for="phone">Phone</label><input id="phone" autocomplete="off" />
+      <label for="city">City</label><input id="city" autocomplete="off" />
+      <label for="github">GitHub</label><input id="github" autocomplete="off" placeholder="https://github.com/…" />
+      <label for="linkedin">LinkedIn</label><input id="linkedin" autocomplete="off" placeholder="https://www.linkedin.com/in/…" />
+      <label for="portfolio">Portfolio</label><input id="portfolio" autocomplete="off" />
+      <label for="summary">Short summary</label><textarea id="summary"></textarea>
+      <label for="stack">Tech stack <small>(comma separated)</small></label><input id="stack" autocomplete="off" />
+      <label for="education">Education <small>(one per line: school | degree | field | GPA | start | end)</small></label><textarea id="education"></textarea>
+      <label for="experience">Work and projects <small>(one per line: company | role | start | end | summary)</small></label><textarea id="experience"></textarea>
+      <button type="submit">Save profile</button>
+      <button type="button" id="export">Export…</button>
+      <button type="button" id="importButton">Import…</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden />
+    </form>
+    <p id="profileMessage" role="status"></p>
     <script type="module" src="options.js"></script>
   </body>
 </html>

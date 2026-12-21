@@ -1,3 +1,4 @@
+import "./profile-ui";
 import { loadSettings, parseSettings, saveSettings } from "./settings";
 
 const form = document.getElementById("form") as HTMLFormElement;
