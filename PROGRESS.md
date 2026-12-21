@@ -91,7 +91,7 @@
 | M4 | Job recommender | 🔨 tasks 1-8 of 9 done | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
 | M6 | UI refresh | 🔨 planned, stage 1 next |
 | M5 | Faster triage and applying | ✅ built (tasks 1-7, dark mode); not pushed | Job detail page, responsive Feed and nav, keyboard triage with undo, one-click Apply (tracks itself, prepares an email draft or opens the form), Today dashboard, apply kit (cover letter, answers) |
-| M6 | AI assistant & email sync | ⏳ later | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
+| M7 | AI assistant & email sync | ⏳ later | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
 
 ---
 
