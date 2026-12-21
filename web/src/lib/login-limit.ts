@@ -54,6 +54,18 @@ export async function recordAttempt(client: string): Promise<boolean> {
   return false;
 }
 
+/** True once per lockout, so a long attack is one alert and not hundreds. */
+export async function shouldAlertBlock(client: string): Promise<boolean> {
+  const marker = `blocked:${client}`;
+  const { rows } = await getDb().execute(
+    sql`insert into ${loginAttempts} (client)
+      select ${marker} where not exists (
+        select 1 from ${loginAttempts} where client = ${marker} and attempted_at >= ${windowStart})
+      returning id`,
+  );
+  return rows.length > 0;
+}
+
 export async function clearAttempts(client: string): Promise<void> {
   await getDb().delete(loginAttempts).where(eq(loginAttempts.client, client));
 }

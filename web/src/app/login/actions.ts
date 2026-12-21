@@ -2,12 +2,16 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { checkPassword, createSession, SESSION_COOKIE, SESSION_SECONDS } from "@/lib/auth";
-import { clearAttempts, clientKey, recordAttempt } from "@/lib/login-limit";
+import { blockedMessage, sendAlert, signInMessage } from "@/lib/alert";
+import { clearAttempts, clientKey, recordAttempt, shouldAlertBlock } from "@/lib/login-limit";
 
 export async function login(_error: string | undefined, form: FormData): Promise<string> {
-  const client = clientKey(await headers());
+  const requestHeaders = await headers();
+  const userAgent = requestHeaders.get("user-agent");
+  const client = clientKey(requestHeaders);
   // Before the password check, so a blocked guess learns nothing.
   let allowed: boolean;
   try {
@@ -16,13 +20,18 @@ export async function login(_error: string | undefined, form: FormData): Promise
     console.error(error);
     return "Sign-in is unavailable right now. Check the database.";
   }
-  if (!allowed) return "Too many attempts. Try again in 15 minutes.";
+  if (!allowed) {
+    // Once per lockout, and after the response, so Discord can't slow sign-in down.
+    if (await shouldAlertBlock(client).catch(() => false)) after(() => sendAlert(blockedMessage(userAgent)));
+    return "Too many attempts. Try again in 15 minutes.";
+  }
   if (!checkPassword(String(form.get("password") ?? ""))) {
     // Slows down guessing a little; a long password is the real protection.
     await new Promise((resolve) => setTimeout(resolve, 500));
     return "Wrong password.";
   }
   await clearAttempts(client);
+  after(() => sendAlert(signInMessage(userAgent)));
   (await cookies()).set(SESSION_COOKIE, createSession(), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

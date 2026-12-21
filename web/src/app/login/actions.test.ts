@@ -7,8 +7,17 @@ const set = vi.fn();
 const remove = vi.fn();
 vi.mock("next/headers", () => ({
   cookies: async () => ({ set, delete: remove }),
-  headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7" }),
+  headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7", "user-agent": "TestBrowser/1" }),
 }));
+
+const sendAlert = vi.fn();
+vi.mock("@/lib/alert", () => ({
+  sendAlert: (text: string) => sendAlert(text),
+  signInMessage: (agent: string) => `sign-in ${agent}`,
+  blockedMessage: (agent: string) => `blocked ${agent}`,
+}));
+vi.mock("next/server", () => ({ after: (task: () => unknown) => void task() }));
+const shouldAlertBlock = vi.fn();
 
 const recordAttempt = vi.fn();
 const clearAttempts = vi.fn();
@@ -16,6 +25,7 @@ vi.mock("@/lib/login-limit", () => ({
   clientKey: () => "client",
   recordAttempt: () => recordAttempt(),
   clearAttempts: () => clearAttempts(),
+  shouldAlertBlock: () => shouldAlertBlock(),
 }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -27,6 +37,8 @@ beforeEach(() => {
   set.mockClear();
   remove.mockClear();
   clearAttempts.mockClear();
+  sendAlert.mockClear();
+  shouldAlertBlock.mockReset().mockResolvedValue(true);
   recordAttempt.mockReset().mockResolvedValue(true);
   vi.stubEnv("APP_PASSWORD", "correct horse battery");
   vi.stubEnv("SESSION_SECRET", "s".repeat(32));
@@ -49,6 +61,22 @@ describe("login", () => {
     recordAttempt.mockResolvedValue(false);
     expect(await submit("correct horse battery")).toContain("Too many attempts");
     expect(set).not.toHaveBeenCalled();
+    expect(sendAlert).toHaveBeenCalledWith("blocked TestBrowser/1");
+  });
+
+  it("alerts once per lockout, and not at all for a wrong password", async () => {
+    await submit("wrong");
+    expect(sendAlert).not.toHaveBeenCalled();
+    recordAttempt.mockResolvedValue(false);
+    shouldAlertBlock.mockResolvedValue(false);
+    await submit("wrong");
+    expect(sendAlert).not.toHaveBeenCalled();
+  });
+
+  it("still blocks when the alert check fails", async () => {
+    recordAttempt.mockResolvedValue(false);
+    shouldAlertBlock.mockRejectedValue(new Error("down"));
+    expect(await submit("x")).toContain("Too many attempts");
   });
 
   it("says so, and stays signed out, when the database fails", async () => {
@@ -61,6 +89,7 @@ describe("login", () => {
   it("forgets the attempts once signed in", async () => {
     await expect(submit("correct horse battery")).rejects.toThrow("redirect /");
     expect(clearAttempts).toHaveBeenCalled();
+    expect(sendAlert).toHaveBeenCalledWith("sign-in TestBrowser/1");
   });
 
   it("sets a signed httpOnly cookie and goes home", async () => {
