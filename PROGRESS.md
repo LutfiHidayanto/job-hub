@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M3 task 2: extension scaffold** (check the current bundler version first). See the task list below. Before the live clip check (task 5) the user must add `EXTENSION_TOKEN`.
+1. **M3 task 3: page extraction (JSON-LD/meta)** in `extension/`. See the task list below. Before the live clip check (task 5) the user must add `EXTENSION_TOKEN`.
 2. Push `main` when the user asks (local commits since `97c80e0` include the `/api/clip` route), then look at the scheduled Actions runs once: `Ingest` (every 6 h, now with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
@@ -22,7 +22,7 @@
 
 ## Current milestone: M3 — Chrome extension (clipper & autofill)
 
-**Status:** planned 2026-12-21, 1 of 10 tasks done.
+**Status:** planned 2026-12-21, 2 of 10 tasks done.
 
 **Goal:** no more copy-pasting on logged-in sites, and faster repetitive applications. Spec: `docs/prd.md` section 6 (M3).
 
@@ -30,7 +30,7 @@
 
 **Tasks** (each with its "done when"):
 1. [x] **Shared save + `/api/clip`** (risky; done 2026-12-21, 226 web tests, `/code-review` nits fixed). Move the batch insert from `web/src/app/add/actions.ts` into `lib/save-job.ts`; `parseQuickAddForm` takes a plain object too; add `jobstreet.co.id`, `linkedin.com`, Glints, Kalibrr, Dealls, KitaLulus to `BOARDS`; `extensionToken()` (32+ chars, fails closed, `sameString`); proxy matcher skips `/api/clip`. Done when route tests cover 401 (no token, wrong token, short env token), 400 on bad input, a save, and a duplicate clip saving no second row; proxy tests show the route isn't redirected; Quick Add tests still pass; `/code-review` done.
-2. [ ] **Extension scaffold.** Done when manifest, build, lint and Vitest are green and the unpacked extension loads in Edge with an options page that stores the Job Hub URL and token.
+2. [x] **Extension scaffold** (done 2026-12-21: esbuild 0.28.2, vitest 5.1.2, TypeScript 6.0.x; 10 tests, lint, typecheck, build; loaded in Edge with Playwright, service worker, options and popup render; the permission prompt on Save needs a real click, not tried). Done when manifest, build, lint and Vitest are green and the unpacked extension loads in Edge with an options page that stores the Job Hub URL and token.
 3. [ ] **Page extraction (JSON-LD/meta).** Done when unit tests on fixture HTML give the same drafts as `parseJobPage` for the sites Quick Add reads.
 4. [ ] **JobStreet + LinkedIn DOM extractors.** Done when tests pass on cleaned job-panel fixtures, with JSON-LD/meta as the fallback.
 5. [ ] **Popup review + send.** Done when, in Edge against a local `next start`, a clip from a public listing appears on the Board and a bad token shows a clear error.
@@ -120,6 +120,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 - The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). Sign-in allows 10 attempts per address per 15 minutes (table `login_attempts`, migration 0002, applied on Neon; whatever database is deployed needs it). Sign out clears only this browser; change `APP_PASSWORD` or `SESSION_SECRET` to cancel a copied cookie.
 - `uv` isn't on the Bash tool's PATH either: `$LOCALAPPDATA/Microsoft/WinGet/Packages/astral-sh.uv*/uv.exe`.
 - `fnm` is not on the Bash tool's PATH; call `$LOCALAPPDATA/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/fnm.exe exec --using=26 …`.
+- Extension: `cd extension; npm run build` makes `dist/`; load it unpacked at `edge://extensions` (Developer mode, Load unpacked). Playwright can load it with `--load-extension` on Edge (`channel: "msedge"`, headed, `launchPersistentContext`).
 - Claude is denied reading `.env*` files (including `web/.env.example`); the user checks and edits them.
 - To smoke-test login without the real password, pass throwaway `APP_PASSWORD` / `SESSION_SECRET` inline to `next start`; they override `.env.local`.
 - Keep Actions usage low: path-filtered CI, timeouts, no repeated manual runs.

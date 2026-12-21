@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Job Hub options</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; max-width: 480px; margin: 24px auto; }
+      label { display: block; margin: 12px 0 4px; }
+      input { width: 100%; box-sizing: border-box; padding: 6px; }
+      button { margin-top: 16px; padding: 6px 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>Job Hub</h1>
+    <form id="form">
+      <label for="baseUrl">Job Hub address</label>
+      <input id="baseUrl" type="url" placeholder="https://your-job-hub.vercel.app" required />
+      <label for="token">Extension token</label>
+      <input id="token" type="password" autocomplete="off" required />
+      <button type="submit">Save</button>
+    </form>
+    <p id="message" role="status"></p>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

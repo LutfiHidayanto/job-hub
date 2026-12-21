@@ -28,3 +28,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .neon
+
+# Browser extension
+extension/dist/
+*.jobhub-profile.json

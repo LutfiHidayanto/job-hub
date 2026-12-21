@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Job Hub",
+  "version": "0.1.0",
+  "description": "Clip jobs into your Job Hub and fill application forms from your own profile.",
+  "action": { "default_title": "Job Hub", "default_popup": "popup.html" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*"]
+}
