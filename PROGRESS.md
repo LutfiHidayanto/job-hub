@@ -4,20 +4,19 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–13 and login hardening and sign-in alerts done
-**Branch:** `main` · **Last commit:** `docs: record sign-in alerts` (`origin/main` is at `49c4e25`, both CIs passed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S05 – M1 deployed, waiting on the user's checks
+**Branch:** `main` · **Last commit:** `docs: record live checks` (local; `origin/main` is at `49c4e25`) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Task 14 – Deploy to Vercel (ask first).** The last M1 task.
-   - Project root is `web/`, Node 26. Env vars: `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, and optionally `DISCORD_WEBHOOK_DEADLINES` (same webhook as the digest; without it sign-in alerts are silently off). The user sets the secrets. Hobby plan only, no card.
-   - Deploy approved 2026-12-21; waiting for the user to create the Vercel project (no Vercel CLI here). On the live site check sign-in, that signed-out `/login.rsc` and `/login.segments/*` redirect, the feed, a drag on a phone, and one Quick Add fetch.
-   - The login limit trusts `x-real-ip` / `x-forwarded-for`, unverified on Vercel: send 11 wrong passwords with a different fake value each time; the 11th must still be refused.
-   - Check one real sign-in alert arrives in Discord (never tested with a real webhook).
-   - Then `/code-review` on the whole M1 diff before marking M1 done.
-   - **Done when:** live URL, login works, feed shows ingested jobs.
+1. **Finish task 14 and close M1.** Live at https://job-hub-sigma-six.vercel.app (deployed by the user 2026-12-21).
+   - Checked live without the password: signed-out routes redirect, forged cookie refused, headers and http→https fine, login limit holds against faked `x-real-ip` / `x-forwarded-for`.
+   - Still to confirm with the user: sign-in works, feed shows the 31 ingested jobs, a "blocked" and a sign-in alert arrived in Discord, one Quick Add fetch works.
+   - The whole-M1 `/code-review` (`a3b8bd7..HEAD`) is done: nits only. Fixed the IPv6 ranges; the rest are accepted (see gotchas).
+   - Then mark task 14 and M1 ✅, move M1 to the archive, and plan M2 in plan mode.
+   - Pending push: 2 local commits (the IPv6 fix redeploys Vercel when pushed; ask first).
 
 **Waiting on user:**
 - Vercel project setup (task 14): import the repo, Root Directory `web`, add the env vars, then tell me the live URL.
@@ -104,6 +103,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 - `Rejected` and `Ghosted` are matched by name (`CLOSED_STAGES` in `web/src/lib/preferences.ts` and `digest.py`): they can't be renamed or deleted, and new saves skip them.
 - A Server Action `redirect()` to the same page scrolls to the top; use `refresh()` when the URL needn't change.
 - Quick Add: Himalayas answers 403 to the fetch and We Work Remotely pages give only a title, so those need typing. `dedupeHash` in `web/src/lib/dedupe.ts` must stay identical to `normalize.py`.
+- Accepted review nits: sign-in fails closed while the database is down; the login limit trusts address headers (fine on Vercel, a shared bucket elsewhere); CSP has `unsafe-inline`. Unverified: whether the monthly keepalive (`gh workflow enable`) really resets GitHub's 60-day schedule timeout; check in late February 2027 that the cron runs still happen.
 - Open security items, accepted for now: the CSP allows inline scripts, GitHub Actions are pinned to tags, and the web app's database role is probably the owner (unchecked).
 - Public repo: https://github.com/LutfiHidayanto/job-hub. Commits use the GitHub noreply email (history rewritten 2026-12-21, before the first push).
 - The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). Sign-in allows 10 attempts per address per 15 minutes (table `login_attempts`, migration 0002, applied on Neon; whatever database is deployed needs it). Sign out clears only this browser; change `APP_PASSWORD` or `SESSION_SECRET` to cancel a copied cookie.
