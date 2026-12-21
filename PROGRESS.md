@@ -4,19 +4,19 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S06 – M2 done
-**Branch:** `main` · **Last commit:** `docs: mark M2 done` (local; `origin/main` is at `ce9b7f3`, the rest is unpushed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S06 – M2 done, Kalibrr fixed
+**Branch:** `main` · **Last commit:** `97c80e0 docs: record the Kalibrr fix on Actions` (local; `origin/main` is at `2fa81ce`, only this docs commit is unpushed) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Plan M3 in plan mode** (Chrome extension: 1-click clipper, form autofill with human review; it also takes over JobStreet, which is blocked everywhere else). Spec: `docs/prd.md` section 6. Plan only M3, then write its tasks here.
-2. Kalibrr fixed and verified on Actions 2026-12-21: reading `www.kalibrr.id` gives `geoCountry` ID and 75 listings (was 3 on `kalibrr.com`, which served the Philippines to GitHub's US IPs). Glints (300), Dealls (165), KitaLulus (50) and LinkedIn (38) already found their usual counts on Actions. After this push, check the scheduled runs (first with #cpns-bumn).
+1. **Plan M3 in plan mode** (see Planning in CLAUDE.md). Scope: Chrome extension with a 1-click clipper (title, company, salary, deadline, JD and URL from the active tab, sent to the web app) and a local Master IT Profile for form autofill that always stops for human review; it also takes over JobStreet and LinkedIn-while-logged-in, which are blocked for scrapers. Spec: `docs/prd.md` section 6 (M3). Needs a small authenticated API route in `web/` for the clip (the web side has only a cookie login today; decide how the extension authenticates). Plan only M3, then write its tasks and "done when" here before coding.
+2. Push `97c80e0` when the user asks, then look at the scheduled Actions runs once: `Ingest` (every 6 h, now with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
-- Otherwise nothing. `DISCORD_WEBHOOK_ID_PRIVATE` is set in GitHub Secrets and in `ingest/.env`; `ingest.yml` also passes `DISCORD_WEBHOOK_DEADLINES` now. Production env vars are set on Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`).
+- Nothing. Secrets in place: GitHub (`DATABASE_URL`, `DISCORD_WEBHOOK_REMOTE_IT`, `DISCORD_WEBHOOK_ID_PRIVATE`, `DISCORD_WEBHOOK_DEADLINES`, `DISCORD_WEBHOOK_CPNS_BUMN`, `APIFY_TOKEN`); the same webhooks and `APIFY_TOKEN` in `ingest/.env`; Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`).
 
 ---
 
@@ -78,6 +78,9 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 ## Gotchas & known issues
 
+- Apify (LinkedIn): Free plan, hard $5 monthly cap (no overage), Actor `datasiphon/linkedin-jobs-scraper` $0.002 per job; the `curly/` Actor needs a company page and `scrapersdelight/` JobStreet gets HTTP 403. `sources/linkedin.py` caps a run at 55 results. The token is read from `APIFY_TOKEN` and never logged.
+- Daily sources (`Source.daily`, KitaLulus and LinkedIn) run only with `JOBHUB_DAILY=1` (`ingest-daily.yml`); a plain `uv run jobhub-ingest` skips them. KitaLulus needs `uv run --extra browser` and Chromium (`JOBHUB_BROWSER_CHANNEL=msedge` uses the installed Edge locally).
+
 - Kalibrr (and possibly other boards) choose the country from the visitor's IP: GitHub's servers are in the US (Kalibrr is now read on `kalibrr.id` for that reason), so check with `gh run view <id> --log` that a source finds as many listings on Actions as on the home PC.
 
 - Page watcher: a changed page is stored only after its #cpns-bumn alert went out (`watch.commit`), so a missing webhook or a refused post keeps the change pending and it is reported later. A page whose text passes 100,000 characters fails loudly rather than being cut. Remote jobs from Glints, Kalibrr and Dealls share the hash bucket "remote" with the remote boards on purpose (same company + title is the same job).
@@ -118,11 +121,10 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
 
-### 2026-12-21 — S06 — M2 slice 1
-- **Did:** planned M2 (probed the sources), then built slice 1: local-job pipeline, Glints, Kalibrr and Dealls modules, migration 0003, #id-private alerts, failure alerts, `/health` page.
-- **Verified:** see the M2 section above. `/code-review` on tasks 1-5 found a blank-locations filter bug and a few nits, all fixed.
-- **Then:** slice 2b (KitaLulus browser, LinkedIn via Apify; JobStreet blocked everywhere) and slice 3 (page watcher); `/code-review` on each and on the whole M2 diff.
-- **Left off:** M2 done; M3 needs a plan.
+### 2026-12-21 — S06 — M2 (all slices) and the Kalibrr fix
+- **Did:** M2 end to end: local-job pipeline, Glints, Kalibrr, Dealls, KitaLulus (browser, daily), LinkedIn (Apify, daily), CPNS/BUMN page watcher, `/health`, failure alerts, migrations 0003-0006. JobStreet blocked everywhere, left for M3. Then Kalibrr: GitHub's US IPs got the Philippines catalogue (3 listings); fixed by reading `kalibrr.id` (75 on Actions).
+- **Verified:** 180 ingest + 199 web tests, ruff, lint, typecheck, build, both CIs; real runs on Neon and Actions; real alerts in all three channels; `/code-review` on every slice and the whole M2 diff (findings fixed).
+- **Left off:** M2 done and pushed except one docs commit; M3 needs a plan.
 
 ### 2026-12-21 — S05 — M1 task 10
 - **Did:** `/board` with drag between stages (`@dnd-kit/core` 6.3.1, drag by the card's handle), `/board/[id]` edit form, Feed / Board links.
