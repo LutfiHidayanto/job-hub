@@ -5,7 +5,7 @@
 > Write for someone with zero context. Newest info at the top of each section.
 
 **Last updated:** 2026-12-21 · **By session:** S05 – M1 deployed, waiting on the user's checks
-**Branch:** `main` · **Last commit:** `docs: record live checks` (local; `origin/main` is at `49c4e25`) · **Tree:** clean
+**Branch:** `main` · **Last commit:** `docs: record live checks` (`origin/main` is at `8e98897`, both CIs passed) · **Tree:** clean
 
 ---
 
@@ -16,7 +16,7 @@
    - Still to confirm with the user: sign-in works, feed shows the 31 ingested jobs, a "blocked" and a sign-in alert arrived in Discord, one Quick Add fetch works.
    - The whole-M1 `/code-review` (`a3b8bd7..HEAD`) is done: nits only. Fixed the IPv6 ranges; the rest are accepted (see gotchas).
    - Then mark task 14 and M1 ✅, move M1 to the archive, and plan M2 in plan mode.
-   - Pending push: 2 local commits (the IPv6 fix redeploys Vercel when pushed; ask first).
+   - Pushed 2026-12-21 (IPv6 fix and eligible-countries in Quick Add are live).
 
 **Waiting on user:**
 - Vercel project setup (task 14): import the repo, Root Directory `web`, add the env vars, then tell me the live URL.
