@@ -25,4 +25,5 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DISCORD_WEBHOOK_REMOTE_IT: ${{ secrets.DISCORD_WEBHOOK_REMOTE_IT }}
+          DISCORD_WEBHOOK_DEADLINES: ${{ secrets.DISCORD_WEBHOOK_DEADLINES }}
           DISCORD_WEBHOOK_ID_PRIVATE: ${{ secrets.DISCORD_WEBHOOK_ID_PRIVATE }}

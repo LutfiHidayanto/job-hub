@@ -14,6 +14,19 @@ from .runner import Run
 class DbStore:
     def __init__(self, engine: Engine):
         self.engine = engine
+        self.runs: list[Run] = []  # what this process recorded, for the health check
+
+    def previous_run(self, run: Run) -> tuple[str, int] | None:
+        """Status and listing count of the source's run before this one."""
+        r = db.scrape_runs
+        with self.engine.connect() as connection:
+            row = connection.execute(
+                select(r.c.status, r.c.jobs_found)
+                .where(r.c.source == run.source, r.c.started_at < run.started_at)
+                .order_by(r.c.started_at.desc())
+                .limit(1)
+            ).first()
+        return (row.status, row.jobs_found) if row else None
 
     def load_preferences(self) -> Preferences:
         with self.engine.connect() as connection:
@@ -59,3 +72,4 @@ class DbStore:
     def record_run(self, run: Run) -> None:
         with self.engine.begin() as connection:
             connection.execute(db.scrape_runs.insert().values(asdict(run)))
+        self.runs.append(run)

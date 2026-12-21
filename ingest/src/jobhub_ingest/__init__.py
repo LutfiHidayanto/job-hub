@@ -6,8 +6,9 @@ from collections.abc import Mapping
 
 import httpx
 
+from . import health
 from .db import make_engine
-from .discord import DiscordError, job_messages, post
+from .discord import DiscordError, job_messages, post, text_messages
 from .models import Job
 from .money import fetch_rates
 from .runner import run_all
@@ -76,6 +77,18 @@ def alert_by_track(client: httpx.Client, environ: Mapping[str, str], jobs: list[
     return sent
 
 
+def report_problems(client: httpx.Client, webhook: str | None, store: DbStore) -> None:
+    """Posts newly broken sources to #deadlines-and-health. Never fails the run."""
+    try:
+        lines = health.problems(store.runs, store.previous_run)
+        if not (lines and webhook):
+            return
+        for message in text_messages(["**Job Hub: source problems**", *lines]):
+            post(client, webhook, message)
+    except Exception:
+        log.exception("could not report source problems")
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     # httpx logs full URLs, which would include Discord webhook URLs.
@@ -91,5 +104,6 @@ def main() -> None:
         added = run_all(SOURCES, client, store, store.load_preferences(), rates)
         log.info("added %d new job(s)", len(added))
         sent = alert_by_track(client, os.environ, added)
+        report_problems(client, os.environ.get("DISCORD_WEBHOOK_DEADLINES"), store)
     if not sent:
         raise SystemExit(1)
