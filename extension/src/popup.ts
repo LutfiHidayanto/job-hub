@@ -14,11 +14,26 @@ function show(text: string, error = false) {
   message.className = error ? "error" : "";
 }
 
-async function readTab(): Promise<{ clip: Clip; list: Listed[] }> {
+async function pageTab(): Promise<number> {
   // `?tab=<id>` lets a test page name the tab, because a popup opened as a page is itself the active tab.
   const named = Number(new URLSearchParams(location.search).get("tab"));
   const [tab] = named ? [await chrome.tabs.get(named)] : await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !/^https?:/.test(tab.url ?? "")) throw new Error("Open a job page in this tab first.");
+  return tab.id;
+}
+
+async function fillTab() {
+  const tabId = await pageTab();
+  await chrome.scripting.executeScript({ target: { tabId }, files: ["fill.js"] });
+  const [result] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => (globalThis as { __jobhubFill?: Promise<unknown> }).__jobhubFill,
+  });
+  return result?.result as { filled: number; checked: number } | undefined;
+}
+
+async function readTab(): Promise<{ clip: Clip; list: Listed[] }> {
+  const tab = { id: await pageTab() };
   // activeTab lets this read only the tab the user clicked on, only now.
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
   const [result] = await chrome.scripting.executeScript({
@@ -33,7 +48,27 @@ async function readTab(): Promise<{ clip: Clip; list: Listed[] }> {
   return { clip, list: list ?? [] };
 }
 
+function setUpFill() {
+  const fill = $<HTMLButtonElement>("fill");
+  fill.hidden = false;
+  fill.onclick = async () => {
+    fill.disabled = true;
+    try {
+      const result = await fillTab();
+      show(
+        result?.filled
+          ? `Filled ${result.filled} field${result.filled === 1 ? "" : "s"} (outlined in green). Check them, finish the rest and submit yourself.`
+          : "Nothing to fill on this page.",
+      );
+    } catch (error) {
+      show(error instanceof Error ? error.message : "Couldn't fill this page.", true);
+    }
+    fill.disabled = false;
+  };
+}
+
 async function main() {
+  setUpFill();
   const settings = await loadSettings();
   if (!settings) {
     status.textContent = "Not set up yet. Enter your Job Hub address and token in the options.";

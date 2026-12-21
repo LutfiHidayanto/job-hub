@@ -13,7 +13,7 @@ await build({
   logLevel: "info",
 });
 // The page script is injected as a plain script, so it is bundled apart, not as a module.
-await build({ entryPoints: { content: "src/content.ts" }, outdir: "dist", bundle: true, format: "iife", target: "chrome120" });
+await build({ entryPoints: { content: "src/content.ts", fill: "src/fill-content.ts" }, outdir: "dist", bundle: true, format: "iife", target: "chrome120" });
 await cp("manifest.json", "dist/manifest.json");
 await cp("src/popup.html", "dist/popup.html");
 await cp("src/options.html", "dist/options.html");
