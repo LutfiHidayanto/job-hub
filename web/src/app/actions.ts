@@ -1,10 +1,10 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 
 import { getDb } from "@/db";
-import { applications, jobs } from "@/db/schema";
+import { applications, jobEvents, jobs } from "@/db/schema";
 import { checkId } from "@/lib/application";
 import { requireSession } from "@/lib/session";
 import { firstOpenStage } from "@/lib/stages";
@@ -23,6 +23,7 @@ export async function saveJob(jobId: number): Promise<void> {
         stageId: firstOpenStage,
       })
       .onConflictDoNothing({ target: applications.jobId }),
+    db.insert(jobEvents).values({ jobId, kind: "save" }),
   ]);
   refresh();
 }
@@ -30,10 +31,15 @@ export async function saveJob(jobId: number): Promise<void> {
 export async function dismissJob(jobId: number): Promise<void> {
   await requireSession();
   checkId(jobId);
-  // A saved job stays: it already has an application.
-  await getDb()
-    .update(jobs)
-    .set({ feedStatus: "dismissed" })
-    .where(and(eq(jobs.id, jobId), eq(jobs.feedStatus, "new")));
+  const db = getDb();
+  // A saved job stays: it already has an application, so only a new one gets a dismiss event.
+  // The event goes first, while the job is still "new".
+  const isNew = and(eq(jobs.id, jobId), eq(jobs.feedStatus, "new"));
+  await db.batch([
+    db.execute(
+      sql`insert into ${jobEvents} (job_id, kind) select ${jobs.id}, 'dismiss' from ${jobs} where ${isNew}`,
+    ),
+    db.update(jobs).set({ feedStatus: "dismissed" }).where(isNew),
+  ]);
   refresh();
 }

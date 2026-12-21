@@ -35,14 +35,49 @@ describe("saveJob", () => {
     const db = drizzle.mock();
     let statements: { sql: string; params: unknown[] }[] = [];
     Object.assign(db, {
-      batch: async (queries: { toSQL: () => (typeof statements)[number] }[]) => {
-        statements = queries.map((query) => query.toSQL());
+      batch: async (queries: { toSQL?: () => (typeof statements)[number]; getQuery?: () => (typeof statements)[number] }[]) => {
+        statements = queries.map((query) => (query.toSQL ?? query.getQuery)!.call(query));
       },
     });
     getDb.mockReturnValueOnce(db as never);
     await saveJob(1);
     expect(statements[1].sql).toContain("not in");
     expect(statements[1].params).toEqual(expect.arrayContaining(["Rejected", "Ghosted"]));
+  });
+});
+
+function mockBatch() {
+  const db = drizzle.mock();
+  const statements: { sql: string; params: unknown[] }[] = [];
+  Object.assign(db, {
+    batch: async (queries: { toSQL?: () => (typeof statements)[number]; getQuery?: () => (typeof statements)[number] }[]) => {
+      statements.push(...queries.map((query) => (query.toSQL ?? query.getQuery)!.call(query)));
+    },
+  });
+  getDb.mockReturnValueOnce(db as never);
+  return statements;
+}
+
+describe("feedback events", () => {
+  it("saving records a save event in the same batch", async () => {
+    token = createSession();
+    const statements = mockBatch();
+    await saveJob(7);
+    expect(statements).toHaveLength(3);
+    expect(statements[2].sql).toContain('insert into "job_events"');
+    expect(statements[2].params).toEqual(expect.arrayContaining([7, "save"]));
+  });
+
+  it("dismissing records an event only for a job that was still new, before the status changes", async () => {
+    token = createSession();
+    const statements = mockBatch();
+    await dismissJob(7);
+    expect(statements).toHaveLength(2);
+    expect(statements[0].sql).toContain('insert into "job_events"');
+    expect(statements[0].sql).toContain('"feed_status" = $');
+    expect(statements[0].sql).toContain("'dismiss'");
+    expect(statements[0].params).toEqual([7, "new"]);
+    expect(statements[1].sql).toContain('update "jobs"');
   });
 });
 

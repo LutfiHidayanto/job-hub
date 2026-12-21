@@ -1,3 +1,4 @@
+import { drizzle } from "drizzle-orm/neon-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSession } from "@/lib/auth";
@@ -26,6 +27,28 @@ beforeEach(() => {
   vi.stubEnv("SESSION_SECRET", "s".repeat(32));
 });
 afterEach(() => vi.unstubAllEnvs());
+
+describe("moveApplication events", () => {
+  it("records a stage event with the new stage's name, before the move, and only when the stage changes", async () => {
+    token = createSession();
+    const db = drizzle.mock();
+    const statements: { sql: string; params: unknown[] }[] = [];
+    Object.assign(db, {
+      batch: async (queries: { toSQL?: () => (typeof statements)[number]; getQuery?: () => (typeof statements)[number] }[]) => {
+        statements.push(...queries.map((query) => (query.toSQL ?? query.getQuery)!.call(query)));
+      },
+    });
+    getDb.mockReturnValueOnce(db as never);
+    await moveApplication(3, 5);
+    expect(statements).toHaveLength(2);
+    expect(statements[0].sql).toContain('insert into "job_events"');
+    expect(statements[0].sql).toContain('"pipeline_stages"."name"');
+    expect(statements[0].sql).toContain('"applications"."stage_id" <>');
+    expect(statements[0].sql).toContain("'stage'");
+    expect(statements[0].params).toEqual([5, 3, 5]);
+    expect(statements[1].sql).toContain('update "applications"');
+  });
+});
 
 describe("board access", () => {
   it.each([

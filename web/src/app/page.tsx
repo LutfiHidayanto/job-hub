@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Nav } from "@/components/nav";
-import { OriginalLink } from "@/components/original-link";
+import { JobLink } from "@/components/job-link";
 import { Button } from "@/components/ui/button";
 import {
   feedHref,
@@ -69,7 +69,9 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
               <tr key={job.id} className="border-b align-top hover:bg-muted/50">
                 <td className="px-2 py-1 whitespace-nowrap">{formatDate(job.postedAt)}</td>
                 <td className="px-2 py-1">
-                  <OriginalLink href={job.applyUrl}>{job.title}</OriginalLink>
+                  <JobLink href={job.applyUrl} jobId={job.id}>
+                    {job.title}
+                  </JobLink>
                   <div className="text-xs text-muted-foreground">{job.company}</div>
                 </td>
                 <td className="max-w-64 px-2 py-1">
@@ -81,9 +83,9 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                 <td className="px-2 py-1">{LEVELS[job.seniority ?? ""] ?? "—"}</td>
                 <td className="px-2 py-1">{formatSalary(job.salaryMonthlyIdr, job.salaryRaw)}</td>
                 <td className="px-2 py-1 whitespace-nowrap">
-                  <OriginalLink href={job.applyUrl}>
+                  <JobLink href={job.applyUrl} jobId={job.id}>
                     {SOURCE_NAMES[job.source] ?? job.source}
-                  </OriginalLink>
+                  </JobLink>
                 </td>
                 <td className="px-2 py-1 whitespace-nowrap">
                   {job.feedStatus === "saved" ? (
