@@ -25,7 +25,8 @@ function details(userAgent: string | null, now: Date): string {
   const time = now.toLocaleString("sv-SE", { timeZone: "Asia/Jakarta" }).slice(0, 16);
   // The browser string is sent by the client: keep it short and free of markup.
   const browser = userAgent?.replace(/[^\w ./;,()-]/g, "").slice(0, 120).trim() || "unknown browser";
-  return `${time} WIB, ${browser}`;
+  // In a code span, so Discord shows no links or formatting from it.
+  return `${time} WIB, \`${browser}\``;
 }
 
 export const signInMessage = (userAgent: string | null, now = new Date()) =>

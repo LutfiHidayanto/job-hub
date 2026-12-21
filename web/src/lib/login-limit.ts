@@ -54,13 +54,18 @@ export async function recordAttempt(client: string): Promise<boolean> {
   return false;
 }
 
-/** True once per lockout, so a long attack is one alert and not hundreds. */
+/**
+ * True once per lockout for an address, and at most 3 times in all per 15 minutes, so an
+ * attack from many addresses can't flood the channel. Two blocked attempts arriving at the
+ * same instant can both pass.
+ */
 export async function shouldAlertBlock(client: string): Promise<boolean> {
   const marker = `blocked:${client}`;
   const { rows } = await getDb().execute(
     sql`insert into ${loginAttempts} (client)
       select ${marker} where not exists (
         select 1 from ${loginAttempts} where client = ${marker} and attempted_at >= ${windowStart})
+        and (select count(*) from ${loginAttempts} where client like 'blocked:%' and attempted_at >= ${windowStart}) < 3
       returning id`,
   );
   return rows.length > 0;

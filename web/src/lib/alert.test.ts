@@ -49,7 +49,7 @@ describe("messages", () => {
   it("names the time in Jakarta and the browser, never an address", () => {
     const text = signInMessage("Mozilla/5.0 (Windows) Edg/140", now);
     expect(text).toContain("2026-12-22 01:30 WIB");
-    expect(text).toContain("Mozilla/5.0 (Windows) Edg/140");
+    expect(text).toContain("`Mozilla/5.0 (Windows) Edg/140`");
   });
 
   it("keeps a browser string from changing the message", () => {

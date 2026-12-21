@@ -22,7 +22,10 @@ export async function login(_error: string | undefined, form: FormData): Promise
   }
   if (!allowed) {
     // Once per lockout, and after the response, so Discord can't slow sign-in down.
-    if (await shouldAlertBlock(client).catch(() => false)) after(() => sendAlert(blockedMessage(userAgent)));
+    if (await shouldAlertBlock(client).catch((error) => {
+        console.error(error);
+        return false;
+      })) after(() => sendAlert(blockedMessage(userAgent)));
     return "Too many attempts. Try again in 15 minutes.";
   }
   if (!checkPassword(String(form.get("password") ?? ""))) {
