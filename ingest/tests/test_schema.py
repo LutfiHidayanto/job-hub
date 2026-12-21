@@ -51,3 +51,9 @@ def test_migration_turns_on_kitalulus():
 
 def test_migration_turns_on_linkedin():
     assert "ARRAY['linkedin']" in render_migration_sql()
+
+
+def test_migration_creates_the_page_snapshots_table():
+    sql = render_migration_sql()
+    assert "CREATE TABLE page_snapshots (" in sql
+    assert "url TEXT NOT NULL" in sql

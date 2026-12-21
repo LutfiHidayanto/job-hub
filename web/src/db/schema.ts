@@ -119,3 +119,12 @@ export const loginAttempts = pgTable("login_attempts", {
 }, (table) => [
 	index("ix_login_attempts_at").using("btree", table.attemptedAt.asc().nullsLast().op("timestamptz_ops")),
 ]);
+
+export const pageSnapshots = pgTable("page_snapshots", {
+	url: text().primaryKey().notNull(),
+	name: text().notNull(),
+	contentHash: text("content_hash").notNull(),
+	text: text().notNull(),
+	checkedAt: timestamp("checked_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	changedAt: timestamp("changed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});

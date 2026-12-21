@@ -117,6 +117,17 @@ scrape_runs = Table(
     Column("error_message", Text),
 )
 
+page_snapshots = Table(
+    "page_snapshots",
+    metadata,
+    Column("url", Text, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("content_hash", Text, nullable=False),
+    Column("text", Text, nullable=False),
+    _timestamp("checked_at"),
+    _timestamp("changed_at"),
+)
+
 fx_rates = Table(
     "fx_rates",
     metadata,

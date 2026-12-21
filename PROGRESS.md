@@ -58,7 +58,7 @@ Apify Free plan: no card, $5 credit a month, pauses when used up. Actor `curly/l
 
 No portal gives a job list as data. Watch a few public pages and alert **#cpns-bumn** when the text changes; no rows in the jobs feed.
 
-1. [ ] `0006_page_snapshots` migration + `db.py` + drizzle pull (`/code-review`).
+1. [x] `0006_page_snapshots` migration + `db.py` + drizzle pull; applied on Neon (review pending).
 2. [ ] `watch.py` (`extract_text`, `changed_lines`, `DbStore` snapshots; first sight silent) with tests.
 3. [ ] Pages: SSCASN home, ASN Karier home, FHCI agenda, Bank Mandiri career, Pegadaian karir; two fetches minutes apart must hash equal.
 4. [ ] Wire into `jobhub-ingest`: a `scrape_runs` row per page (`watch-<name>`), alert to `DISCORD_WEBHOOK_CPNS_BUMN`, `ingest.yml`. User creates the channel and secret.
