@@ -50,6 +50,8 @@ describe("resolved addresses", () => {
     "fd00::1",
     "fe80::1",
     "2002:7f00:1::",
+    "2001:0:4136:e378:8000:63bf:3fff:fdd2",
+    "2001:db8::1",
   ])("refuses %s", (address) => {
     expect(isPublicAddress(address)).toBe(false);
   });

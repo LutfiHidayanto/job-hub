@@ -27,15 +27,22 @@ for (const [net, bits] of [
 ] as const) {
   privateV4.addSubnet(net, bits);
 }
-// For IPv6 only global unicast is allowed, minus 6to4, which can wrap a private IPv4.
+// For IPv6 only global unicast is allowed, minus the ranges that wrap an IPv4 address (6to4,
+// Teredo) and the documentation range.
 const globalV6 = new BlockList();
 globalV6.addSubnet("2000::", 3, "ipv6");
-const sixToFour = new BlockList();
-sixToFour.addSubnet("2002::", 16, "ipv6");
+const wrapped = new BlockList();
+for (const [net, bits] of [
+  ["2001::", 32],
+  ["2001:db8::", 32],
+  ["2002::", 16],
+] as const) {
+  wrapped.addSubnet(net, bits, "ipv6");
+}
 
 export function isPublicAddress(address: string): boolean {
   if (!isIPv6(address)) return !privateV4.check(address);
-  return globalV6.check(address, "ipv6") && !sixToFour.check(address, "ipv6");
+  return globalV6.check(address, "ipv6") && !wrapped.check(address, "ipv6");
 }
 
 /** Checks the addresses the socket is about to use, so DNS can't change in between. */
