@@ -219,8 +219,7 @@ function CvField({
       className="flex items-center gap-2"
       action={async () => {
         try {
-          await setCvVersion(jobId, value);
-          setSaved(true);
+          setSaved(await setCvVersion(jobId, value));
         } catch {
           setSaved(false);
         }
@@ -260,7 +259,7 @@ const HELP: [string, string][] = [
   ["b", "block or unblock the company"],
   ["o", "open the original listing"],
   ["Enter", "open the job's details"],
-  ["z", "undo the last save or dismiss"],
+  ["z", "undo the last save, dismiss or apply"],
   ["?", "show or hide this help"],
 ];
 

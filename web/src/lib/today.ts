@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
 import type { NeonHttpDatabase } from "drizzle-orm/neon-http";
 
 import { getDb } from "@/db";
@@ -7,6 +7,7 @@ import { applications, jobs, pipelineStages, searchPreferences } from "@/db/sche
 import { isBlockedCompany } from "./blocked";
 import { STRONG_MATCH } from "./feed";
 import { CLOSED_STAGES } from "./preferences";
+import { appliedStageId } from "./stages";
 import { requireSession } from "./session";
 import { todayJakarta } from "./apply";
 
@@ -112,7 +113,7 @@ export function followUpQuery(db: NeonHttpDatabase, today: string) {
     .from(applications)
     .innerJoin(jobs, eq(applications.jobId, jobs.id))
     .innerJoin(pipelineStages, eq(applications.stageId, pipelineStages.id))
-    .where(and(inArray(pipelineStages.name, ["Applied"]), lte(applications.appliedAt, addDays(today, -FOLLOW_UP_DAYS))))
+    .where(and(sql`${applications.stageId} = ${appliedStageId}`, lte(applications.appliedAt, addDays(today, -FOLLOW_UP_DAYS))))
     .orderBy(asc(applications.appliedAt))
     .limit(LIMIT);
 }

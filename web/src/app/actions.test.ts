@@ -187,10 +187,13 @@ describe("undoApply", () => {
     expect(statements[0].sql).toContain('delete from "job_events"');
     expect(statements[0].sql).toContain('"id" in');
     expect(statements[0].params).toEqual(expect.arrayContaining([7, 11, 12]));
-    // The events need the application to still be where Apply put it.
+    // The events follow the same rule as the application: only while it is still untouched.
     expect(statements[0].sql).toContain("exists");
+    for (const untouched of ["stage_notes", "next_action_note", "next_action_date", "deadline_at", "cover_letter"]) {
+      expect(statements[0].sql).toContain(`"${untouched}" is null`);
+    }
     expect(statements[1].sql).toContain('delete from "applications"');
-    for (const untouched of ["stage_notes", "next_action_note", "next_action_date", "deadline_at"]) {
+    for (const untouched of ["stage_notes", "next_action_note", "next_action_date", "deadline_at", "cover_letter"]) {
       expect(statements[1].sql).toContain(`"${untouched}" is null`);
     }
     expect(statements[1].params).toEqual(expect.arrayContaining([7, 2]));
@@ -234,9 +237,14 @@ describe("setCvVersion", () => {
         const real = drizzle.mock().update(table as never);
         return {
           set: (values: unknown) => ({
-            where: async (cond: unknown) => {
-              queries.push((real.set(values as never).where(cond as never) as never as { toSQL: () => (typeof queries)[number] }).toSQL());
-            },
+            where: (cond: unknown) => ({
+              returning: async () => {
+                queries.push(
+                  (real.set(values as never).where(cond as never) as never as { toSQL: () => (typeof queries)[number] }).toSQL(),
+                );
+                return [{ id: 1 }];
+              },
+            }),
           }),
         };
       },

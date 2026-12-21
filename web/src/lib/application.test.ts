@@ -60,6 +60,14 @@ describe("parseApplicationForm", () => {
     expect(parsed.coverLetter).toHaveLength(10_000);
   });
 
+  it("counts a line break once, whether the browser posts LF or CRLF", () => {
+    const letter = "line\r\n".repeat(3000) + "end";
+    const parsed = parseApplicationForm(form({ coverLetter: letter }));
+    expect(parsed.coverLetter).toBe(("line\n".repeat(3000) + "end").slice(0, 10_000));
+    expect(parsed.coverLetter).toHaveLength(10_000);
+    expect(parsed.coverLetter).not.toContain("\r");
+  });
+
   it.each(["", "0", "1.5", "x"])("refuses stage %j", (stageId) => {
     expect(() => parseApplicationForm(form({ stageId }))).toThrow("Invalid id");
   });

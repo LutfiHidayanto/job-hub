@@ -72,6 +72,7 @@ export async function undoSave(jobId: number): Promise<void> {
         isNull(applications.nextActionDate),
         isNull(applications.nextActionNote),
         isNull(applications.stageNotes),
+        isNull(applications.coverLetter),
         stillSaved,
       ),
     ),
@@ -208,10 +209,22 @@ export async function undoApply(
   );
   const hadApplication = previous.stageId !== null;
   const noApplication = notExists(db.select().from(applications).where(eq(applications.jobId, jobId)));
+  // The application Apply created is only taken away if nothing was added to it since; the events
+  // must follow the same rule, or the card would stay with its history gone.
+  const untouched = and(
+    eq(applications.jobId, jobId),
+    eq(applications.stageId, movedTo),
+    isNull(applications.stageNotes),
+    isNull(applications.nextActionDate),
+    isNull(applications.nextActionNote),
+    isNull(applications.deadlineAt),
+    isNull(applications.coverLetter),
+  );
+  const removable = hadApplication ? stillApplied : exists(db.select().from(applications).where(untouched));
   const undo = [
     // The events and the job's status go first, while the application is still where Apply put it.
     ...(eventIds.length > 0
-      ? [db.delete(jobEvents).where(and(eq(jobEvents.jobId, jobId), inArray(jobEvents.id, eventIds), stillApplied))]
+      ? [db.delete(jobEvents).where(and(eq(jobEvents.jobId, jobId), inArray(jobEvents.id, eventIds), removable))]
       : []),
     ...(hadApplication
       ? [
@@ -225,16 +238,7 @@ export async function undoApply(
             .where(and(eq(applications.jobId, jobId), eq(applications.stageId, movedTo))),
         ]
       : [
-          db.delete(applications).where(
-            and(
-              eq(applications.jobId, jobId),
-              eq(applications.stageId, movedTo),
-              isNull(applications.stageNotes),
-              isNull(applications.nextActionDate),
-              isNull(applications.nextActionNote),
-              isNull(applications.deadlineAt),
-            ),
-          ),
+          db.delete(applications).where(untouched),
           db
             .update(jobs)
             .set({ feedStatus: previous.feedStatus })
@@ -246,15 +250,17 @@ export async function undoApply(
 }
 
 /** The CV version sent with an application, from the Apply toast. */
-export async function setCvVersion(jobId: number, value: string): Promise<void> {
+export async function setCvVersion(jobId: number, value: string): Promise<boolean> {
   await requireSession();
   checkId(jobId);
   const cvVersion = typeof value === "string" ? value.trim().slice(0, 200) : "";
-  await getDb()
+  const updated = await getDb()
     .update(applications)
     .set({ cvVersion: cvVersion || null, updatedAt: sql`now()` })
-    .where(eq(applications.jobId, jobId));
+    .where(eq(applications.jobId, jobId))
+    .returning({ id: applications.id });
   refresh();
+  return updated.length > 0;
 }
 
 /** The address a listing wants applications sent to; empty clears it. */

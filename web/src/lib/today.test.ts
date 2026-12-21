@@ -84,7 +84,10 @@ describe("strongNewQuery", () => {
 describe("followUpQuery", () => {
   const { sql, params } = q(followUpQuery(db, "2026-12-22"));
   it("takes applications still in Applied since at least 14 days, longest first", () => {
-    expect(params).toEqual(expect.arrayContaining(["Applied", "2026-12-08"]));
+    // The Applied stage is the one Apply uses: named "Applied", else the second open stage.
+    expect(sql).toContain("offset 1");
+    expect(sql).toContain("'Applied'");
+    expect(params).toContain("2026-12-08");
     expect(sql).toContain('"applied_at" <= ');
     expect(sql).toContain("asc");
   });
