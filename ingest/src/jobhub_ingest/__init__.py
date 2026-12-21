@@ -2,6 +2,7 @@
 
 import logging
 import os
+from collections.abc import Mapping
 
 import httpx
 
@@ -41,18 +42,37 @@ def current_rates(client: httpx.Client, store: DbStore) -> dict[str, float]:
     return rates
 
 
-def alert(client: httpx.Client, webhook: str | None, jobs: list[Job]) -> bool:
+# Each track has its own Discord channel.
+WEBHOOK_VARIABLES = {
+    "remote": "DISCORD_WEBHOOK_REMOTE_IT",
+    "id_private": "DISCORD_WEBHOOK_ID_PRIVATE",
+}
+
+
+def alert(
+    client: httpx.Client, webhook: str | None, jobs: list[Job], variable: str = "a webhook"
+) -> bool:
     """Posts the new jobs; False when Discord refused, since they won't be sent again."""
     if not webhook:
-        log.warning("DISCORD_WEBHOOK_REMOTE_IT is not set, so no alerts")
+        if jobs:
+            log.warning("%s is not set, so %d job(s) get no alert", variable, len(jobs))
         return True
     sent = True
-    for message in job_messages([job for job in jobs if job.track == "remote"]):
+    for message in job_messages(jobs):
         try:
             post(client, webhook, message)
         except DiscordError as error:
             log.error("%s", error)
             sent = False
+    return sent
+
+
+def alert_by_track(client: httpx.Client, environ: Mapping[str, str], jobs: list[Job]) -> bool:
+    """Sends each track's jobs to that track's channel."""
+    sent = True
+    for track, variable in WEBHOOK_VARIABLES.items():
+        track_jobs = [job for job in jobs if job.track == track]
+        sent &= alert(client, environ.get(variable), track_jobs, variable)
     return sent
 
 
@@ -70,6 +90,6 @@ def main() -> None:
         rates = current_rates(client, store)
         added = run_all(SOURCES, client, store, store.load_preferences(), rates)
         log.info("added %d new job(s)", len(added))
-        sent = alert(client, os.environ.get("DISCORD_WEBHOOK_REMOTE_IT"), added)
+        sent = alert_by_track(client, os.environ, added)
     if not sent:
         raise SystemExit(1)

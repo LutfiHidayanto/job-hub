@@ -6,7 +6,7 @@ import pytest
 from factories import raw_job
 from feeds import client
 
-from jobhub_ingest import alert, discord
+from jobhub_ingest import alert, alert_by_track, discord
 from jobhub_ingest.normalize import normalize
 
 URL = "https://discord.test/api/webhooks/1/not-a-real-token"
@@ -109,3 +109,31 @@ def test_a_local_job_shows_its_work_mode_and_place():
     [embed] = message["embeds"]
     assert embed["description"].startswith("Acme · Hybrid, Bandung, Jawa Barat · ")
     assert embed["fields"][0]["value"] == "[Glints](https://example.com/1)"
+
+
+def test_each_track_goes_to_its_own_channel():
+    posted = {}
+
+    def handler(request):
+        posted.setdefault(str(request.url), []).append(json.loads(request.content))
+        return httpx.Response(204)
+
+    jobs = [job(), job(source="glints", track="id_private", work_mode="onsite", location="Jakarta")]
+    env = {
+        "DISCORD_WEBHOOK_REMOTE_IT": "https://discord.test/remote",
+        "DISCORD_WEBHOOK_ID_PRIVATE": "https://discord.test/local",
+    }
+    assert alert_by_track(client(handler), env, jobs) is True
+    remote, local = (posted[f"https://discord.test/{name}"] for name in ("remote", "local"))
+    assert len(remote[0]["embeds"]) == len(local[0]["embeds"]) == 1
+    assert "Remote OK" not in str(local) and "Glints" in str(local)
+    assert "Glints" not in str(remote)
+
+
+def test_a_missing_channel_is_skipped_and_does_not_fail_the_run(caplog):
+    def never(request):
+        raise AssertionError("nothing should be sent")
+
+    jobs = [job(source="glints", track="id_private", work_mode="onsite", location="Jakarta")]
+    assert alert_by_track(client(never), {}, jobs) is True
+    assert "DISCORD_WEBHOOK_ID_PRIVATE is not set" in caplog.text
