@@ -70,3 +70,57 @@ export function readSite(doc: Document, url: string): Fields {
   if (host === "linkedin.com" || host.endsWith(".linkedin.com")) return read(doc, LINKEDIN);
   return {};
 }
+
+export type Listed = { url: string; title: string; company: string; location: string };
+
+type Cards = { card: string; link: string; title: string[]; company: string[]; location: string[] };
+
+const JOBSTREET_CARDS: Cards = {
+  card: 'article[data-automation="normalJob"], [data-automation="job-card"]',
+  link: 'a[data-automation="jobTitle"], a[href*="/job/"]',
+  title: ['a[data-automation="jobTitle"]'],
+  company: ['[data-automation="jobCompany"]'],
+  location: ['[data-automation="jobLocation"]'],
+};
+
+const LINKEDIN_CARDS: Cards = {
+  card: "li[data-occludable-job-id], .job-card-container, .base-card",
+  link: 'a[href*="/jobs/view/"]',
+  title: [".job-card-list__title--link", ".job-card-list__title", ".base-search-card__title"],
+  company: [".artdeco-entity-lockup__subtitle", ".base-search-card__subtitle"],
+  location: [".job-card-container__metadata-wrapper li", ".artdeco-entity-lockup__caption", ".job-search-card__location"],
+};
+
+export const MAX_LISTED = 100;
+
+const first = (card: Element, selectors: string[]) => {
+  for (const selector of selectors) {
+    const text = clean(card.querySelector(selector)?.textContent);
+    if (text) return text;
+  }
+  return "";
+};
+
+/** Every job card on a results page, as it is on screen. Nothing is scrolled, opened or fetched. */
+export function readList(doc: Document, url: string): Listed[] {
+  const host = URL.parse(url)?.hostname.replace(/^www\./, "") ?? "";
+  const linkedin = host === "linkedin.com" || host.endsWith(".linkedin.com");
+  const jobstreet = host === "jobstreet.com" || host.endsWith(".jobstreet.com") || host.endsWith("jobstreet.co.id");
+  if (!linkedin && !jobstreet) return [];
+  const cards = linkedin ? LINKEDIN_CARDS : JOBSTREET_CARDS;
+
+  const found = new Map<string, Listed>();
+  for (const card of doc.querySelectorAll(cards.card)) {
+    const href = card.querySelector(cards.link)?.getAttribute("href");
+    const address = href ? URL.parse(href, url) : null;
+    const title = first(card, cards.title);
+    const company = first(card, cards.company);
+    if (!address || !title || !company) continue;
+    // Tracking parameters differ on every view of the same job.
+    address.search = "";
+    address.hash = "";
+    found.set(address.href, { url: address.href, title, company, location: first(card, cards.location) });
+    if (found.size >= MAX_LISTED) break;
+  }
+  return [...found.values()];
+}

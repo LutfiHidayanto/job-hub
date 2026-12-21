@@ -1,4 +1,4 @@
-import { checkExtensionToken } from "@/lib/auth";
+import { isAuthorized, readBody, unauthorized } from "@/lib/clip-request";
 import { parseQuickAddForm } from "@/lib/quick-add";
 import { saveJob } from "@/lib/save-job";
 
@@ -10,22 +10,15 @@ const FIELDS = ["url", "title", "company", "track", "location", "salaryRaw", "de
  * The proxy skips this path: the token is the only guard.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (!checkExtensionToken(request.headers.get("authorization"))) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!isAuthorized(request)) return unauthorized();
 
-  let data: FormData;
   let job: ReturnType<typeof parseQuickAddForm>;
   try {
-    if (Number(request.headers.get("content-length")) > MAX_BODY) throw new Error("Too large");
-    const text = await request.text();
-    if (new TextEncoder().encode(text).length > MAX_BODY) throw new Error("Too large");
-    const body: unknown = JSON.parse(text);
-    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Invalid body");
+    const body = await readBody(request, MAX_BODY);
     // The same parser as Quick Add, so the checks live in one place.
-    data = new FormData();
+    const data = new FormData();
     for (const name of FIELDS) {
-      const value = (body as Record<string, unknown>)[name];
+      const value = body[name];
       if (typeof value === "string") data.set(name, value);
     }
     job = parseQuickAddForm(data);

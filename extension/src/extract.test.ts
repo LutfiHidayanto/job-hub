@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseJobPage } from "../../web/src/lib/job-page";
 import { extractClip, snapshot } from "./extract";
+import { readList } from "./sites";
 
 const html = (name: string) => readFileSync(`src/fixtures/${name}.html`, "utf8");
 const doc = (name: string) => parseHTML(html(name)).document as unknown as Document;
@@ -84,5 +85,32 @@ describe("snapshot", () => {
     expect(text).not.toContain("Test Person");
     expect(text).not.toContain("Body text");
     expect(text).toContain("JobPosting");
+  });
+});
+
+describe("results pages", () => {
+  it("lists each JobStreet card once, with tracking left off the address", () => {
+    expect(readList(doc("jobstreet-results"), "https://id.jobstreet.com/web-developer-jobs")).toEqual([
+      { url: "https://id.jobstreet.com/job/100001", title: "Web Developer", company: "PT Alpha", location: "Jakarta Raya" },
+      { url: "https://id.jobstreet.com/job/100002", title: "QA Engineer", company: "Beta Corp", location: "Bandung" },
+    ]);
+  });
+
+  it("lists LinkedIn cards", () => {
+    expect(readList(doc("linkedin-results"), "https://www.linkedin.com/jobs/search/?keywords=x")).toEqual([
+      { url: "https://www.linkedin.com/jobs/view/3000001/", title: "Data Analyst", company: "Delta Analytics", location: "Bandung, West Java, Indonesia (Hybrid)" },
+      { url: "https://www.linkedin.com/jobs/view/3000002/", title: "Backend Engineer", company: "Epsilon", location: "Jakarta, Indonesia" },
+    ]);
+  });
+
+  it("lists nothing on other sites or on a page with no cards", () => {
+    expect(readList(doc("jobstreet-results"), "https://jobs.example.com/")).toEqual([]);
+    expect(readList(doc("bare"), "https://id.jobstreet.com/x")).toEqual([]);
+  });
+
+  it("stops at 100 jobs", () => {
+    const cards = Array.from({ length: 130 }, (_, i) => `<article data-automation="normalJob"><a data-automation="jobTitle" href="/job/${i}">T${i}</a><a data-automation="jobCompany">C</a></article>`).join("");
+    const many = parseHTML(`<html><body>${cards}</body></html>`).document as unknown as Document;
+    expect(readList(many, "https://id.jobstreet.com/x")).toHaveLength(100);
   });
 });

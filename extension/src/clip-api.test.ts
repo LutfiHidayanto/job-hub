@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { sendClip, type ClipJob } from "./clip-api";
+import { sendBulk, sendClip, type ClipJob } from "./clip-api";
 
 const settings = { baseUrl: "https://hub.example", token: "t".repeat(32) };
 const job: ClipJob = {
@@ -45,5 +45,27 @@ describe("sendClip", () => {
     expect(await sendClip(settings, job, reply(500, "x"))).toEqual({ ok: false, error: "The Job Hub answered 500." });
     // A path that isn't a board page is not trusted.
     expect(await sendClip(settings, job, reply(200, { path: "https://evil.example" }))).toMatchObject({ ok: false });
+  });
+});
+
+describe("sendBulk", () => {
+  const jobs = [{ url: "https://id.jobstreet.com/job/1", title: "QA", company: "Acme", location: "Jakarta" }];
+
+  it("posts the jobs and returns the counts", async () => {
+    const fetchFn = reply(200, { received: 1, skipped: 0, added: 1 });
+    expect(await sendBulk(settings, jobs, fetchFn)).toEqual({ ok: true, received: 1, skipped: 0, added: 1 });
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://hub.example/api/clip/bulk");
+    expect(JSON.parse(init.body as string)).toEqual({ jobs });
+  });
+
+  it("explains a refused token, a server error and an unreachable site", async () => {
+    expect(await sendBulk(settings, jobs, reply(401, {}))).toMatchObject({ ok: false, error: expect.stringContaining("token") });
+    expect(await sendBulk(settings, jobs, reply(400, { error: "At most 100 jobs at a time" }))).toEqual({ ok: false, error: "At most 100 jobs at a time" });
+    expect(await sendBulk(settings, jobs, reply(200, { nonsense: true }))).toMatchObject({ ok: false });
+    const down = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    expect(await sendBulk(settings, jobs, down)).toMatchObject({ ok: false, error: expect.stringContaining("reach") });
   });
 });

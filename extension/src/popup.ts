@@ -1,6 +1,7 @@
-import type { ClipJob, ClipResult } from "./clip-api";
+import type { BulkResult, ClipJob, ClipResult } from "./clip-api";
 import type { Clip } from "./extract";
 import { loadSettings } from "./settings";
+import type { Listed } from "./sites";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const status = $("status");
@@ -13,7 +14,7 @@ function show(text: string, error = false) {
   message.className = error ? "error" : "";
 }
 
-async function readTab(): Promise<Clip> {
+async function readTab(): Promise<{ clip: Clip; list: Listed[] }> {
   // `?tab=<id>` lets a test page name the tab, because a popup opened as a page is itself the active tab.
   const named = Number(new URLSearchParams(location.search).get("tab"));
   const [tab] = named ? [await chrome.tabs.get(named)] : await chrome.tabs.query({ active: true, currentWindow: true });
@@ -22,10 +23,13 @@ async function readTab(): Promise<Clip> {
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
   const [result] = await chrome.scripting.executeScript({
     target: { tabId: tab.id },
-    func: () => (globalThis as { __jobhubClip?: unknown }).__jobhubClip,
+    func: () => {
+      const page = globalThis as { __jobhubClip?: unknown; __jobhubList?: unknown };
+      return { clip: page.__jobhubClip, list: page.__jobhubList };
+    },
   });
-  if (!result?.result) throw new Error("Couldn't read this page.");
-  return result.result as Clip;
+  if (!result?.result?.clip) throw new Error("Couldn't read this page.");
+  return result.result as { clip: Clip; list: Listed[] };
 }
 
 async function main() {
@@ -39,13 +43,27 @@ async function main() {
     return;
   }
   let clip: Clip;
+  let list: Listed[];
   try {
-    clip = await readTab();
+    ({ clip, list } = await readTab());
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : "Couldn't read this page.";
     return;
   }
   status.textContent = "Check the details, then save.";
+  if (list.length > 0) {
+    const bulk = $<HTMLButtonElement>("bulk");
+    bulk.textContent = `Save all ${list.length} jobs on this page to the Feed`;
+    bulk.hidden = false;
+    bulk.onclick = async () => {
+      bulk.disabled = true;
+      show("Saving…");
+      const result: BulkResult = await chrome.runtime.sendMessage({ type: "bulk", jobs: list });
+      bulk.disabled = false;
+      if (!result.ok) return show(result.error, true);
+      show(`Added ${result.added} new to the Feed; ${result.received - result.skipped - result.added} were already there.`);
+    };
+  }
   for (const name of FIELDS) $<HTMLInputElement>(name).value = clip[name];
   form.hidden = false;
 
