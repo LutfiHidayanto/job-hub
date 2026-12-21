@@ -6,9 +6,9 @@ import os
 import numpy as np
 
 from .embedder import Embedder
-from .score import cosine_scores
+from .score import best_scores
 from .store import DbStore, Scored, Store, make_engine
-from .text import job_text, matched_skills, profile_text, restriction_note
+from .text import job_text, matched_skills, profile_facets, restriction_note
 
 log = logging.getLogger(__name__)
 BATCH = 64
@@ -17,8 +17,8 @@ BATCH = 64
 def run(store: Store, embedder: Embedder) -> int:
     """Returns how many jobs were scored (0 when the match profile is empty)."""
     skills, summary = store.load_profile()
-    query = profile_text(skills, summary)
-    if not query:
+    facets = profile_facets(skills, summary)
+    if not facets:
         log.warning("the match profile is empty (Settings), so nothing was scored")
         return 0
 
@@ -36,8 +36,7 @@ def run(store: Store, embedder: Embedder) -> int:
 
     if not jobs:
         return 0
-    profile_vector = embedder.embed([query])[0]
-    scores = cosine_scores(profile_vector, np.stack([job["embedding"] for job in jobs]))
+    scores = best_scores(embedder.embed(facets), np.stack([job["embedding"] for job in jobs]))
     store.save_scores(
         [
             Scored(

@@ -117,7 +117,7 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
             values={preferences.matchSkills ?? []}
           />
           <label className="flex flex-col gap-1">
-            The work you want
+            The work you want, one line each
             <textarea
               name="matchSummary"
               rows={5}
@@ -126,7 +126,9 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
               className={`${field} py-1`}
             />
             <span className="text-xs text-muted-foreground">
-              A few sentences: roles, kinds of products, what you want to avoid.
+              One line per kind of work you want, for example &quot;Machine learning engineer: NLP, PyTorch&quot;.
+              Each line is scored on its own and a job keeps its best match. Leave out what you don&apos;t want:
+              a line like &quot;not accounting&quot; would attract accounting jobs, so use the exclude keywords above.
             </span>
           </label>
           <Button type="submit" className="self-start">

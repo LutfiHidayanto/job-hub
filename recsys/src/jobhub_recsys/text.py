@@ -16,13 +16,16 @@ def job_text(row: Mapping[str, Any]) -> str:
     return ". ".join(str(part).strip() for part in parts if part and str(part).strip())
 
 
-def profile_text(skills: list[str], summary: str) -> str:
-    parts = []
+def profile_facets(skills: list[str], summary: str) -> list[str]:
+    """What a job is scored against: each line of the summary, plus the skills as one more.
+
+    One blended vector for everything you want scores a specialist job (say ML) low because it
+    is far from the average of all your interests; separate facets let a job match its closest one.
+    """
+    facets = [line.strip() for line in summary.splitlines() if line.strip()]
     if skills:
-        parts.append(f"Skills: {', '.join(skills)}.")
-    if summary.strip():
-        parts.append(summary.strip())
-    return " ".join(parts)
+        facets.append(f"Skills: {', '.join(skills)}.")
+    return facets
 
 
 def matched_skills(skills: list[str], text: str) -> list[str]:

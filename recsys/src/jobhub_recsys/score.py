@@ -10,3 +10,8 @@ def cosine_scores(profile: np.ndarray, jobs: np.ndarray) -> np.ndarray:
     return np.divide(
         dots, denominator, out=np.zeros_like(dots, dtype=np.float64), where=denominator > 0
     )
+
+
+def best_scores(facets: np.ndarray, jobs: np.ndarray) -> np.ndarray:
+    """Each job's cosine similarity to its closest facet (one row per facet)."""
+    return np.max([cosine_scores(facet, jobs) for facet in facets], axis=0)

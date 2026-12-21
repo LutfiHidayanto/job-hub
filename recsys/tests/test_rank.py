@@ -61,7 +61,7 @@ def test_only_jobs_without_an_embedding_are_embedded():
     embedder = FakeEmbedder()
     run(store, embedder)
     assert embedder.calls[0] == ["New Python job. Acme"]  # the one new job
-    assert embedder.calls[1] == ["Skills: Python."]  # the profile
+    assert embedder.calls[1] == ["Skills: Python."]  # the profile facets
     assert len(embedder.calls) == 2
     assert store.jobs[1]["embedding"] is not None
 
@@ -75,3 +75,15 @@ def test_an_empty_profile_scores_nothing_and_does_not_embed():
 
 def test_no_jobs_is_fine():
     assert run(MemoryStore(["Python"], "", []), FakeEmbedder()) == 0
+
+
+def test_a_job_scores_by_its_best_matching_facet():
+    store = MemoryStore(
+        [],
+        "Machine learning engineer pytorch nlp\nAccounting manager ledger audit",
+        [job(1, "Accounting Manager", "ledger audit"), job(2, "Cooking Chef", "restaurant")],
+    )
+    run(store, FakeEmbedder())
+    by_id = {s.job_id: s for s in store.scored}
+    assert by_id[1].score > 0.8  # matches the second facet exactly, not the first
+    assert by_id[1].score > by_id[2].score

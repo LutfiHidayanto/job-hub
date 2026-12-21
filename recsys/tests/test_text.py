@@ -1,4 +1,4 @@
-from jobhub_recsys.text import job_text, matched_skills, profile_text, restriction_note
+from jobhub_recsys.text import job_text, matched_skills, profile_facets, restriction_note
 
 
 def test_job_text_puts_the_title_first_and_skips_blanks():
@@ -11,13 +11,19 @@ def test_job_text_puts_the_title_first_and_skips_blanks():
     assert job_text(row) == "Backend Engineer. Acme. Python <b>APIs</b>"
 
 
-def test_profile_text_lists_skills_then_the_summary():
-    assert (
-        profile_text(["Python", "Django"], "Backend work") == "Skills: Python, Django. Backend work"
-    )
-    assert profile_text([], "Backend work") == "Backend work"
-    assert profile_text(["Go"], "") == "Skills: Go."
-    assert profile_text([], "") == ""
+def test_each_summary_line_is_its_own_facet_and_the_skills_are_one_more():
+    summary = "ML engineer: NLP, PyTorch\n\n  Backend developer: FastAPI  \n"
+    assert profile_facets(["Python", "Django"], summary) == [
+        "ML engineer: NLP, PyTorch",
+        "Backend developer: FastAPI",
+        "Skills: Python, Django.",
+    ]
+
+
+def test_a_profile_with_only_skills_or_only_a_summary_still_has_facets():
+    assert profile_facets(["Go"], "") == ["Skills: Go."]
+    assert profile_facets([], "Backend work") == ["Backend work"]
+    assert profile_facets([], "  \n ") == []
 
 
 def test_matched_skills_use_whole_words_and_keep_the_profile_spelling():
