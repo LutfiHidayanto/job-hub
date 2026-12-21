@@ -19,6 +19,7 @@ from .sources import (
     jobicy,
     kalibrr,
     kitalulus,
+    linkedin,
     remoteok,
     remotive,
     weworkremotely,
@@ -29,6 +30,7 @@ SOURCES = [
     m.SOURCE
     for m in (
         himalayas, jobicy, remotive, remoteok, weworkremotely, glints, kalibrr, dealls, kitalulus,
+        linkedin,
     )
 ]
 

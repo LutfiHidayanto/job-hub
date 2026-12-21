@@ -11,7 +11,7 @@ concurrency:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: ingest
@@ -31,6 +31,7 @@ jobs:
       - run: uv run --locked --no-dev --extra browser jobhub-ingest
         env:
           JOBHUB_DAILY: "1"
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DISCORD_WEBHOOK_REMOTE_IT: ${{ secrets.DISCORD_WEBHOOK_REMOTE_IT }}
           DISCORD_WEBHOOK_ID_PRIVATE: ${{ secrets.DISCORD_WEBHOOK_ID_PRIVATE }}

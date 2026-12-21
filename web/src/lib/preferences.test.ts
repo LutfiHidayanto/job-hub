@@ -52,7 +52,7 @@ describe("parsePreferences", () => {
       form([
         ["seniorityLevels", "boss"],
         ["remoteRegions", "toString"],
-        ["enabledSources", "linkedin"],
+        ["enabledSources", "jobstreet"],
       ]),
     );
     expect([parsed.seniorityLevels, parsed.remoteRegions, parsed.enabledSources]).toEqual([[], [], []]);

@@ -47,3 +47,7 @@ def test_migration_turns_on_the_indonesian_sources_without_doubling_them():
 
 def test_migration_turns_on_kitalulus():
     assert "ARRAY['kitalulus']" in render_migration_sql()
+
+
+def test_migration_turns_on_linkedin():
+    assert "ARRAY['linkedin']" in render_migration_sql()

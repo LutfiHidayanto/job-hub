@@ -11,12 +11,12 @@
 
 ## ▶ Next up (start here)
 
-1. **M2 slice 2b, task 3:** LinkedIn (+ JobStreet test) via Apify; needs `APIFY_TOKEN` from the user. Push first so the KitaLulus daily workflow can be tried. Tasks below. Plan file: `C:\Users\lutfi\.claude2\plans\floating-doodling-meteor-of-f90546ef-f715-4234-acc3-f9cd75c2294f.md`.
+1. **M2 slice 2b, task 4 (wrap-up):** `/code-review` of 0004/0005 + the sources, a real daily run on Neon, check the Apify usage page (about $0.04 so far from tests). Then slice 3. Tasks below. Plan file: `C:\Users\lutfi\.claude2\plans\floating-doodling-meteor-of-f90546ef-f715-4234-acc3-f9cd75c2294f.md`.
 2. Check the next scheduled Ingest run on Actions (first with the new sources and both Discord channels). Slice 1 is pushed and both CIs passed.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
-- Before slice 2b task 3: sign up at apify.com (Free plan, no card), create an API token, `gh secret set APIFY_TOKEN` and add it to `ingest/.env`. Before slice 3 task 4: create #cpns-bumn + webhook, `gh secret set DISCORD_WEBHOOK_CPNS_BUMN`, add to `ingest/.env`.
+- Before slice 3 task 4: create #cpns-bumn + webhook, `gh secret set DISCORD_WEBHOOK_CPNS_BUMN`, add to `ingest/.env`.
 - Otherwise nothing. `DISCORD_WEBHOOK_ID_PRIVATE` is set in GitHub Secrets and in `ingest/.env`; `ingest.yml` also passes `DISCORD_WEBHOOK_DEADLINES` now. Production env vars are set on Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`).
 
 ---
@@ -51,7 +51,7 @@ Apify Free plan: no card, $5 credit a month, pauses when used up. Actor `curly/l
 
 1. [x] **Local browser spike** (Edge, home IP, honest headless, no stealth): **JobStreet blocked** (Cloudflare "Sorry, you have been blocked", 403, even in a real browser; no workaround attempted; deferred to M3). **KitaLulus renders**: `https://www.kitalulus.com/lowongan?keyword=developer` shows 30 job cards per page; each is `a[href^="/lowongan/detail/<slug>"]` with `h3[title]` = title, first `p[title]` = company, second `p[title]` = "Kota X, Province", then education, salary ("Dapat Dinegosiasikan" or a figure) and posted date as plain text. No JSON-LD. (The site also calls its own GraphQL at gql.kitalulus.com; not used.) A keyword with no match shows recommended jobs, so the title filter must run on our side.
 2. [x] **KitaLulus module** (`sources/kitalulus.py`, Playwright; optional `browser` extra, Playwright 1.66.1 installs on Python 3.15). Decided: a daily Actions job (`ingest-daily.yml`, `JOBHUB_DAILY=1`, cached Chromium); `Source.daily` keeps it out of the 6-hourly run. Migration 0004 applied on Neon. Real dry run: 50 listings, 0 errors, 12 matching. Run on Actions 2026-12-21 (manual dispatch): success, 50 found, 11 new, about 2 minutes. Locally set `JOBHUB_BROWSER_CHANNEL=msedge` to use Edge.
-3. [ ] **LinkedIn and JobStreet via Apify** (JobStreet: user approved one test run of the `scrapersdelight/jobstreet-jobs-scraper` Actor, ~$0.20 per 1,000 results, may be blocked on the Free plan; built only if it returns jobs; third-party and against JobStreet terms). LinkedIn: (`sources/linkedin.py`, plain httpx, `APIFY_TOKEN`): user signs up + sets the secret; one tiny test run (<= 25 results) to learn the format; cap 150 results per run, runs once a day (`JOBHUB_ONLY=linkedin` workflow; the 6-hourly run skips it). Done when: parser tests; a real run adds jobs; Apify usage page shows the cost.
+3. [x] **LinkedIn via Apify** (`sources/linkedin.py`, Actor `datasiphon/linkedin-jobs-scraper`, $0.002 per job, plain httpx, `APIFY_TOKEN`; Apify account is on the Free plan with a hard $5 cap). The first choice `curly/...` needs a company page (no keyword search); `datasiphon` searches by keyword + location. Daily run: 11 terms, internship/entry level, past 24 hours, at most 5 per search and 55 per run (about $0.11 worst case a day). Real dry run: 38 listings, 0 errors, 10 matching. Migration 0005 applied. **JobStreet: tried** `scrapersdelight/jobstreet-jobs-scraper` twice on the Free plan: 0 items, the Actor's own log shows HTTP 403 from JobStreet; $0 spent; no proxy tricks tried; deferred to M3.
 4. [ ] **Wrap up:** migration enabling the new sources (`/code-review`), `SOURCE_NAMES` (web + `discord.py`), update this file.
 
 ### Slice 3: CPNS/BUMN page watcher (planned 2026-12-21, after 2b)
@@ -87,7 +87,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
-| 2026-12-21 | LinkedIn guest, JobStreet and KitaLulus get no scraper in M2; they go to the M3 Chrome extension (clip while logged in or browsing) | Plain requests to the public pages got 429 (LinkedIn, even from a home IP), 403 (JobStreet) and no jobs in the HTML (KitaLulus); datacenter IPs on Actions would fare worse, so a scraper would only raise failure alerts | python-jobspy (pulls in pandas and curl_cffi browser impersonation to get past blocks, beyond logged-out guest pages); Playwright against the bot walls |
+| 2026-12-21 | (Partly reversed in slice 2b: KitaLulus via a real browser, LinkedIn via Apify. JobStreet stays deferred: blocked even in a real browser and for the Apify Actor.) LinkedIn guest, JobStreet and KitaLulus first got no scraper in M2; they go to the M3 Chrome extension (clip while logged in or browsing) | Plain requests to the public pages got 429 (LinkedIn, even from a home IP), 403 (JobStreet) and no jobs in the HTML (KitaLulus); datacenter IPs on Actions would fare worse, so a scraper would only raise failure alerts | python-jobspy (pulls in pandas and curl_cffi browser impersonation to get past blocks, beyond logged-out guest pages); Playwright against the bot walls |
 | 2026-12-21 | Quick Add fetches on `GET /add?url=`, and checks the resolved address at connect time | A plain GET form needs no client code; with private addresses refused, a forged link can only fetch a public page | Fetching from a POST action; no DNS check |
 | 2026-12-21 | Sign-in alerts go to the digest webhook, after the response, with time and browser but no address; one per lockout, 3 per 15 min at most | No new secret; Discord can't slow sign-in; no address in a message | A separate webhook; alerting every wrong guess |
 | 2026-12-21 | Login limit is per address only (10 per 15 min), no overall cap | A shared cap lets a stranger lock the owner out | Overall cap |

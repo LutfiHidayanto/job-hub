@@ -18,6 +18,7 @@ export const SOURCE_NAMES: Record<string, string> = {
   kalibrr: "Kalibrr",
   dealls: "Dealls",
   kitalulus: "KitaLulus",
+  linkedin: "LinkedIn",
 };
 
 /** Where a remote job can be worked from; the choices in Settings. */
