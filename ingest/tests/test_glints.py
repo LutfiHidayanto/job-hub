@@ -3,7 +3,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from feeds import jobs
+from feeds import client, jobs
 
 from jobhub_ingest.sources import glints
 from jobhub_ingest.sources.glints import SOURCE
@@ -54,3 +54,18 @@ def test_a_page_without_the_data_fails_loudly(monkeypatch):
     monkeypatch.setattr(glints, "KEYWORDS", ["x"])
     with pytest.raises(ValueError, match="__NEXT_DATA__"):
         jobs(SOURCE, lambda request: httpx.Response(200, text="<html>blocked</html>"))
+
+
+def test_one_failed_search_does_not_cost_the_others(monkeypatch):
+    monkeypatch.setattr(glints, "KEYWORDS", ["first", "second"])
+
+    def feed(request):
+        if request.url.params["keyword"] == "first":
+            return httpx.Response(503)
+        return page()
+
+    got = []
+    with pytest.raises(httpx.HTTPStatusError):
+        for parse in SOURCE.fetch(client(feed)):
+            got.append(parse())
+    assert len(got) == 5  # the second search's listings were still read

@@ -4,6 +4,7 @@ Glints has no pagination without its logged-in API, so each keyword gets one pag
 listings updated in the past week.
 """
 
+import logging
 import time
 from functools import partial
 
@@ -14,6 +15,7 @@ from ..runner import Source
 from .nextdata import KEYWORDS, page_props
 
 URL = "https://glints.com/id/opportunities/jobs/explore"
+log = logging.getLogger(__name__)
 DELAY = 2.0  # seconds between pages
 
 _WORK_MODES = {"REMOTE": "remote", "HYBRID": "hybrid"}
@@ -21,17 +23,27 @@ _WORK_MODES = {"REMOTE": "remote", "HYBRID": "hybrid"}
 
 def fetch(client: httpx.Client):
     seen: set[str] = set()
+    failure: Exception | None = None
     for number, keyword in enumerate(KEYWORDS):
         if number:
             time.sleep(DELAY)
         params = {"keyword": keyword, "country": "ID", "lastUpdated": "PAST_WEEK"}
-        response = client.get(URL, params=params)
-        response.raise_for_status()
-        for item in page_props(response.text)["initialJobs"]["jobsInPage"]:
+        try:
+            response = client.get(URL, params=params)
+            response.raise_for_status()
+            items = page_props(response.text)["initialJobs"]["jobsInPage"]
+        except Exception as error:
+            # One bad page (a 503, say) must not cost the other searches.
+            log.warning("Glints search %r failed: %s", keyword, error)
+            failure = failure or error
+            continue
+        for item in items:
             # Searches overlap a lot.
             if item["id"] not in seen:
                 seen.add(item["id"])
                 yield partial(parse, item)
+    if failure:
+        raise failure
 
 
 def _location(item: dict) -> str:

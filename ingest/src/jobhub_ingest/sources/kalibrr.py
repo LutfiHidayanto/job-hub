@@ -1,5 +1,6 @@
 """https://www.kalibrr.com search pages: the 15 newest results of each search sit in the JSON."""
 
+import logging
 import time
 from datetime import datetime, timedelta
 from functools import partial
@@ -11,6 +12,7 @@ from ..runner import Source
 from .nextdata import KEYWORDS, page_props
 
 URL = "https://www.kalibrr.com/id-ID/home/te/{term}"
+log = logging.getLogger(__name__)
 DELAY = 2.0  # seconds between pages
 # Many listings carry a placeholder closing date a year ahead.
 MAX_REAL_DEADLINE = timedelta(days=120)
@@ -18,17 +20,27 @@ MAX_REAL_DEADLINE = timedelta(days=120)
 
 def fetch(client: httpx.Client):
     seen: set[int] = set()
+    failure: Exception | None = None
     for number, keyword in enumerate(KEYWORDS):
         if number:
             time.sleep(DELAY)
         url = URL.format(term=keyword.replace(" ", "-"))
-        response = client.get(url, params={"sort": "Freshness"})
-        response.raise_for_status()
-        for item in page_props(response.text)["jobs"]:
+        try:
+            response = client.get(url, params={"sort": "Freshness"})
+            response.raise_for_status()
+            items = page_props(response.text)["jobs"]
+        except Exception as error:
+            # One bad page (a 503, say) must not cost the other searches.
+            log.warning("Kalibrr search %r failed: %s", keyword, error)
+            failure = failure or error
+            continue
+        for item in items:
             # Kalibrr also lists Philippine jobs, which aren't open to people in Indonesia.
             if item["id"] not in seen and _country(item) in (None, "Indonesia"):
                 seen.add(item["id"])
                 yield partial(parse, item)
+    if failure:
+        raise failure
 
 
 def _country(item: dict) -> str | None:

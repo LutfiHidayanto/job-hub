@@ -3,7 +3,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from feeds import jobs
+from feeds import client, jobs
 
 from jobhub_ingest.sources import kalibrr
 from jobhub_ingest.sources.kalibrr import SOURCE
@@ -77,3 +77,18 @@ def test_a_malformed_date_costs_only_the_deadline():
     data = {"props": {"pageProps": {"jobs": [item]}}}
     (job,) = jobs(SOURCE, lambda r: page(data))
     assert job.deadline_at is None
+
+
+def test_one_failed_search_does_not_cost_the_others(monkeypatch):
+    monkeypatch.setattr(kalibrr, "KEYWORDS", ["first", "second"])
+
+    def feed(request):
+        if request.url.path.endswith("/first"):
+            return httpx.Response(503)
+        return page()
+
+    got = []
+    with pytest.raises(httpx.HTTPStatusError):
+        for parse in SOURCE.fetch(client(feed)):
+            got.append(parse())
+    assert len(got) == 5

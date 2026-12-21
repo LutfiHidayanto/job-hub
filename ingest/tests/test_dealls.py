@@ -3,7 +3,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from feeds import jobs
+from feeds import client, jobs
 
 from jobhub_ingest.sources import dealls
 from jobhub_ingest.sources.dealls import SOURCE
@@ -49,3 +49,18 @@ def test_follows_the_pages_and_skips_repeats_and_other_countries(monkeypatch):
     found = jobs(SOURCE, feed)
     assert asked == [("developer", "1"), ("developer", "2"), ("engineer", "1"), ("engineer", "2")]
     assert len(found) == 1  # repeats and the Singapore job are dropped
+
+
+def test_one_failed_search_does_not_cost_the_others(monkeypatch):
+    monkeypatch.setattr(dealls, "TERMS", ["first", "second"])
+
+    def feed(request):
+        if request.url.params["search"] == "first":
+            return httpx.Response(503)
+        return httpx.Response(200, json=FIXTURE)
+
+    got = []
+    with pytest.raises(httpx.HTTPStatusError):
+        for parse in SOURCE.fetch(client(feed)):
+            got.append(parse())
+    assert len(got) == 5

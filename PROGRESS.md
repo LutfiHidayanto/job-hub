@@ -11,12 +11,12 @@
 
 ## ▶ Next up (start here)
 
-1. **M2 slice 3, task 1:** `0004`-style migration for `page_snapshots` is now **0006**. Tasks in the slice 3 section below. Check the Apify usage page once (tests plus one daily run, about $0.10). Plan file: `C:\Users\lutfi\.claude2\plans\floating-doodling-meteor-of-f90546ef-f715-4234-acc3-f9cd75c2294f.md`.
+1. **M2 slice 3, finish:** needs the user's #cpns-bumn webhook (`gh secret set DISCORD_WEBHOOK_CPNS_BUMN` + `ingest/.env`); then force one change locally for a real message, check `/health`, push, `/code-review` on slice 3 and on the whole M2 diff, mark M2 done. Also check the Apify usage page once (about $0.10 so far). Plan file: `C:\Users\lutfi\.claude2\plans\floating-doodling-meteor-of-f90546ef-f715-4234-acc3-f9cd75c2294f.md`.
 2. Check the next scheduled Ingest run on Actions (first with the new sources and both Discord channels). Slice 1 is pushed and both CIs passed.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
-- Before slice 3 task 4: create #cpns-bumn + webhook, `gh secret set DISCORD_WEBHOOK_CPNS_BUMN`, add to `ingest/.env`.
+- Now (slice 3 task 4): create #cpns-bumn + webhook, `gh secret set DISCORD_WEBHOOK_CPNS_BUMN`, add to `ingest/.env`.
 - Otherwise nothing. `DISCORD_WEBHOOK_ID_PRIVATE` is set in GitHub Secrets and in `ingest/.env`; `ingest.yml` also passes `DISCORD_WEBHOOK_DEADLINES` now. Production env vars are set on Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`).
 
 ---
@@ -59,9 +59,9 @@ Apify Free plan: no card, $5 credit a month, pauses when used up. Actor `curly/l
 No portal gives a job list as data. Watch a few public pages and alert **#cpns-bumn** when the text changes; no rows in the jobs feed.
 
 1. [x] `0006_page_snapshots` migration + `db.py` + drizzle pull; applied on Neon (review pending).
-2. [ ] `watch.py` (`extract_text`, `changed_lines`, `DbStore` snapshots; first sight silent) with tests.
-3. [ ] Pages: SSCASN home, ASN Karier home, FHCI agenda, Bank Mandiri career, Pegadaian karir; two fetches minutes apart must hash equal.
-4. [ ] Wire into `jobhub-ingest`: a `scrape_runs` row per page (`watch-<name>`), alert to `DISCORD_WEBHOOK_CPNS_BUMN`, `ingest.yml`. User creates the channel and secret.
+2. [x] `watch.py` (`extract_text`, `changed_lines`, `check`, `run_watches`, `messages`; `DbStore.get_snapshot/save_snapshot`; first sight silent) with tests. Migration review (nits fixed).
+3. [x] Pages in `watch.WATCHES`: SSCASN home, ASN Karier home, FHCI agenda, Bank Mandiri career, Pegadaian karir; two fetches 2 minutes apart gave identical text on all five. Re-check for false alerts after the first day.
+4. [~] Wired into the regular `jobhub-ingest` run (done, 5 snapshots stored on Neon, 5 `watch-*` runs `success`); still needs the user's #cpns-bumn webhook for real alerts. Was: Wire into `jobhub-ingest`: a `scrape_runs` row per page (`watch-<name>`), alert to `DISCORD_WEBHOOK_CPNS_BUMN`, `ingest.yml`. User creates the channel and secret.
 5. [ ] Real run on Neon, forced change for a real message, `/health`, `/code-review` on the slice and the whole M2 diff, mark M2 done.
 
 **Goal:** the Indonesian private boards, LinkedIn guest pages and CPNS/BUMN portals feed the same deduplicated list, with a scraper health view and failure alerts. Spec: `docs/prd.md` §3 and §6.
@@ -117,6 +117,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ---
 
 ## Gotchas & known issues
+
+- A search source (Glints, Kalibrr, Dealls, KitaLulus, LinkedIn) now skips a failed search (e.g. a 503) and keeps reading the others, then raises the first error at the end, so the run is recorded `partial`/`failed` with the cause.
 
 - Indonesian boards (M2): Glints and Kalibrr give only the newest 30 / 15 results per search term (no pagination without their logged-in API), so the keyword list in `sources/nextdata.py` matters. Dealls is read through its public API (`api.sejutacita.id`, max 55 per page). Kalibrr hides some salaries (`salaryShown`) and uses year-ahead placeholder deadlines; both are dropped. Location-less onsite jobs never match when Settings has locations. Onsite dedupe hash is keyed by city, so the same job on two boards dedupes only when both name the same city.
 - Local boards (`track != remote`): `geo_eligibility` is `onsite` for onsite/hybrid and `id` for remote; the Settings remote-regions list doesn't apply to `onsite`. Failure alerts go to the deadlines channel once when a source starts failing (not every run); the daily digest still lists failing sources.
