@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Protocol
 
 import numpy as np
@@ -21,6 +22,11 @@ class Store(Protocol):
     def all_jobs(self) -> list[dict[str, Any]]: ...
     def save_embeddings(self, vectors: dict[int, np.ndarray]) -> None: ...
     def save_scores(self, scored: list[Scored]) -> None: ...
+    def load_events(self) -> list[dict[str, Any]]: ...
+    def latest_model(self) -> tuple[datetime, int] | None: ...
+    def save_model(
+        self, weights: dict[str, Any], metrics: dict[str, Any], n_labels: int
+    ) -> None: ...
 
 
 def database_url(url: str) -> str:
@@ -53,7 +59,8 @@ class DbStore:
         with self.engine.connect() as connection:
             rows = connection.execute(
                 text(
-                    "SELECT id, title, company, location, description_snippet, "
+                    "SELECT id, title, company, location, description_snippet, seniority, "
+                    "work_mode, geo_eligibility, salary_monthly_idr, posted_at, "
                     "embedding::text AS embedding FROM jobs ORDER BY id"
                 )
             ).mappings()
@@ -88,4 +95,31 @@ class DbStore:
                     "restriction_note = :note WHERE id = :id"
                 ),
                 params,
+            )
+
+    def load_events(self) -> list[dict[str, Any]]:
+        with self.engine.connect() as connection:
+            rows = connection.execute(
+                text("SELECT job_id, kind, detail FROM job_events")
+            ).mappings()
+            return [dict(row) for row in rows]
+
+    def latest_model(self) -> tuple[datetime, int] | None:
+        with self.engine.connect() as connection:
+            row = connection.execute(
+                text(
+                    "SELECT trained_at, n_labels FROM ranker_models "
+                    "ORDER BY trained_at DESC LIMIT 1"
+                )
+            ).first()
+        return (row.trained_at, row.n_labels) if row else None
+
+    def save_model(self, weights: dict[str, Any], metrics: dict[str, Any], n_labels: int) -> None:
+        with self.engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO ranker_models (n_labels, weights, metrics) "
+                    "VALUES (:n, CAST(:w AS jsonb), CAST(:m AS jsonb))"
+                ),
+                {"n": n_labels, "w": json.dumps(weights), "m": json.dumps(metrics)},
             )

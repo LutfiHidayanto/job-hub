@@ -2,9 +2,11 @@
 
 import logging
 import os
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 
+from . import ranker
 from .embedder import Embedder
 from .score import best_scores
 from .store import DbStore, Scored, Store, make_engine
@@ -36,20 +38,58 @@ def run(store: Store, embedder: Embedder) -> int:
 
     if not jobs:
         return 0
-    scores = best_scores(embedder.embed(facets), np.stack([job["embedding"] for job in jobs]))
+    content = best_scores(embedder.embed(facets), np.stack([job["embedding"] for job in jobs]))
+    texts = [job_text(job) for job in jobs]
+    reasons = [matched_skills(skills, text) for text in texts]
+    restrictions = [restriction_note(text) for text in texts]
+
+    labelled = ranker.labels(store.load_events())
+    known = {job["id"] for job in jobs}
+    labelled = {job_id: label for job_id, label in labelled.items() if job_id in known}
+    features = ranker.feature_matrix(
+        jobs,
+        content,
+        reasons,
+        [note is not None for note in restrictions],
+        len(skills),
+        {i for i, (y, _) in labelled.items() if y},
+        {i for i, (y, _) in labelled.items() if not y},
+    )
+    model = ranker.train(features, jobs, labelled)
+    learned = ranker.predict(model, features) if model else None
+    final = ranker.final_scores(content, learned, model.n_labels if model else 0)
+    if model:
+        log.info(
+            "ranker: %d labels (%d kept, %d dismissed), cv auc %s, weight %.2f",
+            model.n_labels,
+            model.n_positive,
+            model.n_negative,
+            f"{model.cv_auc:.2f}" if model.cv_auc is not None else "n/a",
+            ranker.blend_weight(model.n_labels),
+        )
+        remember_model(store, model)
+    else:
+        log.info(
+            "ranker: %d labelled job(s), too few to learn from; content score only", len(labelled)
+        )
+
     store.save_scores(
         [
-            Scored(
-                job_id=job["id"],
-                score=float(score),
-                reasons=matched_skills(skills, job_text(job)),
-                restriction=restriction_note(job_text(job)),
-            )
-            for job, score in zip(jobs, scores, strict=True)
+            Scored(job_id=job["id"], score=float(score), reasons=found, restriction=note)
+            for job, score, found, note in zip(jobs, final, reasons, restrictions, strict=True)
         ]
     )
     log.info("scored %d job(s)", len(jobs))
     return len(jobs)
+
+
+def remember_model(store: Store, model: ranker.Model) -> None:
+    """Keeps a history row only when the labels changed or the last model is over 7 days old."""
+    latest = store.latest_model()
+    stale = latest is None or latest[1] != model.n_labels
+    stale = stale or datetime.now(UTC) - latest[0] > timedelta(days=7)
+    if stale:
+        store.save_model(model.weights(), model.metrics(), model.n_labels)
 
 
 def main() -> None:
