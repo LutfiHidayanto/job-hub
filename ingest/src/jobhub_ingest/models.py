@@ -14,6 +14,10 @@ class RawJob(BaseModel):
     title: str = Field(min_length=1)
     company: str = Field(min_length=1)
     apply_url: str = Field(pattern=r"^https?://")
+    # "remote" for the remote boards; "id_private" or "cpns_bumn" for local sources.
+    track: str = "remote"
+    # "remote", "hybrid" or "onsite". Only read for local tracks.
+    work_mode: str = "remote"
     location: str | None = None
     # Countries or regions applicants may be in; empty means no restriction.
     regions: list[str] = []

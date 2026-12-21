@@ -70,3 +70,36 @@ def test_normalize_fills_salary_timezone_and_snippet():
     assert job.timezone_overlap is True
     assert job.description_snippet == "Hello there"
     assert job.apply_url == "https://example.com/1"
+
+
+def test_remote_defaults_are_unchanged():
+    job = normalize(raw_job(regions=["Worldwide"]), {})
+    assert (job.track, job.work_mode, job.geo_eligibility) == ("remote", "remote", "global")
+
+
+def test_onsite_local_job():
+    job = normalize(
+        raw_job(track="id_private", work_mode="onsite", location="Jakarta Selatan"), {}
+    )
+    assert (job.track, job.work_mode, job.geo_eligibility) == ("id_private", "onsite", "onsite")
+    assert job.location == "Jakarta Selatan"
+
+
+def test_remote_job_on_a_local_board_is_open_to_indonesia():
+    job = normalize(raw_job(track="id_private", work_mode="remote", location="Indonesia"), {})
+    assert (job.work_mode, job.geo_eligibility) == ("remote", "id")
+
+
+def test_onsite_hash_ignores_how_the_city_is_written():
+    def hash_of(location):
+        raw = raw_job(track="id_private", work_mode="onsite", location=location)
+        return normalize(raw, {}).dedupe_hash
+
+    assert hash_of("Jakarta Selatan") == hash_of("DKI Jakarta")
+    assert hash_of("Jakarta") != hash_of("Surabaya")
+
+
+def test_onsite_and_remote_listing_do_not_share_a_hash():
+    remote = normalize(raw_job(regions=["Worldwide"]), {})
+    local = normalize(raw_job(track="id_private", work_mode="onsite", location="Jakarta"), {})
+    assert remote.dedupe_hash != local.dedupe_hash

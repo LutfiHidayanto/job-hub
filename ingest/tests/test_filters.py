@@ -44,3 +44,38 @@ def test_old_listings_are_rejected(days_ago, expected):
 def test_a_posting_date_without_a_timezone_is_read_as_utc():
     posted = datetime.now(UTC).replace(tzinfo=None)
     assert matches(normalize(raw_job(posted_at=posted), {}), PREFS)
+
+
+def _local(location, work_mode="onsite", **fields):
+    raw = raw_job(track="id_private", work_mode=work_mode, location=location, **fields)
+    return normalize(raw, {})
+
+
+@pytest.mark.parametrize(
+    ("location", "work_mode", "expected"),
+    [
+        ("Jakarta Selatan", "onsite", True),
+        ("Bandung, Jawa Barat", "hybrid", True),
+        ("Sleman, DIY", "onsite", True),
+        ("Medan", "onsite", False),
+        ("Balikpapan, Kalimantan Timur", "onsite", False),
+        (None, "onsite", False),
+        ("Medan", "remote", True),
+    ],
+)
+def test_local_jobs_follow_preferred_locations(location, work_mode, expected):
+    prefs = Preferences(
+        locations=["Jakarta", "West Java", "Yogyakarta"], remote_regions=["id", "apac", "global"]
+    )
+    assert matches(_local(location, work_mode), prefs) is expected
+
+
+def test_no_locations_means_no_location_filter():
+    assert matches(_local("Medan"), Preferences())
+
+
+def test_local_jobs_still_respect_keywords_and_level():
+    prefs = Preferences(include_keywords=["Backend Developer"], seniority_levels=["junior"])
+    assert not matches(_local("Jakarta", title="Marketing Manager"), prefs)
+    assert not matches(_local("Jakarta", title="Senior Backend Developer"), prefs)
+    assert matches(_local("Jakarta", title="Junior Backend Developer"), prefs)

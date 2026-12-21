@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M2 slice 1, task 1:** pipeline for local (onsite/hybrid) jobs. Tasks below.
+1. **M2 slice 1, task 2:** Glints module. Tasks below (task 1 done, 113 ingest tests + ruff green).
    - Probed 2026-12-21: Glints, Kalibrr, Dealls embed jobs in `__NEXT_DATA__` (plain httpx works). JobStreet 403, LinkedIn guest 429, KitaLulus has no JSON-LD. Slices 2 (LinkedIn, JobStreet, KitaLulus; check jobspy/Playwright on Py 3.15) and 3 (CPNS/BUMN monitors) are planned when reached.
    - Open a real browser on the live site on a phone once (drag on the Board, layout): never checked on a touch screen.
 
@@ -24,7 +24,7 @@
 
 **Status:** slice 1 planned 2026-12-21 (Glints, Kalibrr, Dealls + health). Each task is done when its tests + ruff / lint + typecheck pass.
 
-1. [ ] **Pipeline for local jobs:** `RawJob` gets `track`/`work_mode`; `normalize()` passes them through (onsite → `geo_eligibility="onsite"`, dedupe place = city); `Preferences.locations` + `matches()` with an alias table; local-board remote → `geo="id"`. Done when: tests for onsite in/out of Jawa, hybrid, local remote; remote tests unchanged.
+1. [x] **Pipeline for local jobs:** `RawJob` gets `track`/`work_mode`; `normalize()` passes them through (onsite → `geo_eligibility="onsite"`, dedupe place = city); `Preferences.locations` + `matches()` with an alias table; local-board remote → `geo="id"`. Done when: tests for onsite in/out of Jawa, hybrid, local remote; remote tests unchanged.
 2. [ ] **Glints module** (`__NEXT_DATA__` `initialJobs.jobsInPage`). Done when: parser tests on a trimmed fixture; real dry run returns >0 jobs.
 3. [ ] **Kalibrr module** (`pageProps.jobs`, `applicationEndDate` → deadline). Same done-when.
 4. [ ] **Dealls module** (dehydrated `/v1/explore-job/job`). Same done-when.

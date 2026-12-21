@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from pydantic import BaseModel
 
 from .models import Job
-from .normalize import canonical
+from .normalize import canonical, place_matches
 
 # Some feeds keep listings for years.
 MAX_AGE = timedelta(days=30)
@@ -13,6 +13,7 @@ class Preferences(BaseModel):
     include_keywords: list[str] = []
     exclude_keywords: list[str] = []
     seniority_levels: list[str] = []
+    locations: list[str] = []
     remote_regions: list[str] = []
     min_salary_idr: int | None = None
     enabled_sources: list[str] = []
@@ -37,7 +38,10 @@ def matches(job: Job, prefs: Preferences) -> bool:
         return False
     if job.geo_eligibility is None:
         return False
-    if prefs.remote_regions and job.geo_eligibility not in prefs.remote_regions:
+    if job.geo_eligibility == "onsite":
+        if not place_matches(job.location, prefs.locations):
+            return False
+    elif prefs.remote_regions and job.geo_eligibility not in prefs.remote_regions:
         return False
     # A worldwide job tied to far-off timezones isn't really open from WIB.
     if job.geo_eligibility == "global" and job.timezone_overlap is False:

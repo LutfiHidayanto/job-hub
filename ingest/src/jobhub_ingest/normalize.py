@@ -29,6 +29,14 @@ _SENIORITY = [
     ("fresh_graduate", r"fresh graduate|new grad|graduate|trainee|odp|entry[- ]level"),
     ("junior", r"junior|jr|associate"),
 ]
+# Places a user may list in Settings, with the other names listings use for them.
+PLACE_ALIASES = {
+    "jakarta": ["dki jakarta"],
+    "yogyakarta": ["jogja", "sleman", "bantul", "diy"],
+    "west java": ["jawa barat", "bandung", "bekasi", "depok", "bogor", "cimahi"],
+    "central java": ["jawa tengah", "semarang", "solo", "surakarta"],
+    "east java": ["jawa timur", "surabaya", "malang", "sidoarjo"],
+}
 _COMPANY_SUFFIXES = {"inc", "llc", "ltd", "limited", "gmbh", "corp", "co", "pt", "tbk", "pte"}
 
 
@@ -41,6 +49,33 @@ def canonical(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).lower()
     text = re.sub(r"\b(full|front|back)[\s-]+(stack|end)\b", r"\1\2", text)
     return " ".join(re.findall(r"[\w+#]+", text))
+
+
+def _mentions_place(text: str, term: str) -> bool:
+    return f" {canonical(term)} " in f" {canonical(text)} "
+
+
+def place_matches(location: str | None, places: list[str]) -> bool:
+    """True when the location names one of the places, or a known alias of it."""
+    if not places:
+        return True
+    if not location:
+        return False
+    for place in places:
+        names = [place, *PLACE_ALIASES.get(canonical(place), [])]
+        if any(_mentions_place(location, name) for name in names):
+            return True
+    return False
+
+
+def place_key(location: str | None) -> str:
+    """The same city under different spellings gets one key, for the dedupe hash."""
+    if not location:
+        return ""
+    for key, aliases in PLACE_ALIASES.items():
+        if any(_mentions_place(location, name) for name in [key, *aliases]):
+            return key
+    return canonical(location)
 
 
 def geo_eligibility(regions: list[str]) -> str | None:
@@ -92,19 +127,27 @@ def snippet(description: str | None) -> str | None:
 
 
 def normalize(raw: RawJob, rates: dict[str, float]) -> Job:
-    """Every source so far is a remote board, so track and work_mode are fixed."""
-    geo = geo_eligibility(raw.regions)
+    local = raw.track != "remote"
+    work_mode = raw.work_mode if local else "remote"
+    on_site = work_mode != "remote"
+    if not local:
+        geo = geo_eligibility(raw.regions)
+    else:
+        # A local board lists jobs open to people in Indonesia.
+        geo = "onsite" if on_site else "id"
     return Job(
         # Boards word the same eligibility differently, so hash the bucket, not the text.
-        dedupe_hash=dedupe_hash(raw.company, raw.title, "remote"),
+        dedupe_hash=dedupe_hash(
+            raw.company, raw.title, place_key(raw.location) if on_site else "remote"
+        ),
         source=raw.source,
         source_job_id=raw.source_job_id,
-        track="remote",
+        track=raw.track,
         title=raw.title,
         company=raw.company,
         location=raw.location or ", ".join(raw.regions) or None,
         geo_eligibility=geo,
-        work_mode="remote",
+        work_mode=work_mode,
         timezone_overlap=timezone_overlap(raw.utc_offsets),
         seniority=seniority(raw.title, raw.seniority),
         salary_raw=raw.salary_raw,
