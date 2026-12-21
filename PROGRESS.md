@@ -4,67 +4,27 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S06 – M2 slice 1 done
-**Branch:** `main` · **Last commit:** `docs: record M2 slice 1` (local; `origin/main` is still at `8e98897`) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S06 – M2 done
+**Branch:** `main` · **Last commit:** `docs: mark M2 done` (local; `origin/main` is at `ce9b7f3`, the rest is unpushed) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **M2 slice 3, finish:** needs the user's #cpns-bumn webhook (`gh secret set DISCORD_WEBHOOK_CPNS_BUMN` + `ingest/.env`); then force one change locally for a real message, check `/health`, push, `/code-review` on slice 3 and on the whole M2 diff, mark M2 done. Also check the Apify usage page once (about $0.10 so far). Plan file: `C:\Users\lutfi\.claude2\plans\floating-doodling-meteor-of-f90546ef-f715-4234-acc3-f9cd75c2294f.md`.
-2. Check the next scheduled Ingest run on Actions (first with the new sources and both Discord channels). Slice 1 is pushed and both CIs passed.
+1. **Plan M3 in plan mode** (Chrome extension: 1-click clipper, form autofill with human review; it also takes over JobStreet, which is blocked everywhere else). Spec: `docs/prd.md` section 6. Plan only M3, then write its tasks here.
+2. After the push, check the next scheduled Ingest and Ingest daily runs on Actions (first with the page watcher and #cpns-bumn). Check the Apify usage page once, and the page watchers for false alerts after the first day.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
-- Now (slice 3 task 4): create #cpns-bumn + webhook, `gh secret set DISCORD_WEBHOOK_CPNS_BUMN`, add to `ingest/.env`.
 - Otherwise nothing. `DISCORD_WEBHOOK_ID_PRIVATE` is set in GitHub Secrets and in `ingest/.env`; `ingest.yml` also passes `DISCORD_WEBHOOK_DEADLINES` now. Production env vars are set on Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`).
 
 ---
 
-## Current milestone: M2 — Indonesian, LinkedIn guest & CPNS/BUMN scrapers
+## Current milestone: M3 — Chrome extension (clipper & autofill)
 
-**Status:** slice 1 done and pushed 2026-12-21 (Glints, Kalibrr, Dealls + health). Slice 2 planned (below). Slice 3 (CPNS/BUMN) not planned yet. Each task is done when its tests + ruff / lint + typecheck pass.
+**Status:** not planned yet. Plan it in plan mode (see "Next up"), then list its tasks here with a "done when" each.
 
-1. [x] **Pipeline for local jobs:** `RawJob` gets `track`/`work_mode`; `normalize()` passes them through (onsite → `geo_eligibility="onsite"`, dedupe place = city); `Preferences.locations` + `matches()` with an alias table; local-board remote → `geo="id"`. Done when: tests for onsite in/out of Jawa, hybrid, local remote; remote tests unchanged.
-2. [x] **Glints module** (`__NEXT_DATA__` `initialJobs.jobsInPage`). Done when: parser tests on a trimmed fixture; real dry run returns >0 jobs.
-3. [x] **Kalibrr module** (`pageProps.jobs`, `applicationEndDate` → deadline). Same done-when.
-4. [x] **Dealls module** (dehydrated `/v1/explore-job/job`). Same done-when.
-5. [x] **Register + enable:** `SOURCES`, Alembic migration adding the three to `enabled_sources`, `SOURCE_NAMES` (web + `discord.py`), `REGIONS` gets `onsite`. Done when: applied on Neon, `drizzle-kit pull` clean, Private tab shows jobs. `/code-review` (migration).
-6. [x] **#id-private alerts:** `alert()` routes by track; `DISCORD_WEBHOOK_ID_PRIVATE` in `ingest.yml`, skipped with a warning when unset. Done when: routing tests; one real message once the user adds the secret.
-7. [x] **Failure alerts** to `DISCORD_WEBHOOK_DEADLINES` for a source that failed or found 0 after a non-zero success. Done when: unit tests; one real alert from a forced bad URL.
-8. [x] **`/health` page** (last run per source + last 10 runs, behind `requireSession()`). Done when: page tests; checked in Edge against Neon.
-
-Verified: 138 ingest + 197 web tests, ruff, lint, typecheck, build; `/code-review` on tasks 1-5 (fixed: blank locations, city-level dedupe, bad Kalibrr dates); real run on Neon: all 8 sources `success`, 117 new jobs (103 Glints, 9 Kalibrr, 5 Dealls); real #id-private and health alerts sent; `/health` checked in Edge. Both CIs passed after the push.
-
-### Slice 2: LinkedIn guest, JobStreet, KitaLulus (closed 2026-12-21: all three deferred to M3)
-
-Not using python-jobspy (pulls in pandas and curl_cffi browser impersonation; beyond "logged-out guest pages"). Plain httpx + selectolax.
-
-1. [x] **Probe** (one request each, public pages only): LinkedIn search page 429, JobStreet search page 403, KitaLulus `/lowongan` 404 on `id.kitalulus.com` (the page on `www.kitalulus.com` loads its jobs in the browser, none in the HTML). All blocked for plain requests.
-2. [-] **LinkedIn guest module** (not built: no 200): 3-7 s random delays, at most 3 pages per term, stop at the first 429 and record `partial`/`failed`. Done when: parser tests on a trimmed fixture; real run returns >0 jobs or fails cleanly.
-3. [-] **JobStreet / KitaLulus** (not built, deferred) only if task 1 shows public listings; otherwise log "deferred to the M3 Chrome extension" in decisions.
-4. [-] **Wrap up** (nothing to register): register + migration enabling the new sources (`/code-review`), `SOURCE_NAMES` (web + `discord.py`), real ingest run on Neon, update this file, plan slice 3.
-
-### Slice 2b: real browser + Apify for LinkedIn (planned 2026-12-21; reverses the slice-2 "deferred" decision only for what works)
-
-Apify Free plan: no card, $5 credit a month, pauses when used up. Actor `curly/linkedin-jobs-scraper` $0.50 per 1,000 results (guest pages only). Third-party Actor and LinkedIn terms are the caveats.
-
-1. [x] **Local browser spike** (Edge, home IP, honest headless, no stealth): **JobStreet blocked** (Cloudflare "Sorry, you have been blocked", 403, even in a real browser; no workaround attempted; deferred to M3). **KitaLulus renders**: `https://www.kitalulus.com/lowongan?keyword=developer` shows 30 job cards per page; each is `a[href^="/lowongan/detail/<slug>"]` with `h3[title]` = title, first `p[title]` = company, second `p[title]` = "Kota X, Province", then education, salary ("Dapat Dinegosiasikan" or a figure) and posted date as plain text. No JSON-LD. (The site also calls its own GraphQL at gql.kitalulus.com; not used.) A keyword with no match shows recommended jobs, so the title filter must run on our side.
-2. [x] **KitaLulus module** (`sources/kitalulus.py`, Playwright; optional `browser` extra, Playwright 1.66.1 installs on Python 3.15). Decided: a daily Actions job (`ingest-daily.yml`, `JOBHUB_DAILY=1`, cached Chromium); `Source.daily` keeps it out of the 6-hourly run. Migration 0004 applied on Neon. Real dry run: 50 listings, 0 errors, 12 matching. Run on Actions 2026-12-21 (manual dispatch): success, 50 found, 11 new, about 2 minutes. Locally set `JOBHUB_BROWSER_CHANNEL=msedge` to use Edge.
-3. [x] **LinkedIn via Apify** (`sources/linkedin.py`, Actor `datasiphon/linkedin-jobs-scraper`, $0.002 per job, plain httpx, `APIFY_TOKEN`; Apify account is on the Free plan with a hard $5 cap). The first choice `curly/...` needs a company page (no keyword search); `datasiphon` searches by keyword + location. Daily run: 11 terms, internship/entry level, past 24 hours, at most 5 per search and 55 per run (about $0.11 worst case a day). Real dry run: 38 listings, 0 errors, 10 matching. Migration 0005 applied. **JobStreet: tried** `scrapersdelight/jobstreet-jobs-scraper` twice on the Free plan: 0 items, the Actor's own log shows HTTP 403 from JobStreet; $0 spent; no proxy tricks tried; deferred to M3.
-4. [x] **Wrap up:** migrations 0004/0005 applied, `SOURCE_NAMES` updated, `/code-review` done (fixed: country-only LinkedIn locations no longer guessed remote, one failed search no longer skips the rest, salary/URL/date nits). Pushed; daily workflow run by hand on Actions: success, LinkedIn 38 found / 11 new, KitaLulus 50 found / 0 new (11 added in the earlier run). Slice 2b done.
-
-### Slice 3: CPNS/BUMN page watcher (planned 2026-12-21, after 2b)
-
-No portal gives a job list as data. Watch a few public pages and alert **#cpns-bumn** when the text changes; no rows in the jobs feed.
-
-1. [x] `0006_page_snapshots` migration + `db.py` + drizzle pull; applied on Neon (review pending).
-2. [x] `watch.py` (`extract_text`, `changed_lines`, `check`, `run_watches`, `messages`; `DbStore.get_snapshot/save_snapshot`; first sight silent) with tests. Migration review (nits fixed).
-3. [x] Pages in `watch.WATCHES`: SSCASN home, ASN Karier home, FHCI agenda, Bank Mandiri career, Pegadaian karir; two fetches 2 minutes apart gave identical text on all five. Re-check for false alerts after the first day.
-4. [~] Wired into the regular `jobhub-ingest` run (done, 5 snapshots stored on Neon, 5 `watch-*` runs `success`); still needs the user's #cpns-bumn webhook for real alerts. Was: Wire into `jobhub-ingest`: a `scrape_runs` row per page (`watch-<name>`), alert to `DISCORD_WEBHOOK_CPNS_BUMN`, `ingest.yml`. User creates the channel and secret.
-5. [ ] Real run on Neon, forced change for a real message, `/health`, `/code-review` on the slice and the whole M2 diff, mark M2 done.
-
-**Goal:** the Indonesian private boards, LinkedIn guest pages and CPNS/BUMN portals feed the same deduplicated list, with a scraper health view and failure alerts. Spec: `docs/prd.md` §3 and §6.
+**Goal:** no more copy-pasting on logged-in sites, and faster repetitive applications. Spec: `docs/prd.md` section 6 (M3).
 
 ---
 
@@ -75,8 +35,8 @@ No portal gives a job list as data. Watch a few public pages and alert **#cpns-b
 | # | Milestone | Status | Notes |
 |---|---|---|---|
 | M1 | Core web app, tracker & remote feeds | ✅ done 2026-12-21, live | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
-| M2 | Indonesian, LinkedIn guest & CPNS/BUMN scrapers | 🔨 slice 1 done (Glints, Kalibrr, Dealls, health); slices 2-3 to plan | Scraper health dashboard + failure alerts |
-| M3 | Chrome extension | ⏳ planned | 1-click clipper, form autofill with human review |
+| M2 | Indonesian, LinkedIn & CPNS/BUMN sources | ✅ done 2026-12-21 | Glints, Kalibrr, Dealls, KitaLulus (browser), LinkedIn (Apify), CPNS/BUMN page watcher, `/health`, failure alerts. JobStreet deferred to M3 | Scraper health dashboard + failure alerts |
+| M3 | Chrome extension | 🔨 next, needs a plan | 1-click clipper, form autofill with human review |
 | M4 | AI assistant & email sync | ⏳ planned | Future |
 
 ---
@@ -159,7 +119,8 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 ### 2026-12-21 — S06 — M2 slice 1
 - **Did:** planned M2 (probed the sources), then built slice 1: local-job pipeline, Glints, Kalibrr and Dealls modules, migration 0003, #id-private alerts, failure alerts, `/health` page.
 - **Verified:** see the M2 section above. `/code-review` on tasks 1-5 found a blank-locations filter bug and a few nits, all fixed.
-- **Left off:** slice 1 unpushed; slice 2 (LinkedIn, JobStreet, KitaLulus) needs a plan.
+- **Then:** slice 2b (KitaLulus browser, LinkedIn via Apify; JobStreet blocked everywhere) and slice 3 (page watcher); `/code-review` on each and on the whole M2 diff.
+- **Left off:** M2 done; M3 needs a plan.
 
 ### 2026-12-21 — S05 — M1 task 10
 - **Did:** `/board` with drag between stages (`@dnd-kit/core` 6.3.1, drag by the card's handle), `/board/[id]` edit form, Feed / Board links.
@@ -216,3 +177,8 @@ Live at https://job-hub-sigma-six.vercel.app. All 14 tasks done: toolchain, scaf
 
 Verified: 192 web and 99 ingest tests, lint, typecheck, build, both CIs; live checks on the deployed site; `/code-review` on every risky task and on the whole M1 diff (nits only, accepted ones in the gotchas).
 
+### M2 — Indonesian, LinkedIn & CPNS/BUMN sources (done 2026-12-21)
+
+Glints, Kalibrr and Dealls (plain HTTP / JSON), KitaLulus (Playwright, daily Actions job, cached Chromium), LinkedIn (Apify Actor `datasiphon/linkedin-jobs-scraper`, Free plan, capped at 55 results a day), CPNS/BUMN page watcher (five public pages, alerts to #cpns-bumn, snapshots in `page_snapshots`), `/health` page, failure alerts to the health channel, #id-private alerts. Local (onsite/hybrid) jobs flow through the pipeline with a location filter. Migrations 0003-0006. JobStreet is blocked by Cloudflare (browser) and returns 403 to the Apify Actor: left for the M3 extension. LinkedIn guest pages and python-jobspy were not used.
+
+Verified: 179 ingest and 199 web tests, ruff, lint, typecheck, build; real runs on Neon and on Actions (regular and daily); real alerts in #id-private, the health channel and #cpns-bumn; `/health` in Edge; `/code-review` on slice 1, slice 2b, the migrations and the whole M2 diff (all findings fixed except accepted nits in the gotchas).
