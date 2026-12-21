@@ -11,18 +11,18 @@
 
 ## ▶ Next up (start here)
 
-1. **M2 slice 1, task 8:** `/health` page (tasks 1-7 done; real #id-private and health alerts sent). Tasks below (tasks 1-5 done (0003 applied on Neon), 138 ingest + 192 web tests + ruff green).
-   - Probed 2026-12-21: Glints, Kalibrr, Dealls embed jobs in `__NEXT_DATA__` (plain httpx works). JobStreet 403, LinkedIn guest 429, KitaLulus has no JSON-LD. Slices 2 (LinkedIn, JobStreet, KitaLulus; check jobspy/Playwright on Py 3.15) and 3 (CPNS/BUMN monitors) are planned when reached.
-   - Open a real browser on the live site on a phone once (drag on the Board, layout): never checked on a touch screen.
+1. **Plan M2 slice 2 in plan mode:** LinkedIn guest pages (429 even from a home IP, so check python-jobspy and delays), JobStreet (403) and KitaLulus (no JSON-LD; Next app-router page). Check jobspy/Playwright install on Python 3.15 first. Then slice 3: CPNS/BUMN monitors (SSCASN, ASN Karier and fhcibumn.com answer 200; rekrutmen.fhci.or.id did not).
+2. **Push** the slice-1 commits when the user asks (nothing pushed since `8e98897`), then check both CIs and the next scheduled Ingest run on Actions.
+3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
-- Nothing. Production env vars are set on Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`).
+- Nothing. `DISCORD_WEBHOOK_ID_PRIVATE` is set in GitHub Secrets and in `ingest/.env`; `ingest.yml` also passes `DISCORD_WEBHOOK_DEADLINES` now. Production env vars are set on Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`).
 
 ---
 
 ## Current milestone: M2 — Indonesian, LinkedIn guest & CPNS/BUMN scrapers
 
-**Status:** slice 1 planned 2026-12-21 (Glints, Kalibrr, Dealls + health). Each task is done when its tests + ruff / lint + typecheck pass.
+**Status:** slice 1 done 2026-12-21 (Glints, Kalibrr, Dealls + health), not pushed. Slices 2 and 3 not planned yet. Each task is done when its tests + ruff / lint + typecheck pass.
 
 1. [x] **Pipeline for local jobs:** `RawJob` gets `track`/`work_mode`; `normalize()` passes them through (onsite → `geo_eligibility="onsite"`, dedupe place = city); `Preferences.locations` + `matches()` with an alias table; local-board remote → `geo="id"`. Done when: tests for onsite in/out of Jawa, hybrid, local remote; remote tests unchanged.
 2. [x] **Glints module** (`__NEXT_DATA__` `initialJobs.jobsInPage`). Done when: parser tests on a trimmed fixture; real dry run returns >0 jobs.
@@ -31,11 +31,9 @@
 5. [x] **Register + enable:** `SOURCES`, Alembic migration adding the three to `enabled_sources`, `SOURCE_NAMES` (web + `discord.py`), `REGIONS` gets `onsite`. Done when: applied on Neon, `drizzle-kit pull` clean, Private tab shows jobs. `/code-review` (migration).
 6. [x] **#id-private alerts:** `alert()` routes by track; `DISCORD_WEBHOOK_ID_PRIVATE` in `ingest.yml`, skipped with a warning when unset. Done when: routing tests; one real message once the user adds the secret.
 7. [x] **Failure alerts** to `DISCORD_WEBHOOK_DEADLINES` for a source that failed or found 0 after a non-zero success. Done when: unit tests; one real alert from a forced bad URL.
-8. [ ] **`/health` page** (last run per source + last 10 runs, behind `requireSession()`). Done when: page tests; checked in Edge against Neon.
+8. [x] **`/health` page** (last run per source + last 10 runs, behind `requireSession()`). Done when: page tests; checked in Edge against Neon.
 
-Then: a real ingest run on Neon, both CIs, `/code-review` on the slice, update this file, plan slice 2.
-
-**Waiting on user (before task 6 is checked live):** create #id-private + webhook and add `DISCORD_WEBHOOK_ID_PRIVATE` to GitHub Secrets.
+Verified: 138 ingest + 197 web tests, ruff, lint, typecheck, build; `/code-review` on tasks 1-5 (fixed: blank locations, city-level dedupe, bad Kalibrr dates); real run on Neon: all 8 sources `success`, 117 new jobs (103 Glints, 9 Kalibrr, 5 Dealls); real #id-private and health alerts sent; `/health` checked in Edge. Both CIs not run yet (unpushed).
 
 **Goal:** the Indonesian private boards, LinkedIn guest pages and CPNS/BUMN portals feed the same deduplicated list, with a scraper health view and failure alerts. Spec: `docs/prd.md` §3 and §6.
 
@@ -48,7 +46,7 @@ Then: a real ingest run on Neon, both CIs, `/code-review` on the slice, update t
 | # | Milestone | Status | Notes |
 |---|---|---|---|
 | M1 | Core web app, tracker & remote feeds | ✅ done 2026-12-21, live | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
-| M2 | Indonesian, LinkedIn guest & CPNS/BUMN scrapers | 🔨 in progress, slice 1 planned | Scraper health dashboard + failure alerts |
+| M2 | Indonesian, LinkedIn guest & CPNS/BUMN scrapers | 🔨 slice 1 done (Glints, Kalibrr, Dealls, health); slices 2-3 to plan | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ⏳ planned | 1-click clipper, form autofill with human review |
 | M4 | AI assistant & email sync | ⏳ planned | Future |
 
@@ -89,6 +87,9 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ---
 
 ## Gotchas & known issues
+
+- Indonesian boards (M2): Glints and Kalibrr give only the newest 30 / 15 results per search term (no pagination without their logged-in API), so the keyword list in `sources/nextdata.py` matters. Dealls is read through its public API (`api.sejutacita.id`, max 55 per page). Kalibrr hides some salaries (`salaryShown`) and uses year-ahead placeholder deadlines; both are dropped. Location-less onsite jobs never match when Settings has locations. Onsite dedupe hash is keyed by city, so the same job on two boards dedupes only when both name the same city.
+- Local boards (`track != remote`): `geo_eligibility` is `onsite` for onsite/hybrid and `id` for remote; the Settings remote-regions list doesn't apply to `onsite`. Failure alerts go to the deadlines channel once when a source starts failing (not every run); the daily digest still lists failing sources.
 
 - Feed shows the newest 200 jobs and has no pagination. `SOURCE_NAMES` is duplicated in `web/src/lib/feed.ts` and `ingest/.../discord.py`.
 - Browser checks: `playwright-core` installed in a temp folder with `chromium.launch({ channel: 'msedge' })` drives the app; no browser download. Wait for the action's POST response or the database row, not a label: `getByText('Saved')` matches the "Save" + "Dismiss" buttons.
