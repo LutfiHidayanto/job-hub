@@ -60,6 +60,14 @@ describe("checkExtensionToken", () => {
     expect(log).not.toHaveBeenCalledWith(expect.stringContaining("eeee"));
     log.mockRestore();
   });
+
+  it("logs a missing token once, not on every request", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("EXTENSION_TOKEN", "x".repeat(7));
+    for (let i = 0; i < 5; i++) checkExtensionToken("Bearer nope");
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
 });
 
 describe("verifySession", () => {

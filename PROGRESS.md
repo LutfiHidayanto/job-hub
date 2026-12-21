@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M3 task 10: milestone close** (all checks + `/code-review` on the whole M3 diff `4c869d4..HEAD`, then mark M3 done). Then the user checks by hand: add `EXTENSION_TOKEN` on Vercel, load `extension/dist` unpacked, and clip once on logged-in LinkedIn.
+1. **M3 hand checks (user):** add `EXTENSION_TOKEN` (32+ random chars) on Vercel and redeploy; `cd extension; npm install; npm run build`; load `extension/dist` unpacked in Edge (`edge://extensions`, Developer mode), open its options, enter the site address and token (accept the permission prompt); clip once on a logged-in LinkedIn job and once on JobStreet; try Fill on a real application form. If LinkedIn comes out empty, fix the selectors in `extension/src/sites.ts`. Then plan M4 in plan mode (AI assistant and email sync, `docs/prd.md` section 6) or decide the project is done.
 2. Push `main` when the user asks (local commits since `97c80e0` include the `/api/clip` route), then look at the scheduled Actions runs once: `Ingest` (every 6 h, now with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
@@ -22,7 +22,7 @@
 
 ## Current milestone: M3 — Chrome extension (clipper & autofill)
 
-**Status:** planned 2026-12-21, 9 of 10 tasks done (task 9 dropped).
+**Status:** ✅ done 2026-12-21 (task 9 dropped). Hand checks by the user still open, see "Next up".
 
 **Goal:** no more copy-pasting on logged-in sites, and faster repetitive applications. Spec: `docs/prd.md` section 6 (M3).
 
@@ -38,7 +38,7 @@
 7. [x] **Master IT Profile** (done 2026-12-21: `extension/src/profile.ts` + options page; 44 extension tests; in Edge a save, a refused bad link and a reload kept the values; the Export download itself was not clicked). Done when the options page edits it and export/import round-trips the JSON in a test; `*.jobhub-profile.json` is in `.gitignore`.
 8. [x] **Autofill** (done 2026-12-21: `extension/src/fill.ts`, popup button "Fill this form from my profile"; matches by `autocomplete`, type, name, id, placeholder and label, English and Indonesian; skips filled, disabled, password, file, checkbox, hidden fields; 50 extension tests incl. none of submit/requestSubmit/click/keys is called; in Edge on a fixture form 10 fields filled, page not submitted. Top frame only: forms in iframes are not filled; not tried on a real application form). Done when tests on fixture forms fill fields by autocomplete, name and label, highlight them, and show `submit`, `requestSubmit` and clicks are never called.
 9. [x] **Local scraper trigger: dropped 2026-12-21.** JobStreet search pages do load in a real Edge from this PC (30 cards, no bot wall, selectors verified), but "Save all on this page" already covers it with one click, so the schedule and the ingest inbox (schema change) were not worth building. Original plan:  First check whether JobStreet search pages can be read from the user's own browser. If so: extension reads the results and sends them to an inbox that ingest runs through filters, IDR, dedupe, Discord and `scrape_runs`. Done when that works, or the task is dropped with the reason in the decisions log; any schema change gets `/code-review` once its tests pass.
-10. [ ] **Milestone close.** Done when all tests, lint and typecheck pass, `/code-review` ran on the whole M3 diff, and this file is updated.
+10. [x] **Milestone close** (done 2026-12-21: 246 web + 60 extension tests, lint, typecheck, build; `/code-review` on `4c869d4..HEAD` found nits only, fixed: Chrome 126 floor for `URL.parse`, tighter autofill patterns, bulk button hidden on single-job pages, token warning logged once, existing `title` kept). Done when all tests, lint and typecheck pass, `/code-review` ran on the whole M3 diff, and this file is updated.
 
 **User actions (flag when reached):** add `EXTENSION_TOKEN` (32+ random chars) on Vercel and in `web/.env.local`; load the unpacked extension and paste the token; clip by hand once on logged-in LinkedIn and JobStreet. No CI for `extension/` unless the user agrees (saves Actions minutes).
 
@@ -52,7 +52,7 @@
 |---|---|---|---|
 | M1 | Core web app, tracker & remote feeds | ✅ done 2026-12-21, live | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
 | M2 | Indonesian, LinkedIn & CPNS/BUMN sources | ✅ done 2026-12-21 | Glints, Kalibrr, Dealls, KitaLulus (browser), LinkedIn (Apify), CPNS/BUMN page watcher, `/health`, failure alerts. JobStreet deferred to M3 | Scraper health dashboard + failure alerts |
-| M3 | Chrome extension | 🔨 planned, task 1 next | 1-click clipper, bulk save, form autofill with human review |
+| M3 | Chrome extension | ✅ done 2026-12-21 (needs hand checks) | 1-click clipper, bulk save from results pages, form autofill with human review; local scraper trigger dropped |
 | M4 | AI assistant & email sync | ⏳ planned | Future |
 
 ---
@@ -121,6 +121,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 - The proxy does not protect Server Actions posted to `/login`: each action and data read calls `requireSession()` (`web/src/lib/session.ts`). Sign-in allows 10 attempts per address per 15 minutes (table `login_attempts`, migration 0002, applied on Neon; whatever database is deployed needs it). Sign out clears only this browser; change `APP_PASSWORD` or `SESSION_SECRET` to cancel a copied cookie.
 - `uv` isn't on the Bash tool's PATH either: `$LOCALAPPDATA/Microsoft/WinGet/Packages/astral-sh.uv*/uv.exe`.
 - `fnm` is not on the Bash tool's PATH; call `$LOCALAPPDATA/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/fnm.exe exec --using=26 …`.
+- Accepted M3 nits: a job Quick Added before 2026-12-21 with a "(Hybrid)"/"(Remote)" suffix in its location has an old hash, so clipping it again can make a second row; `/api/clip` has no rate limit on token guesses (32+ random chars); bulk save always uses the `id_private` track; autofill fills the top frame only; no CI for `extension/` (web CI does not cover it, and `extension/src/extract.ts` imports `web/src/lib/job-page.ts`, so run both test suites after changing that file).
 - Extension: `cd extension; npm run build` makes `dist/`; load it unpacked at `edge://extensions` (Developer mode, Load unpacked). Playwright can load it with `--load-extension` on Edge (`channel: "msedge"`, headed, `launchPersistentContext`).
 - Local end-to-end check of the extension: `EXTENSION_TOKEN=<throwaway> npx next start -p 3100` in `web/` (the rest comes from `.env.local`), a copy of `extension/dist` whose manifest also has `host_permissions: ["http://localhost/*"]`, and `popup.html?tab=<id>` so a popup opened as a page reads the listing tab. Test rows go to Neon: delete them afterwards (`uv run --env-file .env python <script>` in `ingest/`).
 - Claude is denied reading `.env*` files (including `web/.env.example`); the user checks and edits them.
@@ -207,3 +208,9 @@ Verified: 192 web and 99 ingest tests, lint, typecheck, build, both CIs; live ch
 Glints, Kalibrr and Dealls (plain HTTP / JSON), KitaLulus (Playwright, daily Actions job, cached Chromium), LinkedIn (Apify Actor `datasiphon/linkedin-jobs-scraper`, Free plan, capped at 55 results a day), CPNS/BUMN page watcher (five public pages, alerts to #cpns-bumn, snapshots in `page_snapshots`), `/health` page, failure alerts to the health channel, #id-private alerts. Local (onsite/hybrid) jobs flow through the pipeline with a location filter. Migrations 0003-0006. JobStreet is blocked by Cloudflare (browser) and returns 403 to the Apify Actor: left for the M3 extension. LinkedIn guest pages and python-jobspy were not used.
 
 Verified: 179 ingest and 199 web tests, ruff, lint, typecheck, build; real runs on Neon and on Actions (regular and daily); real alerts in #id-private, the health channel and #cpns-bumn; `/health` in Edge; `/code-review` on slice 1, slice 2b, the migrations and the whole M2 diff (all findings fixed except accepted nits in the gotchas).
+
+### M3 — Chrome extension (done 2026-12-21)
+
+`extension/` (Manifest V3, esbuild, Vitest; loaded unpacked in Chrome/Edge 126+): popup clips the open job (JSON-LD/meta through the web app's own `parseJobPage`, plus JobStreet and LinkedIn readers) to `POST /api/clip`; "Save all on this page" sends results-page cards to `POST /api/clip/bulk` (Feed, `new`); a Master IT Profile in `chrome.storage.local` with JSON export/import feeds an autofill that never submits. Both routes are guarded by `EXTENSION_TOKEN` (Bearer, 32+ chars). Shared `lib/save-job.ts`, `lib/save-bulk.ts`, `lib/place.ts`.
+
+Verified: 246 web and 60 extension tests, lint, typecheck, build; in Edge against `next start` and Neon (clip, repeat clip, bulk, profile, autofill without submit; test rows deleted); JobStreet selectors on real public pages; `/code-review` on tasks 1 and 6 and on the whole M3 diff (nits fixed or accepted above). Not verified: LinkedIn selectors, the live site, the real permission prompt.

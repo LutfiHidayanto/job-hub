@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "Job Hub",
   "version": "0.1.0",
+  "minimum_chrome_version": "126",
   "description": "Clip jobs into your Job Hub and fill application forms from your own profile.",
   "action": { "default_title": "Job Hub", "default_popup": "popup.html" },
   "options_ui": { "page": "options.html", "open_in_tab": true },

@@ -3,11 +3,18 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 export const SESSION_COOKIE = "session";
 export const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
+const warned = new Set<string>();
+
 // A missing or weak env var locks the app rather than falling back to a default.
 function setting(name: "APP_PASSWORD" | "SESSION_SECRET" | "EXTENSION_TOKEN", minLength: number): string | undefined {
   const value = process.env[name];
   if (value && value.length >= minLength) return value;
-  console.error(`${name} must be at least ${minLength} characters: what needs it is disabled`);
+  // Once per problem, so a scanner hitting a route can't fill the logs.
+  const problem = `${name}:${value?.length ?? 0}`;
+  if (!warned.has(problem)) {
+    warned.add(problem);
+    console.error(`${name} must be at least ${minLength} characters: what needs it is disabled`);
+  }
 }
 
 // Attempts are limited too (login-limit.ts), but a long password matters most.

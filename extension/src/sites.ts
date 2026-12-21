@@ -123,6 +123,9 @@ export function readList(doc: Document, url: string): Listed[] {
   const linkedin = isLinkedIn(host);
   const jobstreet = isJobStreet(host);
   if (!linkedin && !jobstreet) return [];
+  // A single job's page also lists similar jobs: those are not what the user is saving.
+  const path = URL.parse(url)?.pathname ?? "";
+  if ((linkedin && path.startsWith("/jobs/view/")) || (jobstreet && /\/job\/\d+/.test(path))) return [];
   const cards = linkedin ? LINKEDIN_CARDS : JOBSTREET_CARDS;
 
   const found = new Map<string, Listed>();

@@ -26,7 +26,29 @@ function load() {
 }
 const field = (doc: Document, name: string) => doc.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
 
+function formWith(inputs: string): Document {
+  return parseHTML(`<html><body><form>${inputs}</form></body></html>`).document as unknown as Document;
+}
+
 describe("fillForm", () => {
+  it("leaves fields about somebody else or about the job alone", () => {
+    const doc = formWith(
+      `<input name="ref" placeholder="Reference name"><input name="pos" placeholder="Position applied for">
+       <input name="hotel" placeholder="Hotel booked"><input name="loc" placeholder="Job location">
+       <input name="emergency_phone" type="tel"><input name="mine" placeholder="Nama lengkap">`,
+    );
+    fillForm(doc, profile);
+    for (const name of ["ref", "pos", "hotel", "loc", "emergency_phone"]) expect(field(doc, name).value, name).toBe("");
+    expect(field(doc, "mine").value).toBe("Budi Santoso Putra");
+  });
+
+  it("keeps a title the site already set", () => {
+    const doc = formWith('<input name="mail" type="email" title="Enter your work email">');
+    fillForm(doc, profile);
+    expect(field(doc, "mail").getAttribute("title")).toBe("Enter your work email");
+    expect(field(doc, "mail").value).toBe("budi@example.com");
+  });
+
   it("fills the fields it recognises by autocomplete, type, name, label and placeholder", () => {
     const doc = load();
     const result = fillForm(doc, profile);

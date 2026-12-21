@@ -108,6 +108,11 @@ describe("results pages", () => {
     expect(readList(doc("bare"), "https://id.jobstreet.com/x")).toEqual([]);
   });
 
+  it("offers nothing on a single job's page, whatever similar jobs it lists", () => {
+    expect(readList(doc("linkedin-results"), "https://www.linkedin.com/jobs/view/3000001/")).toEqual([]);
+    expect(readList(doc("jobstreet-results"), "https://id.jobstreet.com/id/job/96281918")).toEqual([]);
+  });
+
   it("stops at 100 jobs", () => {
     const cards = Array.from({ length: 130 }, (_, i) => `<article data-automation="normalJob"><a data-automation="jobTitle" href="/job/${i}">T${i}</a><a data-automation="jobCompany">C</a></article>`).join("");
     const many = parseHTML(`<html><body>${cards}</body></html>`).document as unknown as Document;

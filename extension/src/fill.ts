@@ -26,7 +26,7 @@ const PATTERNS: [Kind, RegExp][] = [
   ["firstName", /first[\s_-]*name|given[\s_-]*name|nama[\s_-]*depan/],
   ["lastName", /last[\s_-]*name|family[\s_-]*name|surname|nama[\s_-]*belakang/],
   ["email", /e[\s_-]*mail|surel/],
-  ["phone", /phone|mobile|tel\b|telepon|no[\s_.-]*hp|whatsapp|handphone/],
+  ["phone", /phone|mobile|\btel\b|telepon|no[\s_.-]*hp|whatsapp|handphone/],
   ["github", /github/],
   ["linkedin", /linkedin/],
   ["portfolio", /portfolio|portofolio|website|personal[\s_-]*site|\bweb(site)?\b/],
@@ -35,12 +35,15 @@ const PATTERNS: [Kind, RegExp][] = [
   ["degree", /degree|jenjang|education[\s_-]*level|tingkat[\s_-]*pendidikan/],
   ["field", /major|field[\s_-]*of[\s_-]*study|jurusan|program[\s_-]*studi/],
   ["company", /current[\s_-]*(company|employer)|employer|perusahaan|company/],
-  ["role", /current[\s_-]*(title|role|position)|job[\s_-]*title|position|jabatan/],
-  ["city", /\bcity\b|kota|domicile|domisili|location|lokasi/],
+  ["role", /current[\s_-]*(title|role|position)|job[\s_-]*title|jabatan[\s_-]*(saat|terakhir)/],
+  ["city", /\bcity\b|kota|domicile|domisili|(current|home)[\s_-]*location|lokasi[\s_-]*(saat|tinggal)/],
   ["stack", /skills?|tech[\s_-]*stack|keahlian|technolog/],
   ["summary", /summary|about[\s_-]*(you|me)|cover[\s_-]*letter|motivation|introduce|tentang|ringkasan|profile/],
   ["fullName", /full[\s_-]*name|your[\s_-]*name|nama[\s_-]*lengkap|\bname\b|\bnama\b/],
 ];
+
+// Fields about somebody else, or about the job itself, never get the user's own details.
+const NOT_ABOUT_ME = /reference|referee|emergency|darurat|spouse|parent|guardian|wali|supervisor|applied[\s_-]*for|dilamar|referral/;
 
 const SKIPPED_TYPES = ["hidden", "password", "file", "checkbox", "radio", "submit", "button", "reset", "image", "date", "number", "range", "color"];
 
@@ -85,15 +88,16 @@ function labelText(el: Element, doc: Document): string {
 }
 
 function kindOf(el: Element, doc: Document): Kind | null {
+  const haystack = [el.getAttribute("name"), el.getAttribute("id"), el.getAttribute("placeholder"), labelText(el, doc)]
+    .join(" ")
+    .toLowerCase();
+  if (NOT_ABOUT_ME.test(haystack)) return null;
   for (const token of (el.getAttribute("autocomplete") ?? "").toLowerCase().split(/\s+/)) {
     if (AUTOCOMPLETE[token]) return AUTOCOMPLETE[token];
   }
   const type = (el.getAttribute("type") ?? "").toLowerCase();
   if (type === "email") return "email";
   if (type === "tel") return "phone";
-  const haystack = [el.getAttribute("name"), el.getAttribute("id"), el.getAttribute("placeholder"), labelText(el, doc)]
-    .join(" ")
-    .toLowerCase();
   return PATTERNS.find(([, pattern]) => pattern.test(haystack))?.[0] ?? null;
 }
 
@@ -123,7 +127,7 @@ export function fillForm(doc: Document, profile: Profile): FillResult {
     if (!value) continue;
     setValue(el, value, doc);
     el.style.outline = "2px solid #2e7d32";
-    el.setAttribute("title", "Filled by Job Hub: check this");
+    if (!el.getAttribute("title")) el.setAttribute("title", "Filled by Job Hub: check this");
     filled++;
   }
   return { filled, checked };
