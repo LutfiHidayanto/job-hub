@@ -1,4 +1,5 @@
 import io
+import re
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -23,6 +24,8 @@ def test_migration_creates_every_table_and_column_the_code_knows():
     for table in db.metadata.tables.values():
         block = sql.split(f"CREATE TABLE {table.name} (")[1].split(";")[0]
         columns = {line.split()[0] for line in block.splitlines() if line.strip()}
+        # Columns added by a later migration.
+        columns |= set(re.findall(rf"ALTER TABLE {table.name} ADD COLUMN (\w+)", sql))
         for column in table.columns:
             assert column.name in columns, f"{table.name}.{column.name}"
 

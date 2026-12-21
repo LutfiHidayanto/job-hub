@@ -9,6 +9,7 @@ Revises: 0006
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects.postgresql import JSONB
 
 revision = "0007"
 down_revision = "0006"
@@ -56,8 +57,8 @@ def upgrade() -> None:
             "trained_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
         ),
         sa.Column("n_labels", sa.Integer, nullable=False),
-        sa.Column("weights", sa.dialects.postgresql.JSONB, nullable=False),
-        sa.Column("metrics", sa.dialects.postgresql.JSONB, nullable=False),
+        sa.Column("weights", JSONB, nullable=False),
+        sa.Column("metrics", JSONB, nullable=False),
     )
 
     op.execute(

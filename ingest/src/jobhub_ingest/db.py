@@ -7,6 +7,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Engine,
+    Float,
     ForeignKey,
     Integer,
     MetaData,
@@ -53,6 +54,10 @@ jobs = Table(
     Column("description_snippet", Text),
     Column("feed_status", Text, nullable=False, server_default="new"),
     _timestamp("created_at"),
+    # Written by the recommender (recsys/), which also owns the `embedding vector(384)` column.
+    Column("match_score", Float),
+    Column("match_reasons", ARRAY(Text)),
+    Column("restriction_note", Text),
 )
 
 pipeline_stages = Table(
@@ -90,6 +95,9 @@ search_preferences = Table(
     Column("min_salary_idr", BigInteger),
     Column("enabled_sources", ARRAY(Text), nullable=False),
     _timestamp("updated_at"),
+    # The match profile the recommender scores against (Settings in the web app).
+    Column("match_skills", ARRAY(Text)),
+    Column("match_summary", Text),
 )
 
 document_checklist = Table(
