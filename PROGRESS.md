@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M4 task 1: migration 0007** (see the task list in "Current milestone"). Risky change: run `/code-review` as soon as its tests pass.
+1. **M4 task 3: match profile in Settings** (see the task list in "Current milestone"). Tasks 1 and 2 are done.
 2. **M3 hand checks left (user):** clip once on a logged-in LinkedIn job and try a LinkedIn results page (selectors unverified; if empty, tell Claude and fix `extension/src/sites.ts`), and try "Fill this form" on one real application form. Working and confirmed live by the user: site address and token, JobStreet clip, JobStreet bulk save. After the last two commits the user should rebuild (`cd extension; npm run build`), reload the extension at `edge://extensions`, and run **Save all** again on the same JobStreet search to fill the old rows' blank posted dates; off-topic rows already in the Feed need dismissing by hand (or ask Claude to delete the bulk-saved JobStreet rows that miss the keywords).
 3. Look at the scheduled Actions runs once: `Ingest` (every 6 h, with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 4. Open the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
@@ -23,15 +23,15 @@
 
 ## Current milestone: M4 — Job recommender
 
-**Status:** planned 2026-12-21, approved, not started. Task 1 is next.
+**Status:** planned 2026-12-21, approved. Tasks 1 and 2 done (2026-12-21); task 3 is next.
 
 **Goal:** rank the Feed by fit with the user, and learn from their own Save/Dismiss/stage history; a portfolio piece too. $0, no API. Gmail parser and CV/cover-letter tailoring moved to M5.
 
 **Design:** two stages. (1) Content score: cosine similarity between a job embedding and the match profile (fastembed, `paraphrase-multilingual-MiniLM-L12-v2`, 384 dims, stored in pgvector on Neon). (2) A learned ranker (logistic regression) trained on `job_events`; final score `(1-w)*content + w*learned`, `w = min(1, labels/200)`. Rules flag hidden limits ("US only", EST/PST hours). Offline evaluation reports NDCG@10, P@10 and AUC against newest-first, keyword count and content-only. Match profile (skills + short summary, no contact details) lives in Settings (Neon). New uv project `recsys/` on **Python 3.14**: onnxruntime has no 3.15 wheels and fastembed pins tokenizers below 1.0 (re-check; move to 3.15 when both support it).
 
 **Tasks** (each ends with tests, ruff, lint, typecheck green):
-1. **Migration 0007 (risky, `/code-review`).** `CREATE EXTENSION vector`; `jobs`: `embedding vector(384)`, `match_score real`, `match_reasons text[]`, `restriction_note text`; `search_preferences`: `match_skills text[]`, `match_summary text`; tables `job_events` (job FK cascade, kind `open|save|dismiss|stage`, detail, at) and `ranker_models` (trained_at, n_labels, weights jsonb, metrics jsonb); backfill save/dismiss events from `feed_status`; then `drizzle-kit pull`. *Done when:* upgrade and downgrade pass on Neon, `test_schema` covers the new columns, the pull is committed.
-2. **Event logging (web).** `saveJob`/`dismissJob` write an event in the same batch; Board stage moves write `stage`; a click on an original link sends a beacon to `/api/events` (href stays the original). *Done when:* action and route tests pass and a click in Edge writes an `open` row.
+1. ✅ **Migration 0007 (risky, `/code-review`).** `CREATE EXTENSION vector`; `jobs`: `embedding vector(384)`, `match_score real`, `match_reasons text[]`, `restriction_note text`; `search_preferences`: `match_skills text[]`, `match_summary text`; tables `job_events` (job FK cascade, kind `open|save|dismiss|stage`, detail, at) and `ranker_models` (trained_at, n_labels, weights jsonb, metrics jsonb); backfill save/dismiss events from `feed_status`; then `drizzle-kit pull`. *Done when:* upgrade and downgrade pass on Neon, `test_schema` covers the new columns, the pull is committed.
+2. ✅ **Event logging (web).** `saveJob`/`dismissJob` write an event in the same batch; Board stage moves write `stage`; a click on an original link sends a beacon to `/api/events` (href stays the original). *Done when:* action and route tests pass and a click in Edge writes an `open` row.
 3. **Match profile in Settings.** Skills list + summary box, capped length, no contact fields. *Done when:* settings tests pass and it saves in Edge.
 4. **Content scoring (`recsys/`).** `jobhub-rank` embeds jobs without an embedding (title, company, location, snippet), scores by cosine similarity to the profile, writes reasons (profile skills found in the text) and rule-based `restriction_note`. *Done when:* unit tests pass with a fake embedder, a real run scores every job on Neon, and the user has reviewed the top 10 and bottom 10.
 5. **Learned ranker.** Logistic regression on events (applied/stage > saved > open > dismissed). Features: content similarity, skill overlap, seniority/location/salary fit vs Settings, source, age, restriction flag, similarity to saved minus dismissed. Retrains when the stored model is over 7 days old; weights to `ranker_models`. *Done when:* a test shows it learns a planted preference in synthetic data and a real run stores a model.
@@ -53,7 +53,7 @@
 | M1 | Core web app, tracker & remote feeds | ✅ done 2026-12-21, live | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
 | M2 | Indonesian, LinkedIn & CPNS/BUMN sources | ✅ done 2026-12-21 | Glints, Kalibrr, Dealls, KitaLulus (browser), LinkedIn (Apify), CPNS/BUMN page watcher, `/health`, failure alerts. JobStreet deferred to M3 | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ✅ done 2026-12-21, live | Clipper, bulk save from results pages, form autofill with human review; local scraper trigger dropped. LinkedIn parts unverified |
-| M4 | Job recommender | 🔨 planned, task 1 next | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
+| M4 | Job recommender | 🔨 tasks 1-2 of 9 done | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
 | M5 | AI assistant & email sync | ⏳ later | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
 
 ---
@@ -99,6 +99,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ---
 
 ## Gotchas & known issues
+
+- M4: migration 0007 is applied on Neon (pgvector 0.8.7). Its backfill made events only from the current `feed_status` (one `save`, stamped with the job's `created_at`); real events come from the web app since task 2, so the learned ranker has almost no labels yet and the hybrid weight `w` starts near 0. `web/src/lib/jobs.ts` `listJobs` does `select()` of every job column, which now includes the 384-number `embedding`: select explicit columns in task 7. Feed dismiss and Board moves write their event with `db.execute(sql…)` inside `db.batch` (works on neon-http; checked on Neon). `job_events` has no `applied` kind: "applied" is a `stage` event whose detail is the stage name. Review nits accepted: no HNSW index on `jobs.embedding` and none on `ranker_models.trained_at` (tiny tables); dropping 0007 leaves the `vector` extension installed.
 
 - Apify (LinkedIn): Free plan, hard $5 monthly cap (no overage), Actor `datasiphon/linkedin-jobs-scraper` $0.002 per job; the `curly/` Actor needs a company page and `scrapersdelight/` JobStreet gets HTTP 403. `sources/linkedin.py` caps a run at 55 results. The token is read from `APIFY_TOKEN` and never logged.
 - Daily sources (`Source.daily`, KitaLulus and LinkedIn) run only with `JOBHUB_DAILY=1` (`ingest-daily.yml`); a plain `uv run jobhub-ingest` skips them. KitaLulus needs `uv run --extra browser` and Chromium (`JOBHUB_BROWSER_CHANNEL=msedge` uses the installed Edge locally).
