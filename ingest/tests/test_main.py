@@ -21,7 +21,11 @@ def test_saved_rates_are_used_when_the_fetch_fails():
 
 
 def test_source_names_match_the_seeded_preferences():
-    # 0001 seeds the remote sources and 0003 adds the Indonesian ones.
+    # 0001 seeds the remote sources; 0003 and 0004 add the Indonesian ones.
     assert [s.name for s in SOURCES] == [
         "himalayas", "jobicy", "remotive", "remoteok", "weworkremotely",
-        "glints", "kalibrr", "dealls"]
+        "glints", "kalibrr", "dealls", "kitalulus"]
+
+
+def test_slow_sources_run_only_in_the_daily_run():
+    assert [s.name for s in SOURCES if s.daily] == ["kitalulus"]

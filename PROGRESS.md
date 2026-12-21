@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M2 slice 2b, task 1:** local browser spike (Edge via `playwright-core`) on JobStreet and KitaLulus. Tasks below. Plan file: `C:\Users\lutfi\.claude2\plans\floating-doodling-meteor-of-f90546ef-f715-4234-acc3-f9cd75c2294f.md`.
+1. **M2 slice 2b, task 3:** LinkedIn (+ JobStreet test) via Apify; needs `APIFY_TOKEN` from the user. Push first so the KitaLulus daily workflow can be tried. Tasks below. Plan file: `C:\Users\lutfi\.claude2\plans\floating-doodling-meteor-of-f90546ef-f715-4234-acc3-f9cd75c2294f.md`.
 2. Check the next scheduled Ingest run on Actions (first with the new sources and both Discord channels). Slice 1 is pushed and both CIs passed.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
@@ -50,8 +50,8 @@ Not using python-jobspy (pulls in pandas and curl_cffi browser impersonation; be
 Apify Free plan: no card, $5 credit a month, pauses when used up. Actor `curly/linkedin-jobs-scraper` $0.50 per 1,000 results (guest pages only). Third-party Actor and LinkedIn terms are the caveats.
 
 1. [x] **Local browser spike** (Edge, home IP, honest headless, no stealth): **JobStreet blocked** (Cloudflare "Sorry, you have been blocked", 403, even in a real browser; no workaround attempted; deferred to M3). **KitaLulus renders**: `https://www.kitalulus.com/lowongan?keyword=developer` shows 30 job cards per page; each is `a[href^="/lowongan/detail/<slug>"]` with `h3[title]` = title, first `p[title]` = company, second `p[title]` = "Kota X, Province", then education, salary ("Dapat Dinegosiasikan" or a figure) and posted date as plain text. No JSON-LD. (The site also calls its own GraphQL at gql.kitalulus.com; not used.) A keyword with no match shows recommended jobs, so the title filter must run on our side.
-2. [ ] **Browser source modules** only for what renders. Decide first: browser on Actions (cached Chromium, costs minutes) or run by hand. Check `playwright` 1.66.1 on Python 3.15.
-3. [ ] **LinkedIn via Apify** (`sources/linkedin.py`, plain httpx, `APIFY_TOKEN`): user signs up + sets the secret; one tiny test run (<= 25 results) to learn the format; cap 150 results per run, runs once a day (`JOBHUB_ONLY=linkedin` workflow; the 6-hourly run skips it). Done when: parser tests; a real run adds jobs; Apify usage page shows the cost.
+2. [x] **KitaLulus module** (`sources/kitalulus.py`, Playwright; optional `browser` extra, Playwright 1.66.1 installs on Python 3.15). Decided: a daily Actions job (`ingest-daily.yml`, `JOBHUB_DAILY=1`, cached Chromium); `Source.daily` keeps it out of the 6-hourly run. Migration 0004 applied on Neon. Real dry run: 50 listings, 0 errors, 12 matching. Not yet run on Actions: test once with a manual run after the push (a datacenter IP may be blocked). Locally set `JOBHUB_BROWSER_CHANNEL=msedge` to use Edge.
+3. [ ] **LinkedIn and JobStreet via Apify** (JobStreet: user approved one test run of the `scrapersdelight/jobstreet-jobs-scraper` Actor, ~$0.20 per 1,000 results, may be blocked on the Free plan; built only if it returns jobs; third-party and against JobStreet terms). LinkedIn: (`sources/linkedin.py`, plain httpx, `APIFY_TOKEN`): user signs up + sets the secret; one tiny test run (<= 25 results) to learn the format; cap 150 results per run, runs once a day (`JOBHUB_ONLY=linkedin` workflow; the 6-hourly run skips it). Done when: parser tests; a real run adds jobs; Apify usage page shows the cost.
 4. [ ] **Wrap up:** migration enabling the new sources (`/code-review`), `SOURCE_NAMES` (web + `discord.py`), update this file.
 
 ### Slice 3: CPNS/BUMN page watcher (planned 2026-12-21, after 2b)

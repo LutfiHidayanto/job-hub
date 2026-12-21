@@ -18,6 +18,7 @@ from .sources import (
     himalayas,
     jobicy,
     kalibrr,
+    kitalulus,
     remoteok,
     remotive,
     weworkremotely,
@@ -26,7 +27,9 @@ from .store import DbStore
 
 SOURCES = [
     m.SOURCE
-    for m in (himalayas, jobicy, remotive, remoteok, weworkremotely, glints, kalibrr, dealls)
+    for m in (
+        himalayas, jobicy, remotive, remoteok, weworkremotely, glints, kalibrr, dealls, kitalulus,
+    )
 ]
 
 log = logging.getLogger(__name__)
@@ -101,7 +104,9 @@ def main() -> None:
         follow_redirects=True, timeout=30, headers={"User-Agent": "jobhub-ingest/0.1"}
     ) as client:
         rates = current_rates(client, store)
-        added = run_all(SOURCES, client, store, store.load_preferences(), rates)
+        daily = os.environ.get("JOBHUB_DAILY") == "1"
+        due = [source for source in SOURCES if source.daily == daily]
+        added = run_all(due, client, store, store.load_preferences(), rates)
         log.info("added %d new job(s)", len(added))
         sent = alert_by_track(client, os.environ, added)
         report_problems(client, os.environ.get("DISCORD_WEBHOOK_DEADLINES"), store)

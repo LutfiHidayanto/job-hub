@@ -15,6 +15,7 @@ SOURCE_NAMES = {
     "glints": "Glints",
     "kalibrr": "Kalibrr",
     "dealls": "Dealls",
+    "kitalulus": "KitaLulus",
 }
 _REGIONS = {"global": "Global", "apac": "APAC", "id": "Indonesia"}
 MAX_JOBS = 50

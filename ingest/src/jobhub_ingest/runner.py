@@ -20,6 +20,8 @@ class Source:
     name: str
     # Yields a callable per listing, so one malformed item can't sink the whole feed.
     fetch: Callable[[httpx.Client], Iterable[Callable[[], RawJob]]]
+    # Slow or paid sources run once a day (JOBHUB_DAILY=1), not in the 6-hourly run.
+    daily: bool = False
 
 
 @dataclass

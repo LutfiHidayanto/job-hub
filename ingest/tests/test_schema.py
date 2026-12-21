@@ -43,3 +43,7 @@ def test_migration_turns_on_the_indonesian_sources_without_doubling_them():
     sql = render_migration_sql()
     assert "ARRAY['glints', 'kalibrr', 'dealls']" in sql
     assert "WHERE s <> ALL (enabled_sources)" in sql
+
+
+def test_migration_turns_on_kitalulus():
+    assert "ARRAY['kitalulus']" in render_migration_sql()

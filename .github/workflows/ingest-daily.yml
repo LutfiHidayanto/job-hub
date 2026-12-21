@@ -1,0 +1,37 @@
+name: Ingest daily
+# Runs the slow sources (a real browser, paid scrapers) once a day: jobhub-ingest with JOBHUB_DAILY=1.
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ingest
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ingest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: ingest/uv.lock
+      - uses: actions/cache@v6
+        id: browser
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('ingest/uv.lock') }}
+      - name: Install Chromium
+        run: uv run --locked --no-dev --extra browser playwright install --with-deps chromium
+      - run: uv run --locked --no-dev --extra browser jobhub-ingest
+        env:
+          JOBHUB_DAILY: "1"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DISCORD_WEBHOOK_REMOTE_IT: ${{ secrets.DISCORD_WEBHOOK_REMOTE_IT }}
+          DISCORD_WEBHOOK_ID_PRIVATE: ${{ secrets.DISCORD_WEBHOOK_ID_PRIVATE }}
+          DISCORD_WEBHOOK_DEADLINES: ${{ secrets.DISCORD_WEBHOOK_DEADLINES }}
