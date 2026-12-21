@@ -94,7 +94,6 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 - `fnm` is not on the Bash tool's PATH; call `$LOCALAPPDATA/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/fnm.exe exec --using=26 …`.
 - Claude is denied reading `.env*` files (including `web/.env.example`); the user checks and edits them.
 - To smoke-test login without the real password, pass throwaway `APP_PASSWORD` / `SESSION_SECRET` inline to `next start`; they override `.env.local`.
-- Unchecked: signed-out `/login.rsc` and `/login.segments/*` redirect to `/login`. Verify sign-in on the live site at task 14.
 - Keep Actions usage low: path-filtered CI, timeouts, no repeated manual runs.
 - A Discord alert that fails is not re-sent (the job is already stored); the run exits non-zero.
 - Neon project `job-hub` (Singapore), Postgres 18.7. Env files come from `neon env pull --file <path>`. It has AI Gateway and Functions enabled; unused, and never add a card for them.
