@@ -28,7 +28,13 @@ def fetch(client: httpx.Client):
         try:
             response = client.get(url, params={"sort": "Freshness"})
             response.raise_for_status()
-            items = page_props(response.text)["jobs"]
+            props = page_props(response.text)
+            items = props["jobs"]
+            # Kalibrr picks the country from the visitor's IP, so log what it decided.
+            log.info(
+                "Kalibrr %r: %d listings, geo %s",
+                keyword, len(items), props.get("geoCountry"),
+            )
         except Exception as error:
             # One bad page (a 503, say) must not cost the other searches.
             log.warning("Kalibrr search %r failed: %s", keyword, error)
