@@ -4,14 +4,14 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 (evening) · **By session:** S08 – M4 planned (recommender)
-**Branch:** `main` · **Last commit:** `c933f4b docs: update next steps` (+ this handoff edit, uncommitted) · **Pushed:** `origin/main` is at `acd4221`; only the docs commit `c933f4b` and this edit are local · **Tree:** only `PROGRESS.md` is uncommitted (handoff edit, waiting for the user to say commit)
+**Last updated:** 2026-12-22 · **By session:** S09 – M5 built (UX, apply kit)
+**Branch:** `main` · **Last commit:** `1018749 fix: keep undo consistent...` (+ the handoff docs commit) · **Pushed:** `origin/main` is at `39c0d97`; 15 commits are local, waiting for the user to say push · **Tree:** clean after the handoff commit
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **M5 task 7: polish and milestone handoff, then the milestone-end `/code-review`** (see "Current milestone: M5"). Tasks 1-6 and the dark mode toggle (added at the user's request, 2026-12-21) are done. Task 6 now also owns the email draft (To, subject, body) for jobs with `apply_email`. Tasks run in order 1-7.
+1. **Tell the user M5 is built, then ask before `git push`** (15 local commits since `39c0d97`, including migration 0009 which is already applied to Neon; the web deploy needs no extra step). After pushing, check CI (ingest, web, recsys) is green. Then the user tries M5 for real: phone layout, `j k s d a b o z` keys, Apply, Today, the cover-letter template and saved answers in Settings (the template and answers are empty: the user writes them).
 2. **M4 task 9: docs.** Write `recsys/README.md` (architecture, features, results table, honest limits; aggregate numbers only). It needs real `jobhub-eval` numbers, which need the user's Save / Dismiss / open / Block feedback from a week or two of using the live Feed. Until then the README can be drafted with the design and a "results pending" table. Then the milestone-end `/code-review` on the whole M4 diff. Task 8 is done: `ingest.yml` now re-scores after each ingest (always, not only when new jobs arrive, since your feedback changes scores too; `continue-on-error` so a scoring failure never fails the ingest; model cached in `runner.temp/fastembed`), plus a path-filtered `ci-recsys.yml`. **User: check the first scheduled `Ingest` run in the Actions tab** (the "Score jobs for the recommender" step; note its duration).
 3. **M3 hand checks left (user):** clip once on a logged-in LinkedIn job and try a LinkedIn results page (selectors unverified; if empty, tell Claude and fix `extension/src/sites.ts`), and try "Fill this form" on one real application form. Working and confirmed live by the user: site address and token, JobStreet clip, JobStreet bulk save. After the last two commits the user should rebuild (`cd extension; npm run build`), reload the extension at `edge://extensions`, and run **Save all** again on the same JobStreet search to fill the old rows' blank posted dates; off-topic rows already in the Feed need dismissing by hand (or ask Claude to delete the bulk-saved JobStreet rows that miss the keywords).
 4. Look at the scheduled Actions runs once: `Ingest` (every 6 h, with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
@@ -24,18 +24,18 @@
 
 ## Current milestone: M5 — Faster triage and applying
 
-**Status:** planned 2026-12-21, approved; tasks 1-6 done (plus a System/Light/Dark theme toggle the user asked for), task 7 next. Plan file: `~/.claude2/plans/piped-wandering-lemur-of-0c5ddc8a-*.md`.
+**Status:** ✅ built 2026-12-22 (tasks 1-7 plus a System/Light/Dark theme toggle the user asked for); milestone-end `/code-review` done, findings fixed. Waiting for the user to push and try it. Plan file: `~/.claude2/plans/piped-wandering-lemur-of-0c5ddc8a-*.md`.
 
 **Goal:** scan the Feed more easily, triage faster, use the app on a phone, and apply with less effort. Out of scope: auto-submitting applications, a new design system, email sync (now M6). Keep `/` as the Feed; add `/today` first in the nav and `/jobs/[id]`. One responsive layout (cards below `md`, table above), shared pieces for Save/Dismiss/Block/Apply. Every job still shows its source and links to the original.
 
 **Tasks** (each ends with tests, lint, typecheck green):
 1. ✅ **Job detail page `/jobs/[id]`.** Everything known about a job, the stored description snippet, match badge and "Matches:" skills, restriction and blocked warnings, actions (Save, Dismiss, Block, Apply). Feed titles link to it; the source link still goes to the original. `getJob` in `web/src/lib/jobs.ts` (explicit columns, no embedding). *Done when:* tests (session, bad id, not found) pass and it renders a real job in Edge.
 2. ✅ **Responsive Feed and nav.** Shared `JobActions`, `JobMeta`, `MatchBadge` extracted from `web/src/app/page.tsx`; cards below `md`, table above; sticky bottom nav on mobile; 44px touch targets. *Done when:* Edge at 390x844 shows no horizontal scroll on Feed, Board and Settings and every action is tappable (screenshots checked).
-3. **Fast triage.** Desktop keys `j`/`k`, `s`, `d`, `b`, `o`, Enter, `?`; an Undo toast after Save and Dismiss (`undoSave`, `undoDismiss` restore `new` and delete the matching event). *Done when:* action tests pass and the keys work in Edge.
+3. ✅ **Fast triage.** Desktop keys `j`/`k`, `s`, `d`, `b`, `o`, Enter, `?`; an Undo toast after Save and Dismiss (`undoSave`, `undoDismiss` restore `new` and delete the matching event). *Done when:* action tests pass and the keys work in Edge.
 4. ✅ **Apply button that tracks itself (built without the email draft, which moved to task 6 because it needs `jobs.apply_email` and the cover-letter template from migration 0009; decided 2026-12-21: one click prepares everything, the user presses Send / Submit).** `applyToJob(jobId)`: saves if needed, moves to the stage named "Applied" (fallback: second open stage), sets `applied_at` to today (Jakarta) if empty, writes events, returns the previous values. The client opens the listing in a new tab and shows "Marked Applied. Undo" and a CV-version field with suggestions. **Form jobs:** open the page, the extension autofills, the user submits (nothing is auto-submitted). **Email jobs:** when the job has an application email (`jobs.apply_email`, found in the description or typed on the detail page), the button opens a prepared draft (To, subject, body from the cover-letter template) in Gmail compose or the mail app; the user attaches the CV and presses Send (the app stores or attaches no document and sends no mail). **CPNS/BUMN jobs:** before applying, list the checklist documents that are not Ready or are expired. *Done when:* SQL tests (no duplicate application, never a closed stage, undo restores) and draft-link tests (encoding, length limit, template fill) pass, and one real run on Neon with a throwaway job passes.
 5. ✅ **Today dashboard `/today`.** Deadlines in 7 days, next actions due, saved but not applied, new Strong matches in the last 7 days (not blocked or dismissed), applied 14+ days ago with no change. `web/src/lib/today.ts`, one query per section, limit 10. *Done when:* query tests pass and the page shows real data in Edge.
 6. ✅ **Apply kit (risky: migration, `/code-review`), now including the email draft** (Gmail compose and `mailto:` link with To, subject and cover-letter body; length-limited; nothing is sent by the app). Migration 0009: `jobs.apply_email`, `applications.cover_letter`, `search_preferences.cover_letter_template`, table `answers` (question, answer). Application page: cover-letter box with "Fill from template" (`{company}`, `{title}`) and Copy, matched skills, CPNS/BUMN document status, answer bank with Copy. Template in Settings; then `drizzle-kit pull`. *Done when:* up/down/up passes on Neon, the template function is tested, copy works in Edge.
-7. **Polish and handoff.** Empty and loading states, focus styles, dark-mode pass; `PROGRESS.md`; milestone-end `/code-review`. *Done when:* no open blockers and an Edge walk-through at desktop and phone sizes is clean.
+7. ✅ **Polish and handoff.** Empty and loading states, focus styles, dark-mode pass; `PROGRESS.md`; milestone-end `/code-review`. *Done when:* no open blockers and an Edge walk-through at desktop and phone sizes is clean.
 
 **Milestone done when:** all tasks done, tests green, `/code-review` on the whole M5 diff.
 
@@ -74,7 +74,7 @@
 | M2 | Indonesian, LinkedIn & CPNS/BUMN sources | ✅ done 2026-12-21 | Glints, Kalibrr, Dealls, KitaLulus (browser), LinkedIn (Apify), CPNS/BUMN page watcher, `/health`, failure alerts. JobStreet deferred to M3 | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ✅ done 2026-12-21, live | Clipper, bulk save from results pages, form autofill with human review; local scraper trigger dropped. LinkedIn parts unverified |
 | M4 | Job recommender | 🔨 tasks 1-8 of 9 done | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
-| M5 | Faster triage and applying | 🔨 tasks 1-6 of 7 done, dark mode added | Job detail page, responsive Feed and nav, keyboard triage with undo, one-click Apply (tracks itself, prepares an email draft or opens the form), Today dashboard, apply kit (cover letter, answers) |
+| M5 | Faster triage and applying | ✅ built (tasks 1-7, dark mode); not pushed | Job detail page, responsive Feed and nav, keyboard triage with undo, one-click Apply (tracks itself, prepares an email draft or opens the form), Today dashboard, apply kit (cover letter, answers) |
 | M6 | AI assistant & email sync | ⏳ later | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
 
 ---
@@ -188,6 +188,11 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Session log
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
+
+### 2026-12-22 — S09 — M5 (faster triage and applying), planned, built and reviewed, not pushed
+- **Did:** job page `/jobs/[id]`; cards and a bottom nav on phones; System/Light/Dark theme; keys `j k s d a b o z Enter ?` with Undo; Apply (opens the listing, marks Applied, CV version, undo, CPNS document warning); `/today`; apply kit (migration 0009: `jobs.apply_email`, `applications.cover_letter`, `search_preferences.cover_letter_template`, `answers`) with Gmail/mailto drafts, template and saved answers; Feed empty state and focus rings. The email draft moved from task 4 to task 6 (it needs the migration).
+- **Verified:** 386 web and 190 ingest tests, lint, typecheck, build; Edge at 390x844 and 1280x800 (light and dark) on real data with throwaway rows that were deleted (apply/undo, keys, Today sections, template, answers, drafts); migration 0009 up/down/up on Neon. `/code-review` after tasks 3, 4, 6 (migration and web) and on the whole M5 diff; every important finding fixed, a few nits left (extra round trip on the Board card, one undo at a time).
+- **Left off:** nothing pushed (15 local commits); the user has not used M5 for real yet and has not written a cover-letter template or saved answers; M4 task 9 (README with real numbers) still waits for feedback data.
 
 ### 2026-12-21 — S07 — M3 (Chrome extension), planned, built, reviewed and live
 - **Did:** planned M3 (token auth, profile only in the browser, bulk save to the Feed); `/api/clip` and `/api/clip/bulk`; `extension/` with clip, bulk save, Master IT Profile and autofill; then fixes from the user's real use: JobStreet split-view address, posted date from "N hari yang lalu", Private track default, bulk keyword filter, repeat bulk fills blank dates. Pushed up to `acd4221`.
