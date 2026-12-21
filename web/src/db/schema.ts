@@ -1,7 +1,23 @@
-import { pgTable, index, unique, check, integer, text, boolean, bigint, timestamp, vector, real, foreignKey, date, numeric, serial, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, integer, text, bigint, timestamp, index, unique, check, boolean, vector, real, foreignKey, date, numeric, serial, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
+
+export const searchPreferences = pgTable("search_preferences", {
+	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "search_preferences_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	includeKeywords: text("include_keywords").array().default([""]).notNull(),
+	excludeKeywords: text("exclude_keywords").array().default([""]).notNull(),
+	seniorityLevels: text("seniority_levels").array().default([""]).notNull(),
+	locations: text().array().default([""]).notNull(),
+	remoteRegions: text("remote_regions").array().default([""]).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	minSalaryIdr: bigint("min_salary_idr", { mode: "number" }),
+	enabledSources: text("enabled_sources").array().default([""]).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	matchSkills: text("match_skills").array(),
+	matchSummary: text("match_summary"),
+	blockedCompanies: text("blocked_companies").array().default([""]).notNull(),
+});
 
 export const jobs = pgTable("jobs", {
 	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "jobs_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
@@ -70,21 +86,6 @@ export const pipelineStages = pgTable("pipeline_stages", {
 }, (table) => [
 	unique("pipeline_stages_name_key").on(table.name),
 ]);
-
-export const searchPreferences = pgTable("search_preferences", {
-	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "search_preferences_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
-	includeKeywords: text("include_keywords").array().default([""]).notNull(),
-	excludeKeywords: text("exclude_keywords").array().default([""]).notNull(),
-	seniorityLevels: text("seniority_levels").array().default([""]).notNull(),
-	locations: text().array().default([""]).notNull(),
-	remoteRegions: text("remote_regions").array().default([""]).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	minSalaryIdr: bigint("min_salary_idr", { mode: "number" }),
-	enabledSources: text("enabled_sources").array().default([""]).notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	matchSkills: text("match_skills").array(),
-	matchSummary: text("match_summary"),
-});
 
 export const documentChecklist = pgTable("document_checklist", {
 	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "document_checklist_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),

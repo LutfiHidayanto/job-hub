@@ -95,3 +95,11 @@ def test_migration_backfills_save_and_dismiss_events_once():
     sql = render_migration_sql()
     assert "INSERT INTO job_events" in sql
     assert "feed_status IN ('saved', 'dismissed')" in sql
+
+
+def test_migration_adds_blocked_companies_with_seed_words():
+    sql = render_migration_sql()
+    assert "ALTER TABLE search_preferences ADD COLUMN blocked_companies TEXT[]" in sql
+    block = sql.split("blocked_companies = ")[1].split(";")[0]
+    for word in ("pialang", "sekuritas", "berjangka", "broker", "brokerage", "forex"):
+        assert f"'{word}'" in block

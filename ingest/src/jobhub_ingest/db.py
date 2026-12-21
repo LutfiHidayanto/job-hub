@@ -98,6 +98,8 @@ search_preferences = Table(
     # The match profile the recommender scores against (Settings in the web app).
     Column("match_skills", ARRAY(Text)),
     Column("match_summary", Text),
+    # Companies to warn about: an entry matches when all its words are in the company name.
+    Column("blocked_companies", ARRAY(Text), nullable=False, server_default="{}"),
 )
 
 document_checklist = Table(
