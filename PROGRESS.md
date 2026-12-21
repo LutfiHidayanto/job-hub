@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M3 task 3: page extraction (JSON-LD/meta)** in `extension/`. See the task list below. Before the live clip check (task 5) the user must add `EXTENSION_TOKEN`.
+1. **M3 task 4: JobStreet + LinkedIn DOM extractors** in `extension/`. Needs cleaned job-panel fixtures: real pages are behind login/bot walls, so ask the user to save the HTML of one JobStreet and one LinkedIn job page (or build the extractors from their known markup and have the user check by hand). See the task list below. Before the live clip check (task 5) the user must add `EXTENSION_TOKEN`.
 2. Push `main` when the user asks (local commits since `97c80e0` include the `/api/clip` route), then look at the scheduled Actions runs once: `Ingest` (every 6 h, now with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
@@ -22,7 +22,7 @@
 
 ## Current milestone: M3 — Chrome extension (clipper & autofill)
 
-**Status:** planned 2026-12-21, 2 of 10 tasks done.
+**Status:** planned 2026-12-21, 3 of 10 tasks done.
 
 **Goal:** no more copy-pasting on logged-in sites, and faster repetitive applications. Spec: `docs/prd.md` section 6 (M3).
 
@@ -31,7 +31,7 @@
 **Tasks** (each with its "done when"):
 1. [x] **Shared save + `/api/clip`** (risky; done 2026-12-21, 226 web tests, `/code-review` nits fixed). Move the batch insert from `web/src/app/add/actions.ts` into `lib/save-job.ts`; `parseQuickAddForm` takes a plain object too; add `jobstreet.co.id`, `linkedin.com`, Glints, Kalibrr, Dealls, KitaLulus to `BOARDS`; `extensionToken()` (32+ chars, fails closed, `sameString`); proxy matcher skips `/api/clip`. Done when route tests cover 401 (no token, wrong token, short env token), 400 on bad input, a save, and a duplicate clip saving no second row; proxy tests show the route isn't redirected; Quick Add tests still pass; `/code-review` done.
 2. [x] **Extension scaffold** (done 2026-12-21: esbuild 0.28.2, vitest 5.1.2, TypeScript 6.0.x; 10 tests, lint, typecheck, build; loaded in Edge with Playwright, service worker, options and popup render; the permission prompt on Save needs a real click, not tried). Done when manifest, build, lint and Vitest are green and the unpacked extension loads in Edge with an options page that stores the Job Hub URL and token.
-3. [ ] **Page extraction (JSON-LD/meta).** Done when unit tests on fixture HTML give the same drafts as `parseJobPage` for the sites Quick Add reads.
+3. [x] **Page extraction (JSON-LD/meta)** (done 2026-12-21: `extension/src/extract.ts` collects only JSON-LD, meta and title from the page and runs the web app's own `parseJobPage` on it, imported from `web/src/lib/job-page.ts`, so a clip and Quick Add always agree; 17 tests). Done when unit tests on fixture HTML give the same drafts as `parseJobPage` for the sites Quick Add reads.
 4. [ ] **JobStreet + LinkedIn DOM extractors.** Done when tests pass on cleaned job-panel fixtures, with JSON-LD/meta as the fallback.
 5. [ ] **Popup review + send.** Done when, in Edge against a local `next start`, a clip from a public listing appears on the Board and a bad token shows a clear error.
 6. [ ] **Bulk save from results pages** (`/api/clip/bulk`; jobs go to the Feed as "new", deduped, title/company/location/link only; reads only what's on screen). Done when tests on cleaned results-page fixtures pass, route tests cover auth, a cap of 100 per call and a repeat adding no duplicates, and a bulk clip shows in the Feed in Edge; `/code-review` once its tests pass (second token route).

@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["src", "build.mjs"]
+  "include": ["src", "build.mjs", "../web/src/lib/job-page.ts"]
 }
