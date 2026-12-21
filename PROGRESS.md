@@ -11,11 +11,8 @@
 
 ## ▶ Next up (start here)
 
-1. **Plan M2 in plan mode** (it has no task list yet). Goal and scope: roadmap table and `docs/prd.md` §3 and §6.
-   - Indonesian private boards (Glints, Dealls, JobStreet), LinkedIn guest pages (logged out only), CPNS/BUMN portals; a scraper health view and failure alerts.
-   - Start with research: which sources have a public feed or JSON-LD, which need Playwright, and which block automated fetches (Himalayas already returns 403 to plain requests). Python `ingest/` side; one module per source.
-   - Check python-jobspy and Playwright install on Python 3.15 first (versions in the decisions section).
-   - Plan only the first slice in detail; then write its tasks and "done when" into this file before coding.
+1. **M2 slice 1, task 1:** pipeline for local (onsite/hybrid) jobs. Tasks below.
+   - Probed 2026-12-21: Glints, Kalibrr, Dealls embed jobs in `__NEXT_DATA__` (plain httpx works). JobStreet 403, LinkedIn guest 429, KitaLulus has no JSON-LD. Slices 2 (LinkedIn, JobStreet, KitaLulus; check jobspy/Playwright on Py 3.15) and 3 (CPNS/BUMN monitors) are planned when reached.
    - Open a real browser on the live site on a phone once (drag on the Board, layout): never checked on a touch screen.
 
 **Waiting on user:**
@@ -25,7 +22,20 @@
 
 ## Current milestone: M2 — Indonesian, LinkedIn guest & CPNS/BUMN scrapers
 
-**Status:** not planned yet. Plan it in plan mode (see "Next up"), then list its tasks here with a "done when" each.
+**Status:** slice 1 planned 2026-12-21 (Glints, Kalibrr, Dealls + health). Each task is done when its tests + ruff / lint + typecheck pass.
+
+1. [ ] **Pipeline for local jobs:** `RawJob` gets `track`/`work_mode`; `normalize()` passes them through (onsite → `geo_eligibility="onsite"`, dedupe place = city); `Preferences.locations` + `matches()` with an alias table; local-board remote → `geo="id"`. Done when: tests for onsite in/out of Jawa, hybrid, local remote; remote tests unchanged.
+2. [ ] **Glints module** (`__NEXT_DATA__` `initialJobs.jobsInPage`). Done when: parser tests on a trimmed fixture; real dry run returns >0 jobs.
+3. [ ] **Kalibrr module** (`pageProps.jobs`, `applicationEndDate` → deadline). Same done-when.
+4. [ ] **Dealls module** (dehydrated `/v1/explore-job/job`). Same done-when.
+5. [ ] **Register + enable:** `SOURCES`, Alembic migration adding the three to `enabled_sources`, `SOURCE_NAMES` (web + `discord.py`), `REGIONS` gets `onsite`. Done when: applied on Neon, `drizzle-kit pull` clean, Private tab shows jobs. `/code-review` (migration).
+6. [ ] **#id-private alerts:** `alert()` routes by track; `DISCORD_WEBHOOK_ID_PRIVATE` in `ingest.yml`, skipped with a warning when unset. Done when: routing tests; one real message once the user adds the secret.
+7. [ ] **Failure alerts** to `DISCORD_WEBHOOK_DEADLINES` for a source that failed or found 0 after a non-zero success. Done when: unit tests; one real alert from a forced bad URL.
+8. [ ] **`/health` page** (last run per source + last 10 runs, behind `requireSession()`). Done when: page tests; checked in Edge against Neon.
+
+Then: a real ingest run on Neon, both CIs, `/code-review` on the slice, update this file, plan slice 2.
+
+**Waiting on user (before task 6 is checked live):** create #id-private + webhook and add `DISCORD_WEBHOOK_ID_PRIVATE` to GitHub Secrets.
 
 **Goal:** the Indonesian private boards, LinkedIn guest pages and CPNS/BUMN portals feed the same deduplicated list, with a scraper health view and failure alerts. Spec: `docs/prd.md` §3 and §6.
 
@@ -38,7 +48,7 @@
 | # | Milestone | Status | Notes |
 |---|---|---|---|
 | M1 | Core web app, tracker & remote feeds | ✅ done 2026-12-21, live | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
-| M2 | Indonesian, LinkedIn guest & CPNS/BUMN scrapers | 🔨 next, needs a plan | Scraper health dashboard + failure alerts |
+| M2 | Indonesian, LinkedIn guest & CPNS/BUMN scrapers | 🔨 in progress, slice 1 planned | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ⏳ planned | 1-click clipper, form autofill with human review |
 | M4 | AI assistant & email sync | ⏳ planned | Future |
 
