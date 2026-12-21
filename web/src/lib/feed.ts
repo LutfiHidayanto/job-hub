@@ -39,9 +39,11 @@ export const LEVELS: Record<string, string> = {
 export const SORTS: Record<string, string> = { "": "Newest", match: "Best match" };
 
 /** A match score is a 0-1 percentile across all jobs (see recsys/). */
+export const STRONG_MATCH = 0.75;
+
 export function matchLabel(score: number | null): "Strong" | "Maybe" | "Weak" | null {
   if (score === null) return null;
-  if (score >= 0.75) return "Strong";
+  if (score >= STRONG_MATCH) return "Strong";
   return score >= 0.4 ? "Maybe" : "Weak";
 }
 

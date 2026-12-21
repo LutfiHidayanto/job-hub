@@ -4,6 +4,7 @@ import { logout } from "@/app/login/actions";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const LINKS = [
+  { href: "/today", label: "Today" },
   { href: "/", label: "Feed" },
   { href: "/board", label: "Board" },
   { href: "/add", label: "Add" },
@@ -12,7 +13,7 @@ const LINKS = [
   { href: "/settings", label: "Settings" },
 ];
 
-// The phone bar has room for five; Health stays in the header menu on desktop only.
+// Health stays in the desktop header only.
 const PHONE_LINKS = LINKS.filter((link) => link.href !== "/health");
 
 export function Nav() {
