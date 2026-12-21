@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M2 slice 2, task 1:** probe LinkedIn guest, JobStreet and KitaLulus public pages (one slow request each, public pages only). Tasks below.
+1. **Plan M2 slice 3 in plan mode:** CPNS/BUMN monitors (SSCASN, ASN Karier and fhcibumn.com answered 200 on 2026-12-20; rekrutmen.fhci.or.id did not). Change-detection monitors for batch openings, deadlines and IT formations; Discord to #cpns-bumn (new webhook, like #id-private). Research each portal first.
 2. Check the next scheduled Ingest run on Actions (first with the new sources and both Discord channels). Slice 1 is pushed and both CIs passed.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
@@ -35,14 +35,14 @@
 
 Verified: 138 ingest + 197 web tests, ruff, lint, typecheck, build; `/code-review` on tasks 1-5 (fixed: blank locations, city-level dedupe, bad Kalibrr dates); real run on Neon: all 8 sources `success`, 117 new jobs (103 Glints, 9 Kalibrr, 5 Dealls); real #id-private and health alerts sent; `/health` checked in Edge. Both CIs passed after the push.
 
-### Slice 2: LinkedIn guest, JobStreet, KitaLulus (planned 2026-12-21)
+### Slice 2: LinkedIn guest, JobStreet, KitaLulus (closed 2026-12-21: all three deferred to M3)
 
 Not using python-jobspy (pulls in pandas and curl_cffi browser impersonation; beyond "logged-out guest pages"). Plain httpx + selectolax.
 
-1. [ ] **Probe** the three public pages, one slow request each, public pages only. Done when: each is classed usable / blocked in this file.
-2. [ ] **LinkedIn guest module** (if any 200): 3-7 s random delays, at most 3 pages per term, stop at the first 429 and record `partial`/`failed`. Done when: parser tests on a trimmed fixture; real run returns >0 jobs or fails cleanly.
-3. [ ] **JobStreet / KitaLulus** only if task 1 shows public listings; otherwise log "deferred to the M3 Chrome extension" in decisions.
-4. [ ] **Wrap up:** register + migration enabling the new sources (`/code-review`), `SOURCE_NAMES` (web + `discord.py`), real ingest run on Neon, update this file, plan slice 3.
+1. [x] **Probe** (one request each, public pages only): LinkedIn search page 429, JobStreet search page 403, KitaLulus `/lowongan` 404 on `id.kitalulus.com` (the page on `www.kitalulus.com` loads its jobs in the browser, none in the HTML). All blocked for plain requests.
+2. [-] **LinkedIn guest module** (not built: no 200): 3-7 s random delays, at most 3 pages per term, stop at the first 429 and record `partial`/`failed`. Done when: parser tests on a trimmed fixture; real run returns >0 jobs or fails cleanly.
+3. [-] **JobStreet / KitaLulus** (not built, deferred) only if task 1 shows public listings; otherwise log "deferred to the M3 Chrome extension" in decisions.
+4. [-] **Wrap up** (nothing to register): register + migration enabling the new sources (`/code-review`), `SOURCE_NAMES` (web + `discord.py`), real ingest run on Neon, update this file, plan slice 3.
 
 **Goal:** the Indonesian private boards, LinkedIn guest pages and CPNS/BUMN portals feed the same deduplicated list, with a scraper health view and failure alerts. Spec: `docs/prd.md` §3 and §6.
 
@@ -67,6 +67,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
+| 2026-12-21 | LinkedIn guest, JobStreet and KitaLulus get no scraper in M2; they go to the M3 Chrome extension (clip while logged in or browsing) | Plain requests to the public pages got 429 (LinkedIn, even from a home IP), 403 (JobStreet) and no jobs in the HTML (KitaLulus); datacenter IPs on Actions would fare worse, so a scraper would only raise failure alerts | python-jobspy (pulls in pandas and curl_cffi browser impersonation to get past blocks, beyond logged-out guest pages); Playwright against the bot walls |
 | 2026-12-21 | Quick Add fetches on `GET /add?url=`, and checks the resolved address at connect time | A plain GET form needs no client code; with private addresses refused, a forged link can only fetch a public page | Fetching from a POST action; no DNS check |
 | 2026-12-21 | Sign-in alerts go to the digest webhook, after the response, with time and browser but no address; one per lockout, 3 per 15 min at most | No new secret; Discord can't slow sign-in; no address in a message | A separate webhook; alerting every wrong guess |
 | 2026-12-21 | Login limit is per address only (10 per 15 min), no overall cap | A shared cap lets a stranger lock the owner out | Overall cap |
