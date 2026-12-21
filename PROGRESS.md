@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **User:** open Settings → "Match profile" on the live site after the next deploy (needs a `git push`, ask first) and fill in skills and the work you want. Task 4 scores jobs against it. **Claude:** M4 task 4, content scoring in a new `recsys/` project (Python 3.14, fastembed); the first real run downloads the ~220 MB model. Tasks 1-3 are done.
+1. **User:** push when ready (Claude asks first), then fill Settings → "Match profile" (skills and the work you want). **Claude, then:** finish M4 task 4: run `cd recsys; uv run --env-file ../ingest/.env jobhub-rank` on Neon and show the user the top 10 and bottom 10 jobs (the only open part of task 4; the code and tests are done). Then task 5 (learned ranker).
 2. **M3 hand checks left (user):** clip once on a logged-in LinkedIn job and try a LinkedIn results page (selectors unverified; if empty, tell Claude and fix `extension/src/sites.ts`), and try "Fill this form" on one real application form. Working and confirmed live by the user: site address and token, JobStreet clip, JobStreet bulk save. After the last two commits the user should rebuild (`cd extension; npm run build`), reload the extension at `edge://extensions`, and run **Save all** again on the same JobStreet search to fill the old rows' blank posted dates; off-topic rows already in the Feed need dismissing by hand (or ask Claude to delete the bulk-saved JobStreet rows that miss the keywords).
 3. Look at the scheduled Actions runs once: `Ingest` (every 6 h, with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 4. Open the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
@@ -23,7 +23,7 @@
 
 ## Current milestone: M4 — Job recommender
 
-**Status:** planned 2026-12-21, approved. Tasks 1-3 done (2026-12-21); task 4 is next.
+**Status:** planned 2026-12-21, approved. Tasks 1-3 done (2026-12-21); task 4 code and tests done, the real run waits for the user to fill the match profile.
 
 **Goal:** rank the Feed by fit with the user, and learn from their own Save/Dismiss/stage history; a portfolio piece too. $0, no API. Gmail parser and CV/cover-letter tailoring moved to M5.
 
@@ -33,7 +33,7 @@
 1. ✅ **Migration 0007 (risky, `/code-review`).** `CREATE EXTENSION vector`; `jobs`: `embedding vector(384)`, `match_score real`, `match_reasons text[]`, `restriction_note text`; `search_preferences`: `match_skills text[]`, `match_summary text`; tables `job_events` (job FK cascade, kind `open|save|dismiss|stage`, detail, at) and `ranker_models` (trained_at, n_labels, weights jsonb, metrics jsonb); backfill save/dismiss events from `feed_status`; then `drizzle-kit pull`. *Done when:* upgrade and downgrade pass on Neon, `test_schema` covers the new columns, the pull is committed.
 2. ✅ **Event logging (web).** `saveJob`/`dismissJob` write an event in the same batch; Board stage moves write `stage`; a click on an original link sends a beacon to `/api/events` (href stays the original). *Done when:* action and route tests pass and a click in Edge writes an `open` row.
 3. ✅ **Match profile in Settings.** Skills list + summary box, capped length, no contact fields. *Done when:* settings tests pass and it saves in Edge.
-4. **Content scoring (`recsys/`).** `jobhub-rank` embeds jobs without an embedding (title, company, location, snippet), scores by cosine similarity to the profile, writes reasons (profile skills found in the text) and rule-based `restriction_note`. *Done when:* unit tests pass with a fake embedder, a real run scores every job on Neon, and the user has reviewed the top 10 and bottom 10.
+4. 🔨 **Content scoring (`recsys/`; code done, real run pending).** `jobhub-rank` embeds jobs without an embedding (title, company, location, snippet), scores by cosine similarity to the profile, writes reasons (profile skills found in the text) and rule-based `restriction_note`. *Done when:* unit tests pass with a fake embedder, a real run scores every job on Neon, and the user has reviewed the top 10 and bottom 10.
 5. **Learned ranker.** Logistic regression on events (applied/stage > saved > open > dismissed). Features: content similarity, skill overlap, seniority/location/salary fit vs Settings, source, age, restriction flag, similarity to saved minus dismissed. Retrains when the stored model is over 7 days old; weights to `ranker_models`. *Done when:* a test shows it learns a planted preference in synthetic data and a real run stores a model.
 6. **Offline evaluation.** `jobhub-eval`: time-based split, NDCG@10, P@10, AUC for newest-first, keyword count, content-only, hybrid. *Done when:* metric functions pass hand-computed cases and a real run prints the table.
 7. **Feed UI.** "Newest / Best match" sort, Strong/Maybe/Weak badge (by percentile), "why" line, restriction warning. *Done when:* web tests pass and an Edge check works.
@@ -99,6 +99,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ---
 
 ## Gotchas & known issues
+
+- `recsys/` (M4): own uv project on Python 3.14 (`uv sync`, `uv run pytest`, `uv run ruff check .`, `uv run --env-file ../ingest/.env jobhub-rank`). `rank.run` takes a store and an embedder, so tests use `tests/fakes.py` (hashed bag of words) and an in-memory store. The real model (fastembed, 384 dims) was smoke-tested on sample sentences: a Django job vs a Python/Django profile 0.77, a Go backend job 0.36, accounting 0.03. It reads the profile from `search_preferences`, embeds jobs without an embedding, rescores every job each run, and writes `match_score`, `match_reasons`, `restriction_note`. An empty profile scores nothing.
 
 - M4: migration 0007 is applied on Neon (pgvector 0.8.7). Its backfill made events only from the current `feed_status` (one `save`, stamped with the job's `created_at`); real events come from the web app since task 2, so the learned ranker has almost no labels yet and the hybrid weight `w` starts near 0. `web/src/lib/jobs.ts` `listJobs` does `select()` of every job column, which now includes the 384-number `embedding`: select explicit columns in task 7. Feed dismiss and Board moves write their event with `db.execute(sql…)` inside `db.batch` (works on neon-http; checked on Neon). `job_events` has no `applied` kind: "applied" is a `stage` event whose detail is the stage name. Review nits accepted: no HNSW index on `jobs.embedding` and none on `ranker_models.trained_at` (tiny tables); dropping 0007 leaves the `vector` extension installed.
 
