@@ -2,13 +2,14 @@
 
 import logging
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 import httpx
 
 from . import health, watch
 from .db import make_engine
 from .discord import DiscordError, job_messages, post, text_messages
+from .filters import is_blocked_company
 from .models import Job
 from .money import fetch_rates
 from .runner import run_all
@@ -73,8 +74,17 @@ def alert(
     return sent
 
 
-def alert_by_track(client: httpx.Client, environ: Mapping[str, str], jobs: list[Job]) -> bool:
-    """Sends each track's jobs to that track's channel."""
+def alert_by_track(
+    client: httpx.Client,
+    environ: Mapping[str, str],
+    jobs: list[Job],
+    blocked_companies: Sequence[str] = (),
+) -> bool:
+    """Sends each track's jobs to that track's channel, skipping blocked companies' jobs.
+
+    A blocked job is still stored; the Feed shows it with a warning.
+    """
+    jobs = [job for job in jobs if not is_blocked_company(job.company, blocked_companies)]
     sent = True
     for track, variable in WEBHOOK_VARIABLES.items():
         track_jobs = [job for job in jobs if job.track == track]
@@ -125,9 +135,10 @@ def main() -> None:
         daily = os.environ.get("JOBHUB_DAILY") == "1"
         due = [source for source in SOURCES if source.daily == daily]
         log.info("%s run: %s", "daily" if daily else "regular", ", ".join(s.name for s in due))
-        added = run_all(due, client, store, store.load_preferences(), rates)
+        preferences = store.load_preferences()
+        added = run_all(due, client, store, preferences, rates)
         log.info("added %d new job(s)", len(added))
-        sent = alert_by_track(client, os.environ, added)
+        sent = alert_by_track(client, os.environ, added, preferences.blocked_companies)
         if not daily:
             changes = watch.run_watches(client, store, watch.WATCHES)
             webhook = os.environ.get("DISCORD_WEBHOOK_CPNS_BUMN")

@@ -93,3 +93,9 @@ def test_the_board_searches_cover_data_science_and_ai():
     for term in ("data scientist", "machine learning", "ai engineer"):
         assert term in nextdata.KEYWORDS
     assert {"data", "machine learning", "ai"} <= set(dealls.TERMS)
+
+
+def test_blocked_companies_are_read_from_preferences_without_blank_entries():
+    prefs = Preferences.model_validate({"blocked_companies": ["sekuritas", " ", ""]})
+    assert prefs.blocked_companies == ["sekuritas"]
+    assert Preferences().blocked_companies == []

@@ -137,3 +137,28 @@ def test_a_missing_channel_is_skipped_and_does_not_fail_the_run(caplog):
     jobs = [job(source="glints", track="id_private", work_mode="onsite", location="Jakarta")]
     assert alert_by_track(client(never), {}, jobs) is True
     assert "DISCORD_WEBHOOK_ID_PRIVATE is not set" in caplog.text
+
+
+def test_jobs_from_blocked_companies_get_no_alert():
+    posted = []
+
+    def handler(request):
+        posted.append(json.loads(request.content))
+        return httpx.Response(204)
+
+    jobs = [job(company="PT Alpha Sekuritas Indonesia"), job(company="Beta Tech")]
+    env = {"DISCORD_WEBHOOK_REMOTE_IT": "https://discord.test/remote"}
+    assert alert_by_track(client(handler), env, jobs, ["sekuritas"]) is True
+    [message] = posted
+    assert len(message["embeds"]) == 1
+    assert "Beta Tech" in str(message) and "Sekuritas" not in str(message)
+
+
+def test_a_blocked_company_needs_every_word_of_an_entry_and_whole_words(caplog):
+    from jobhub_ingest.filters import is_blocked_company
+
+    assert is_blocked_company("PT Trimegah Sekuritas Indonesia Tbk", ["sekuritas"])
+    assert is_blocked_company("Global Asia Trading", ["asia trading"])
+    assert not is_blocked_company("Asia Pacific", ["asia trading"])
+    assert not is_blocked_company("PT Security Systems", ["sekuritas"])
+    assert not is_blocked_company("PT Sekuritas", [])

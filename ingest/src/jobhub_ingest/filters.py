@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel, field_validator
@@ -17,8 +18,9 @@ class Preferences(BaseModel):
     remote_regions: list[str] = []
     min_salary_idr: int | None = None
     enabled_sources: list[str] = []
+    blocked_companies: list[str] = []
 
-    @field_validator("locations", mode="after")
+    @field_validator("locations", "blocked_companies", mode="after")
     @classmethod
     def _drop_blanks(cls, places: list[str]) -> list[str]:
         """A fresh database stores [""] for "none set", which must mean no filter."""
@@ -29,6 +31,11 @@ def _mentions(title: str, keyword: str) -> bool:
     """True when every word of the keyword is in the title, in any order."""
     words = canonical(keyword).split()
     return bool(words) and set(words) <= set(canonical(title).split())
+
+
+def is_blocked_company(company: str, blocked: Sequence[str]) -> bool:
+    """True when the name has every word of some entry. Keep in step with web/src/lib/blocked.ts."""
+    return any(_mentions(company, entry) for entry in blocked)
 
 
 def _is_old(posted_at: datetime | None) -> bool:
