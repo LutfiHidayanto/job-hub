@@ -11,7 +11,9 @@ from ..models import RawJob
 from ..runner import Source
 from .nextdata import KEYWORDS, page_props
 
-URL = "https://www.kalibrr.com/id-ID/home/te/{term}"
+# The Indonesian domain: kalibrr.com picks the country from the visitor's IP, and GitHub's
+# servers (in the US) were shown the Philippines.
+URL = "https://www.kalibrr.id/id-ID/home/te/{term}"
 log = logging.getLogger(__name__)
 DELAY = 2.0  # seconds between pages
 # Many listings carry a placeholder closing date a year ahead.

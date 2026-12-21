@@ -12,7 +12,7 @@
 ## ▶ Next up (start here)
 
 1. **Plan M3 in plan mode** (Chrome extension: 1-click clipper, form autofill with human review; it also takes over JobStreet, which is blocked everywhere else). Spec: `docs/prd.md` section 6. Plan only M3, then write its tasks here.
-2. **Kalibrr finds only 3 listings on Actions** (75-82 from the home PC): Kalibrr probably serves another country to GitHub's IPs, and the module drops non-Indonesian jobs. Investigate (check `geoCountry` in the page JSON from Actions; maybe a country setting in the URL) before relying on it. Manual ingest run on Actions 2026-12-21: all 13 sources/watches `success`, watchers stable (0 changes), Glints 300 found / 2 new. Then check the scheduled runs (first with #cpns-bumn). Check the Apify usage page once, and the page watchers for false alerts after the first day.
+2. **Verify the Kalibrr fix on Actions** (committed, not yet pushed/run): from GitHub's US IPs `kalibrr.com` served the Philippines catalogue (`geoCountry` country PH, actualCountry US; only 3 Indonesian listings survived the filter). The source now reads `www.kalibrr.id` (country ID, `isKalibrrId` true from the home PC). After the push, run `ingest.yml` by hand and expect ~75 found in the `Kalibrr ...: N listings, geo ...` log lines.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
@@ -77,6 +77,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ---
 
 ## Gotchas & known issues
+
+- Kalibrr (and possibly other boards) choose the country from the visitor's IP: GitHub's servers are in the US, so check with `gh run view <id> --log` that a source finds as many listings on Actions as on the home PC.
 
 - Page watcher: a changed page is stored only after its #cpns-bumn alert went out (`watch.commit`), so a missing webhook or a refused post keeps the change pending and it is reported later. A page whose text passes 100,000 characters fails loudly rather than being cut. Remote jobs from Glints, Kalibrr and Dealls share the hash bucket "remote" with the remote boards on purpose (same company + title is the same job).
 

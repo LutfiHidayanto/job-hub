@@ -44,6 +44,17 @@ def test_shows_a_salary_the_board_shows():
     assert job.salary_monthly_idr == 6_500_000
 
 
+def test_reads_the_indonesian_site(monkeypatch):
+    hosts = []
+
+    def feed(request):
+        hosts.append(request.url.host)
+        return page()
+
+    jobs(SOURCE, feed)
+    assert hosts == ["www.kalibrr.id"]
+
+
 def test_asks_for_the_newest_and_skips_repeats(monkeypatch):
     monkeypatch.setattr(kalibrr, "KEYWORDS", ["backend developer", "junior developer"])
     asked = []
