@@ -59,6 +59,15 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
       <p className="text-xs text-muted-foreground">
         {jobs.length === PAGE_LIMIT ? `Newest ${PAGE_LIMIT} jobs` : `${jobs.length} jobs`}
       </p>
+      {jobs.length === 0 && (
+        <p className="rounded-lg border p-4 text-sm text-muted-foreground">
+          No jobs match these filters.{" "}
+          <Link href="/" className="underline underline-offset-2">
+            Clear the filters
+          </Link>{" "}
+          or wait for the next ingest run.
+        </p>
+      )}
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left text-sm">
           <thead className="border-b text-xs text-muted-foreground">
