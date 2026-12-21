@@ -5,7 +5,7 @@
 > Write for someone with zero context. Newest info at the top of each section.
 
 **Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–13 and login hardening and sign-in alerts done
-**Branch:** `main` · **Last commit:** `docs: record sign-in alerts` (local; `origin/main` is at `3b2c19c`, web CI passed) · **Tree:** clean
+**Branch:** `main` · **Last commit:** `docs: record sign-in alerts` (`origin/main` is at `49c4e25`, both CIs passed) · **Tree:** clean
 
 ---
 
@@ -13,14 +13,14 @@
 
 1. **Task 14 – Deploy to Vercel (ask first).** The last M1 task.
    - Project root is `web/`, Node 26. Env vars: `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, and optionally `DISCORD_WEBHOOK_DEADLINES` (same webhook as the digest; without it sign-in alerts are silently off). The user sets the secrets. Hobby plan only, no card.
-   - Deploy not approved yet (asked 2026-12-21: push only). On the live site check sign-in, that signed-out `/login.rsc` and `/login.segments/*` redirect, the feed, a drag on a phone, and one Quick Add fetch.
+   - Deploy approved 2026-12-21; waiting for the user to create the Vercel project (no Vercel CLI here). On the live site check sign-in, that signed-out `/login.rsc` and `/login.segments/*` redirect, the feed, a drag on a phone, and one Quick Add fetch.
    - The login limit trusts `x-real-ip` / `x-forwarded-for`, unverified on Vercel: send 11 wrong passwords with a different fake value each time; the 11th must still be refused.
    - Check one real sign-in alert arrives in Discord (never tested with a real webhook).
    - Then `/code-review` on the whole M1 diff before marking M1 done.
    - **Done when:** live URL, login works, feed shows ingested jobs.
 
 **Waiting on user:**
-- Nothing now. Vercel needs `APP_PASSWORD` and `SESSION_SECRET` at task 14 (set locally on 2026-12-21).
+- Vercel project setup (task 14): import the repo, Root Directory `web`, add the env vars, then tell me the live URL.
 
 ---
 
