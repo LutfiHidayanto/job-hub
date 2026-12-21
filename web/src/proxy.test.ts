@@ -33,8 +33,12 @@ describe("proxy", () => {
     for (const url of ["/", "/tracker", "/settings", "/login-x", "/login/x", "/api/x", "/favicon.icoabc", "/faviconxico", "/_next/imagexyz"]) {
       expect(guarded(url), url).toBe(true);
     }
-    for (const url of ["/login", "/_next/static/a.js", "/_next/image", "/favicon.ico"]) {
+    for (const url of ["/login", "/api/clip", "/_next/static/a.js", "/_next/image", "/favicon.ico"]) {
       expect(guarded(url), url).toBe(false);
+    }
+    // Only the clip route itself skips the proxy.
+    for (const url of ["/api/clip/x", "/api/clipx", "/api/clip/"]) {
+      expect(guarded(url), url).toBe(true);
     }
   });
 });

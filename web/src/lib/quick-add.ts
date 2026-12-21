@@ -12,6 +12,15 @@ const BOARDS: Record<string, string> = {
   "remotive.com": "remotive",
   "remoteok.com": "remoteok",
   "weworkremotely.com": "weworkremotely",
+  "jobstreet.co.id": "jobstreet",
+  "id.jobstreet.com": "jobstreet",
+  "linkedin.com": "linkedin",
+  "id.linkedin.com": "linkedin",
+  "glints.com": "glints",
+  "kalibrr.com": "kalibrr",
+  "kalibrr.id": "kalibrr",
+  "dealls.com": "dealls",
+  "kitalulus.com": "kitalulus",
 };
 
 export const TRACKS = TABS.filter((tab) => tab.value);

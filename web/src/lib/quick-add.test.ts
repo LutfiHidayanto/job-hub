@@ -37,6 +37,12 @@ describe("parseQuickAddForm", () => {
     ["https://remoteok.com/1", "remoteok"],
     ["https://www.himalayas.app/1", "himalayas"],
     ["https://weworkremotely.com/1", "weworkremotely"],
+    ["https://id.jobstreet.com/job/1", "jobstreet"],
+    ["https://www.linkedin.com/jobs/view/1", "linkedin"],
+    ["https://glints.com/id/opportunities/jobs/x/1", "glints"],
+    ["https://www.kalibrr.com/c/x/jobs/1", "kalibrr"],
+    ["https://dealls.com/loker/x", "dealls"],
+    ["https://kitalulus.com/lowongan/x", "kitalulus"],
   ])("gives %s the feed's source name", (url, source) => {
     expect(parseQuickAddForm(form({ url })).source).toBe(source);
   });

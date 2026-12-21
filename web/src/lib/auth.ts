@@ -4,7 +4,7 @@ export const SESSION_COOKIE = "session";
 export const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 // A missing or weak env var locks the app rather than falling back to a default.
-function setting(name: "APP_PASSWORD" | "SESSION_SECRET", minLength: number): string | undefined {
+function setting(name: "APP_PASSWORD" | "SESSION_SECRET" | "EXTENSION_TOKEN", minLength: number): string | undefined {
   const value = process.env[name];
   if (value && value.length >= minLength) return value;
   console.error(`Sign-in is disabled: ${name} must be at least ${minLength} characters`);
@@ -28,6 +28,13 @@ export function checkPassword(password: string): boolean {
   const expected = appPassword();
   if (!expected || !sessionSecret()) return false;
   return sameString(password, expected);
+}
+
+/** The browser extension's `Authorization` header: `Bearer <EXTENSION_TOKEN>`. Unset or short token refuses all. */
+export function checkExtensionToken(header: string | null): boolean {
+  const expected = setting("EXTENSION_TOKEN", 32);
+  if (!expected || !header?.startsWith("Bearer ")) return false;
+  return sameString(header.slice("Bearer ".length), expected);
 }
 
 export function createSession(now = Date.now()): string {
