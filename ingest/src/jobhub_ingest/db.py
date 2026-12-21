@@ -16,7 +16,7 @@ from sqlalchemy import (
     create_engine,
     func,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 metadata = MetaData()
 
@@ -143,6 +143,28 @@ login_attempts = Table(
     _id(),
     Column("client", Text, nullable=False),
     _timestamp("attempted_at"),
+)
+
+
+# Written by the web app and read by the recommender; listed here so the schema is in one place.
+job_events = Table(
+    "job_events",
+    metadata,
+    _id(),
+    Column("job_id", ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("detail", Text),
+    _timestamp("at"),
+)
+
+ranker_models = Table(
+    "ranker_models",
+    metadata,
+    _id(),
+    _timestamp("trained_at"),
+    Column("n_labels", Integer, nullable=False),
+    Column("weights", JSONB, nullable=False),
+    Column("metrics", JSONB, nullable=False),
 )
 
 

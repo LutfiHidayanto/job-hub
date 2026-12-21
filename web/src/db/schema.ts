@@ -1,4 +1,4 @@
-import { pgTable, index, unique, check, integer, text, boolean, bigint, timestamp, foreignKey, date, numeric } from "drizzle-orm/pg-core"
+import { pgTable, index, unique, check, integer, text, boolean, bigint, timestamp, vector, real, foreignKey, date, numeric, serial, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -26,6 +26,10 @@ export const jobs = pgTable("jobs", {
 	descriptionSnippet: text("description_snippet"),
 	feedStatus: text("feed_status").default('new').notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	embedding: vector({ dimensions: 384 }),
+	matchScore: real("match_score"),
+	matchReasons: text("match_reasons").array(),
+	restrictionNote: text("restriction_note"),
 }, (table) => [
 	index("ix_jobs_feed").using("btree", table.feedStatus.asc().nullsLast().op("text_ops"), table.postedAt.asc().nullsLast().op("timestamptz_ops")),
 	unique("jobs_source_source_job_id_key").on(table.sourceJobId, table.source),
@@ -78,6 +82,8 @@ export const searchPreferences = pgTable("search_preferences", {
 	minSalaryIdr: bigint("min_salary_idr", { mode: "number" }),
 	enabledSources: text("enabled_sources").array().default([""]).notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	matchSkills: text("match_skills").array(),
+	matchSummary: text("match_summary"),
 });
 
 export const documentChecklist = pgTable("document_checklist", {
@@ -112,6 +118,23 @@ export const fxRates = pgTable("fx_rates", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
 
+export const jobEvents = pgTable("job_events", {
+	id: serial().primaryKey().notNull(),
+	jobId: integer("job_id").notNull(),
+	kind: text().notNull(),
+	detail: text(),
+	at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("ix_job_events_at").using("btree", table.at.asc().nullsLast().op("timestamptz_ops")),
+	index("ix_job_events_job").using("btree", table.jobId.asc().nullsLast().op("int4_ops")),
+	foreignKey({
+			columns: [table.jobId],
+			foreignColumns: [jobs.id],
+			name: "job_events_job_id_fkey"
+		}).onDelete("cascade"),
+	check("job_events_kind_check", sql`kind = ANY (ARRAY['open'::text, 'save'::text, 'dismiss'::text, 'stage'::text])`),
+]);
+
 export const loginAttempts = pgTable("login_attempts", {
 	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "login_attempts_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
 	client: text().notNull(),
@@ -127,4 +150,12 @@ export const pageSnapshots = pgTable("page_snapshots", {
 	text: text().notNull(),
 	checkedAt: timestamp("checked_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	changedAt: timestamp("changed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const rankerModels = pgTable("ranker_models", {
+	id: serial().primaryKey().notNull(),
+	trainedAt: timestamp("trained_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	nLabels: integer("n_labels").notNull(),
+	weights: jsonb().notNull(),
+	metrics: jsonb().notNull(),
 });

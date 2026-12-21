@@ -58,3 +58,37 @@ def test_migration_creates_the_page_snapshots_table():
     for column in ("url TEXT NOT NULL", "content_hash TEXT NOT NULL", "text TEXT NOT NULL"):
         assert column in block
     assert "PRIMARY KEY (url)" in block
+
+
+def test_migration_adds_the_recommender_columns_and_extension():
+    sql = render_migration_sql()
+    assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
+    for column in (
+        "embedding vector(384)",
+        "match_score REAL",
+        "match_reasons TEXT[]",
+        "restriction_note TEXT",
+    ):
+        assert f"ALTER TABLE jobs ADD COLUMN {column}" in sql
+    for column in ("match_skills TEXT[]", "match_summary TEXT"):
+        assert f"ALTER TABLE search_preferences ADD COLUMN {column}" in sql
+
+
+def test_migration_creates_job_events_that_follow_their_job():
+    block = render_migration_sql().split("CREATE TABLE job_events (")[1].split(");")[0]
+    assert "job_id INTEGER NOT NULL" in block
+    assert "REFERENCES jobs (id) ON DELETE CASCADE" in block
+    for kind in ("open", "save", "dismiss", "stage"):
+        assert f"'{kind}'" in block
+
+
+def test_migration_creates_ranker_models():
+    block = render_migration_sql().split("CREATE TABLE ranker_models (")[1].split(");")[0]
+    for column in ("n_labels INTEGER NOT NULL", "weights JSONB NOT NULL", "metrics JSONB NOT NULL"):
+        assert column in block
+
+
+def test_migration_backfills_save_and_dismiss_events_once():
+    sql = render_migration_sql()
+    assert "INSERT INTO job_events" in sql
+    assert "feed_status IN ('saved', 'dismissed')" in sql
