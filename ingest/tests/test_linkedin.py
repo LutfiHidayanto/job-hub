@@ -2,6 +2,7 @@ import json
 
 import httpx
 import pytest
+from feeds import client as feeds_client
 from feeds import jobs
 
 from jobhub_ingest.sources import linkedin
@@ -47,7 +48,8 @@ def test_parses_listings_and_sends_the_search_with_the_token(monkeypatch):
         "id_private", "onsite", "onsite")
     assert onsite.apply_url == "https://id.linkedin.com/jobs/view/software-engineer-1"
     assert onsite.posted_at.date().isoformat() == "2026-12-19"
-    assert (country_only.work_mode, country_only.geo_eligibility) == ("remote", "id")
+    # "Indonesia" alone is not evidence of a remote job.
+    assert (country_only.work_mode, country_only.geo_eligibility) == ("onsite", "onsite")
     assert remote_title.work_mode == "remote"
 
 
@@ -80,3 +82,27 @@ def test_a_refused_call_fails_the_run(monkeypatch):
     monkeypatch.setattr(linkedin, "TERMS", ["a"])
     with pytest.raises(httpx.HTTPStatusError):
         jobs(SOURCE, lambda r: httpx.Response(402, json={"error": "credit used up"}))
+
+
+def test_one_failed_search_does_not_cost_the_others(monkeypatch):
+    monkeypatch.setattr(linkedin, "TERMS", ["a", "b", "c"])
+    calls = []
+
+    def handler(request):
+        term = json.loads(request.content)["keywords"]
+        calls.append(term)
+        if term == "b":
+            return httpx.Response(500)
+        return httpx.Response(201, json=[item(term), {"title": "no id"}])
+
+    got = []
+    with pytest.raises(httpx.HTTPStatusError):
+        for parse in SOURCE.fetch(feeds_client(handler)):
+            got.append(parse())
+    assert calls == ["a", "b", "c"]
+    assert [job.source_job_id for job in got] == ["a", "c"]
+
+
+def test_a_blank_posted_date_is_not_an_error():
+    (job,) = jobs(SOURCE, lambda r: httpx.Response(201, json=[item(1, postedDate="")]))
+    assert job.posted_at is None

@@ -108,6 +108,7 @@ def main() -> None:
         rates = current_rates(client, store)
         daily = os.environ.get("JOBHUB_DAILY") == "1"
         due = [source for source in SOURCES if source.daily == daily]
+        log.info("%s run: %s", "daily" if daily else "regular", ", ".join(s.name for s in due))
         added = run_all(due, client, store, store.load_preferences(), rates)
         log.info("added %d new job(s)", len(added))
         sent = alert_by_track(client, os.environ, added)

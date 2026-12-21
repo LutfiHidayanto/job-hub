@@ -4,11 +4,13 @@ Needs the `browser` extra (Playwright) and `playwright install chromium`, so it 
 workflow. It is an ordinary headless browser on public pages: no login, no disguise.
 """
 
+import logging
 import os
 import re
 import time
 from datetime import UTC, datetime, timedelta
 from functools import partial
+from urllib.parse import quote
 
 import httpx
 from selectolax.lexbor import LexborHTMLParser
@@ -19,6 +21,7 @@ from .nextdata import KEYWORDS
 
 URL = "https://www.kitalulus.com/lowongan"
 BASE = "https://www.kitalulus.com"
+log = logging.getLogger(__name__)
 DELAY = 3.0  # seconds between pages
 
 _MONTHS = {
@@ -69,7 +72,7 @@ def parse_posted(text: str, now: datetime) -> datetime | None:
 
 def parse_salary(text: str) -> tuple[int | None, int | None]:
     """"Rp 5.000.000 - Rp 7.000.000" (a month); "Dapat Dinegosiasikan" has no figure."""
-    figures = re.findall(r"Rp\s*([\d.]+)", text.replace("\xa0", " "))
+    figures = re.findall(r"Rp\.?\s*(\d[\d.]*)", text.replace("\xa0", " "))
     amounts = [int(figure.replace(".", "")) for figure in figures]
     if not amounts:
         return None, None
@@ -107,14 +110,24 @@ def fetch(client: httpx.Client):
         browser = playwright.chromium.launch(channel=os.environ.get("JOBHUB_BROWSER_CHANNEL"))
         try:
             page = browser.new_context(locale="id-ID").new_page()
+            failure: Exception | None = None
             for number, keyword in enumerate(KEYWORDS):
                 if number:
                     time.sleep(DELAY)
-                page.goto(f"{URL}?keyword={keyword.replace(' ', '%20')}", wait_until="networkidle")
-                for card in parse_cards(page.content()):
+                try:
+                    page.goto(f"{URL}?keyword={quote(keyword)}", wait_until="networkidle")
+                    cards = parse_cards(page.content())
+                except Exception as error:
+                    # One slow page must not cost the other keywords.
+                    log.warning("KitaLulus search %r failed: %s", keyword, error)
+                    failure = failure or error
+                    continue
+                for card in cards:
                     if card["href"] not in seen:
                         seen.add(card["href"])
                         yield partial(parse, card, now)
+            if failure:
+                raise failure
         finally:
             browser.close()
 
