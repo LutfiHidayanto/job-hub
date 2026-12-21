@@ -4,17 +4,18 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–13 and login hardening done
-**Branch:** `main` · **Last commit:** `docs: record login hardening` (local; `origin/main` is at `3b2c19c`, web CI passed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S05 – M1 tasks 10–13 and login hardening and sign-in alerts done
+**Branch:** `main` · **Last commit:** `docs: record sign-in alerts` (local; `origin/main` is at `3b2c19c`, web CI passed) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
 1. **Task 14 – Deploy to Vercel (ask first).** The last M1 task.
-   - Project root is `web/`, Node 26. Env vars: `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET` (the user sets the secrets). Hobby plan only, no card.
+   - Project root is `web/`, Node 26. Env vars: `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, and optionally `DISCORD_WEBHOOK_DEADLINES` (same webhook as the digest; without it sign-in alerts are silently off). The user sets the secrets. Hobby plan only, no card.
    - Deploy not approved yet (asked 2026-12-21: push only). On the live site check sign-in, that signed-out `/login.rsc` and `/login.segments/*` redirect, the feed, a drag on a phone, and one Quick Add fetch.
    - The login limit trusts `x-real-ip` / `x-forwarded-for`, unverified on Vercel: send 11 wrong passwords with a different fake value each time; the 11th must still be refused.
+   - Check one real sign-in alert arrives in Discord (never tested with a real webhook).
    - Then `/code-review` on the whole M1 diff before marking M1 done.
    - **Done when:** live URL, login works, feed shows ingested jobs.
 
@@ -68,6 +69,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
 | 2026-12-21 | Quick Add fetches on `GET /add?url=`, and checks the resolved address at connect time | A plain GET form needs no client code; with private addresses refused, a forged link can only fetch a public page | Fetching from a POST action; no DNS check |
+| 2026-12-21 | Sign-in alerts go to the digest webhook, after the response, with time and browser but no address; one per lockout, 3 per 15 min at most | No new secret; Discord can't slow sign-in; no address in a message | A separate webhook; alerting every wrong guess |
 | 2026-12-21 | Login limit is per address only (10 per 15 min), no overall cap | A shared cap lets a stranger lock the owner out | Overall cap |
 | 2026-12-21 | Login uses `APP_PASSWORD` (16+ chars) and `SESSION_SECRET` (32+), 30-day cookie | A stolen cookie can't be used to guess the password; changing the password signs out everywhere | One variable as both password and signing key |
 | 2026-12-20 | Stay on Postgres 18, not 19 | Neon's default; already migrated and tested; nothing needs 19 | New project on 19 |
@@ -137,6 +139,7 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 - **Then task 13:** `/add` Quick Add by URL; `/code-review` found that a name could resolve to a private address, a deadline could land a day late, and a guessed track could duplicate a job. Fixed with the nits, except fetching on GET (see decisions).
 - **Verified:** 167 web tests, lint, typecheck, build; real listings in Edge against Neon; test rows removed.
 - **Then hardening:** login limit, sign out, security headers; `/code-review` found that an overall attempt cap let a stranger lock the owner out, so it was removed. 178 web and 99 ingest tests; lockout checked against Neon.
+- **Then alerts:** Discord message on sign-in and on lockout; `/code-review` found only nits, fixed except two accepted ones (a lockout alert can repeat under a burst of simultaneous guesses, and a second lockout within 15 minutes of the first alert sends none). 189 web tests; marker counts checked against Neon. No real Discord message sent.
 - **Left off:** task 14, not started.
 
 ### 2026-12-21 — S04 — M1 task 9
