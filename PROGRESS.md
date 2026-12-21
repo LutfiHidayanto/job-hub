@@ -11,8 +11,8 @@
 
 ## ▶ Next up (start here)
 
-1. **Plan M2 slice 2 in plan mode:** LinkedIn guest pages (429 even from a home IP, so check python-jobspy and delays), JobStreet (403) and KitaLulus (no JSON-LD; Next app-router page). Check jobspy/Playwright install on Python 3.15 first. Then slice 3: CPNS/BUMN monitors (SSCASN, ASN Karier and fhcibumn.com answer 200; rekrutmen.fhci.or.id did not).
-2. **Push** the slice-1 commits when the user asks (nothing pushed since `8e98897`), then check both CIs and the next scheduled Ingest run on Actions.
+1. **M2 slice 2, task 1:** probe LinkedIn guest, JobStreet and KitaLulus public pages (one slow request each, public pages only). Tasks below.
+2. Check the next scheduled Ingest run on Actions (first with the new sources and both Discord channels). Slice 1 is pushed and both CIs passed.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
@@ -22,7 +22,7 @@
 
 ## Current milestone: M2 — Indonesian, LinkedIn guest & CPNS/BUMN scrapers
 
-**Status:** slice 1 done 2026-12-21 (Glints, Kalibrr, Dealls + health), not pushed. Slices 2 and 3 not planned yet. Each task is done when its tests + ruff / lint + typecheck pass.
+**Status:** slice 1 done and pushed 2026-12-21 (Glints, Kalibrr, Dealls + health). Slice 2 planned (below). Slice 3 (CPNS/BUMN) not planned yet. Each task is done when its tests + ruff / lint + typecheck pass.
 
 1. [x] **Pipeline for local jobs:** `RawJob` gets `track`/`work_mode`; `normalize()` passes them through (onsite → `geo_eligibility="onsite"`, dedupe place = city); `Preferences.locations` + `matches()` with an alias table; local-board remote → `geo="id"`. Done when: tests for onsite in/out of Jawa, hybrid, local remote; remote tests unchanged.
 2. [x] **Glints module** (`__NEXT_DATA__` `initialJobs.jobsInPage`). Done when: parser tests on a trimmed fixture; real dry run returns >0 jobs.
@@ -33,7 +33,16 @@
 7. [x] **Failure alerts** to `DISCORD_WEBHOOK_DEADLINES` for a source that failed or found 0 after a non-zero success. Done when: unit tests; one real alert from a forced bad URL.
 8. [x] **`/health` page** (last run per source + last 10 runs, behind `requireSession()`). Done when: page tests; checked in Edge against Neon.
 
-Verified: 138 ingest + 197 web tests, ruff, lint, typecheck, build; `/code-review` on tasks 1-5 (fixed: blank locations, city-level dedupe, bad Kalibrr dates); real run on Neon: all 8 sources `success`, 117 new jobs (103 Glints, 9 Kalibrr, 5 Dealls); real #id-private and health alerts sent; `/health` checked in Edge. Both CIs not run yet (unpushed).
+Verified: 138 ingest + 197 web tests, ruff, lint, typecheck, build; `/code-review` on tasks 1-5 (fixed: blank locations, city-level dedupe, bad Kalibrr dates); real run on Neon: all 8 sources `success`, 117 new jobs (103 Glints, 9 Kalibrr, 5 Dealls); real #id-private and health alerts sent; `/health` checked in Edge. Both CIs passed after the push.
+
+### Slice 2: LinkedIn guest, JobStreet, KitaLulus (planned 2026-12-21)
+
+Not using python-jobspy (pulls in pandas and curl_cffi browser impersonation; beyond "logged-out guest pages"). Plain httpx + selectolax.
+
+1. [ ] **Probe** the three public pages, one slow request each, public pages only. Done when: each is classed usable / blocked in this file.
+2. [ ] **LinkedIn guest module** (if any 200): 3-7 s random delays, at most 3 pages per term, stop at the first 429 and record `partial`/`failed`. Done when: parser tests on a trimmed fixture; real run returns >0 jobs or fails cleanly.
+3. [ ] **JobStreet / KitaLulus** only if task 1 shows public listings; otherwise log "deferred to the M3 Chrome extension" in decisions.
+4. [ ] **Wrap up:** register + migration enabling the new sources (`/code-review`), `SOURCE_NAMES` (web + `discord.py`), real ingest run on Neon, update this file, plan slice 3.
 
 **Goal:** the Indonesian private boards, LinkedIn guest pages and CPNS/BUMN portals feed the same deduplicated list, with a scraper health view and failure alerts. Spec: `docs/prd.md` §3 and §6.
 
