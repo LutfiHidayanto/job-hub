@@ -4,8 +4,9 @@ import { and, eq, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 
 import { getDb } from "@/db";
-import { applications, jobEvents, jobs } from "@/db/schema";
+import { applications, jobEvents, jobs, searchPreferences } from "@/db/schema";
 import { checkId } from "@/lib/application";
+import { addBlockedCompany, entriesToDrop } from "@/lib/block";
 import { requireSession } from "@/lib/session";
 import { firstOpenStage } from "@/lib/stages";
 
@@ -41,5 +42,36 @@ export async function dismissJob(jobId: number): Promise<void> {
     ),
     db.update(jobs).set({ feedStatus: "dismissed" }).where(isNew),
   ]);
+  refresh();
+}
+
+export async function blockCompany(jobId: number): Promise<void> {
+  await requireSession();
+  checkId(jobId);
+  await addBlockedCompany(getDb(), jobId);
+  refresh();
+}
+
+/** Removes the list entries that match the job's company (a word like "sekuritas" goes too). */
+export async function unblockCompany(jobId: number): Promise<void> {
+  await requireSession();
+  checkId(jobId);
+  const db = getDb();
+  const [[job], [preferences]] = await Promise.all([
+    db.select({ company: jobs.company }).from(jobs).where(eq(jobs.id, jobId)),
+    db
+      .select({ id: searchPreferences.id, blocked: searchPreferences.blockedCompanies })
+      .from(searchPreferences)
+      .limit(1),
+  ]);
+  if (job && preferences) {
+    const drop = new Set(entriesToDrop(job.company, preferences.blocked));
+    if (drop.size) {
+      await db
+        .update(searchPreferences)
+        .set({ blockedCompanies: preferences.blocked.filter((entry) => !drop.has(entry)) })
+        .where(eq(searchPreferences.id, preferences.id));
+    }
+  }
   refresh();
 }

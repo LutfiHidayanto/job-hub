@@ -20,7 +20,7 @@ import {
 } from "@/lib/feed";
 import { listJobs } from "@/lib/jobs";
 
-import { dismissJob, saveJob } from "./actions";
+import { blockCompany, dismissJob, saveJob, unblockCompany } from "./actions";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -80,6 +80,19 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                       ⛔ Blocked company
                     </div>
                   )}
+                  <form action={(job.blocked ? unblockCompany : blockCompany).bind(null, job.id)}>
+                    <button
+                      type="submit"
+                      className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                      title={
+                        job.blocked
+                          ? "Removes the matching entries from the blocked list in Settings"
+                          : "Adds this company to the blocked list in Settings"
+                      }
+                    >
+                      {job.blocked ? "Unblock company" : "Block company"}
+                    </button>
+                  </form>
                   {job.matchReasons && job.matchReasons.length > 0 && (
                     <div className="text-xs text-muted-foreground">Matches: {job.matchReasons.join(", ")}</div>
                   )}

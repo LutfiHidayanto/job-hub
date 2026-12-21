@@ -22,6 +22,7 @@ describe("parsePreferences", () => {
           ["minSalaryIdr", "8.000.000"],
           ["enabledSources", "himalayas"],
           ["enabledSources", "jobicy"],
+          ["blockedCompanies", " Sekuritas \n\nPT Acme Forex\nsekuritas"],
         ]),
       ),
     ).toEqual({
@@ -32,6 +33,7 @@ describe("parsePreferences", () => {
       remoteRegions: ["apac"],
       minSalaryIdr: 8_000_000,
       enabledSources: ["himalayas", "jobicy"],
+      blockedCompanies: ["Sekuritas", "PT Acme Forex", "sekuritas"],
     });
   });
 
@@ -44,6 +46,7 @@ describe("parsePreferences", () => {
       remoteRegions: [],
       minSalaryIdr: null,
       enabledSources: [],
+      blockedCompanies: [],
     });
   });
 

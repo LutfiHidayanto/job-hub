@@ -31,6 +31,7 @@ export function parsePreferences(data: FormData) {
     remoteRegions: checked("remoteRegions", REGIONS),
     minSalaryIdr: Number(salary.replace(/\D/g, "")) || null,
     enabledSources: checked("enabledSources", SOURCE_NAMES),
+    blockedCompanies: lines("blockedCompanies"),
   };
 }
 

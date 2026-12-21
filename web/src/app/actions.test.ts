@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/auth";
 import { listJobs } from "@/lib/jobs";
 import { parseFilters } from "@/lib/feed";
-import { dismissJob, saveJob } from "./actions";
+import { blockCompany, dismissJob, saveJob, unblockCompany } from "./actions";
 
 let token: string | undefined;
 const getDb = vi.fn(() => {
@@ -85,6 +85,8 @@ describe("feed access", () => {
   it.each([
     ["saveJob", () => saveJob(1)],
     ["dismissJob", () => dismissJob(1)],
+    ["blockCompany", () => blockCompany(1)],
+    ["unblockCompany", () => unblockCompany(1)],
     ["listJobs", () => listJobs(parseFilters({}))],
   ])("%s redirects without a session", async (_name, call) => {
     await expect(call()).rejects.toThrow("redirect /login");
@@ -95,6 +97,8 @@ describe("feed access", () => {
     token = createSession();
     await expect(saveJob(id)).rejects.toThrow("Invalid id");
     await expect(dismissJob(id)).rejects.toThrow("Invalid id");
+    await expect(blockCompany(id)).rejects.toThrow("Invalid id");
+    await expect(unblockCompany(id)).rejects.toThrow("Invalid id");
     expect(getDb).not.toHaveBeenCalled();
   });
 });

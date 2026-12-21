@@ -85,6 +85,12 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
             />
             <span className="text-xs text-muted-foreground">Jobs that state no salary are kept.</span>
           </label>
+          <Lines
+            name="blockedCompanies"
+            label="Blocked companies"
+            hint="One per line. A company is blocked when its name has every word of an entry, so &quot;sekuritas&quot; catches any securities firm. Their jobs stay in the Feed with a warning, rank last and send no alerts."
+            values={preferences.blockedCompanies}
+          />
           <Checks
             name="enabledSources"
             label="Sources"
