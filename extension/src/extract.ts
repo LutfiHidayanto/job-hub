@@ -5,7 +5,7 @@
  */
 
 import { parseJobPage, type JobDraft } from "../../web/src/lib/job-page";
-import { readSite } from "./sites";
+import { cleanUrl, readSite } from "./sites";
 
 export type Clip = JobDraft & { url: string; track: "remote" | "" };
 
@@ -19,5 +19,5 @@ export function snapshot(doc: Document): string {
 export function extractClip(doc: Document, url: string): Clip {
   // A known site\'s own markup wins where it has a value; dates come only from JSON-LD.
   const draft = { ...parseJobPage(snapshot(doc)), ...readSite(doc, url) };
-  return { ...draft, url, track: draft.remote ? "remote" : "" };
+  return { ...draft, url: cleanUrl(url), track: draft.remote ? "remote" : "" };
 }

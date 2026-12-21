@@ -61,13 +61,29 @@ function read(doc: Document, selectors: Selectors): Fields {
   return fields;
 }
 
+const isJobStreet = (host: string) =>
+  host === "jobstreet.com" || host.endsWith(".jobstreet.com") || host === "jobstreet.co.id" || host.endsWith(".jobstreet.co.id");
+const isLinkedIn = (host: string) => host === "linkedin.com" || host.endsWith(".linkedin.com");
+
+/** A known site's job address without its tracking parameters (they differ on every visit). */
+export function cleanUrl(url: string): string {
+  const parsed = URL.parse(url);
+  if (!parsed) return url;
+  const host = parsed.hostname.replace(/^www\./, "");
+  if (!isJobStreet(host) && !isLinkedIn(host)) return url;
+  // LinkedIn's search page names the open job in `currentJobId`: keep that as the job's own address.
+  const open = parsed.searchParams.get("currentJobId");
+  if (isLinkedIn(host) && open && /^\d+$/.test(open)) return `${parsed.origin}/jobs/view/${open}/`;
+  parsed.search = "";
+  parsed.hash = "";
+  return parsed.href;
+}
+
 /** What the page's own markup gives for a known site, or nothing for any other address. */
 export function readSite(doc: Document, url: string): Fields {
   const host = URL.parse(url)?.hostname.replace(/^www\./, "") ?? "";
-  if (host === "jobstreet.com" || host.endsWith(".jobstreet.com") || host === "jobstreet.co.id" || host.endsWith(".jobstreet.co.id")) {
-    return read(doc, JOBSTREET);
-  }
-  if (host === "linkedin.com" || host.endsWith(".linkedin.com")) return read(doc, LINKEDIN);
+  if (isJobStreet(host)) return read(doc, JOBSTREET);
+  if (isLinkedIn(host)) return read(doc, LINKEDIN);
   return {};
 }
 
@@ -104,8 +120,8 @@ const first = (card: Element, selectors: string[]) => {
 /** Every job card on a results page, as it is on screen. Nothing is scrolled, opened or fetched. */
 export function readList(doc: Document, url: string): Listed[] {
   const host = URL.parse(url)?.hostname.replace(/^www\./, "") ?? "";
-  const linkedin = host === "linkedin.com" || host.endsWith(".linkedin.com");
-  const jobstreet = host === "jobstreet.com" || host.endsWith(".jobstreet.com") || host === "jobstreet.co.id" || host.endsWith(".jobstreet.co.id");
+  const linkedin = isLinkedIn(host);
+  const jobstreet = isJobStreet(host);
   if (!linkedin && !jobstreet) return [];
   const cards = linkedin ? LINKEDIN_CARDS : JOBSTREET_CARDS;
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseJobPage } from "../../web/src/lib/job-page";
 import { extractClip, snapshot } from "./extract";
-import { readList } from "./sites";
+import { cleanUrl, readList } from "./sites";
 
 const html = (name: string) => readFileSync(`src/fixtures/${name}.html`, "utf8");
 const doc = (name: string) => parseHTML(html(name)).document as unknown as Document;
@@ -112,5 +112,21 @@ describe("results pages", () => {
     const cards = Array.from({ length: 130 }, (_, i) => `<article data-automation="normalJob"><a data-automation="jobTitle" href="/job/${i}">T${i}</a><a data-automation="jobCompany">C</a></article>`).join("");
     const many = parseHTML(`<html><body>${cards}</body></html>`).document as unknown as Document;
     expect(readList(many, "https://id.jobstreet.com/x")).toHaveLength(100);
+  });
+});
+
+describe("cleanUrl", () => {
+  it.each([
+    ["https://id.jobstreet.com/id/job/96281918?type=standard&ref=x#sol=abc", "https://id.jobstreet.com/id/job/96281918"],
+    ["https://www.linkedin.com/jobs/view/3000001/?trk=x", "https://www.linkedin.com/jobs/view/3000001/"],
+    ["https://www.linkedin.com/jobs/search/?currentJobId=3000002&keywords=dev", "https://www.linkedin.com/jobs/view/3000002/"],
+    ["https://jobs.example.com/1?utm=a#x", "https://jobs.example.com/1?utm=a#x"],
+    ["not a url", "not a url"],
+  ])("turns %s into %s", (url, clean) => {
+    expect(cleanUrl(url)).toBe(clean);
+  });
+
+  it("is applied to a clip's address", () => {
+    expect(extractClip(doc("jobstreet-job"), "https://id.jobstreet.com/id/job/1?ref=x#y").url).toBe("https://id.jobstreet.com/id/job/1");
   });
 });
