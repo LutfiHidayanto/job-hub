@@ -141,3 +141,9 @@ summary:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* Checkboxes and radios use the accent colour. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--primary);
+}

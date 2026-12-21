@@ -16,7 +16,7 @@ export function CoverLetterBox({ defaultValue, filled }: { defaultValue: string;
         rows={10}
         maxLength={10_000}
         defaultValue={defaultValue}
-        className="rounded-md border bg-background px-2 py-1 text-sm"
+        className="rounded-lg border bg-card px-2 py-1 text-sm"
       />
       <div className="flex flex-wrap items-center gap-3">
         {filled === null ? (

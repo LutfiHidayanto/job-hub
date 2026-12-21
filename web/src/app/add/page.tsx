@@ -13,7 +13,7 @@ import { addJob } from "./actions";
 
 export default function AddPage({ searchParams }: PageProps<"/add">) {
   return (
-    <PageShell width="narrow">
+    <PageShell width="narrow" title="Add a job" subtitle="Paste a listing link or fill the details by hand.">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Reading the page…</p>}>
         <QuickAdd searchParams={searchParams} />
       </Suspense>
@@ -21,7 +21,7 @@ export default function AddPage({ searchParams }: PageProps<"/add">) {
   );
 }
 
-const field = "h-8 rounded-md border bg-background px-2 text-sm";
+const field = "h-11 rounded-lg border bg-card px-3 text-sm md:h-9";
 const EMPTY: JobDraft = {
   title: "",
   company: "",
@@ -107,7 +107,7 @@ async function QuickAdd({ searchParams }: { searchParams: Promise<SearchParams> 
               rows={5}
               maxLength={500}
               defaultValue={draft.description}
-              className="rounded-md border bg-background px-2 py-1"
+              className="rounded-lg border bg-card px-2 py-1"
             />
           </label>
           <Button type="submit" className="self-start">

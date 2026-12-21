@@ -18,7 +18,7 @@ import { updateApplication } from "../actions";
 
 export default function ApplicationPage({ params }: PageProps<"/board/[id]">) {
   return (
-    <PageShell width="narrow">
+    <PageShell width="narrow" title="Application" subtitle="Dates, notes, your cover letter and saved answers.">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading application…</p>}>
         <Detail params={params} />
       </Suspense>
@@ -26,7 +26,7 @@ export default function ApplicationPage({ params }: PageProps<"/board/[id]">) {
   );
 }
 
-const field = "h-8 rounded-md border bg-background px-2 text-sm";
+const field = "h-11 rounded-lg border bg-card px-3 text-sm md:h-9";
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -45,7 +45,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <div>
-        <h2 className="font-semibold">{application.title}</h2>
+        <h2 className="text-base font-semibold">{application.title}</h2>
         <p className="text-sm text-muted-foreground">
           {application.company} ·{" "}
           <OriginalLink href={application.applyUrl}>
@@ -131,7 +131,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
             rows={8}
             maxLength={10_000}
             defaultValue={application.stageNotes ?? ""}
-            className="rounded-md border bg-background px-2 py-1"
+            className="rounded-lg border bg-card px-2 py-1"
           />
         </label>
         <CoverLetterBox defaultValue={application.coverLetter ?? ""} filled={filled} />
@@ -142,8 +142,8 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           </Link>
         </div>
       </form>
-      <section className="flex flex-col gap-2 text-sm">
-        <h3 className="font-semibold">Saved answers</h3>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm shadow-xs">
+        <h3 className="text-base font-semibold">Saved answers</h3>
         {kit.answers.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             Answers you reuse on forms (notice period, salary, why this company) live in{" "}

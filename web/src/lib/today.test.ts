@@ -9,6 +9,7 @@ import {
   savedQuery,
   strongNewQuery,
   daysBetween,
+  deadlineTone,
   relativeDays,
 } from "./today";
 
@@ -96,5 +97,13 @@ describe("followUpQuery", () => {
 describe("relativeDays", () => {
   it("words a day offset", () => {
     expect([0, 1, -1, 3, -14].map(relativeDays)).toEqual(["today", "tomorrow", "yesterday", "in 3 days", "14 days ago"]);
+  });
+});
+
+describe("deadlineTone", () => {
+  it("warns within three days and flags a missed deadline", () => {
+    expect([-1, -10].map(deadlineTone)).toEqual(["danger", "danger"]);
+    expect([0, 3].map(deadlineTone)).toEqual(["warning", "warning"]);
+    expect([4, 30].map(deadlineTone)).toEqual(["neutral", "neutral"]);
   });
 });

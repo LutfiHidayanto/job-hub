@@ -7,7 +7,7 @@ export const metadata = { title: "Source health · Job Hub" };
 
 export default function HealthPage() {
   return (
-    <PageShell width="wide">
+    <PageShell width="wide" title="Health" subtitle="How each job source and ingest run is doing.">
       <p className="text-xs text-muted-foreground">
         Most sources run every 6 hours (KitaLulus and LinkedIn once a day). A source with no run in
         24 hours (36 for the daily ones) is flagged.
@@ -30,8 +30,8 @@ async function Health() {
   const { sources, recent } = await loadHealth();
   return (
     <>
-      <section className="flex flex-col gap-2 text-sm">
-        <h2 className="font-semibold">Sources</h2>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm shadow-xs">
+        <h2 className="text-base font-semibold">Sources</h2>
         <table className="w-full text-left">
           <thead className="border-b text-xs text-muted-foreground">
             <tr>
@@ -63,8 +63,8 @@ async function Health() {
           </tbody>
         </table>
       </section>
-      <section className="flex flex-col gap-2 text-sm">
-        <h2 className="font-semibold">Last {recent.length} runs</h2>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm shadow-xs">
+        <h2 className="text-base font-semibold">Last {recent.length} runs</h2>
         <ul className="flex flex-col gap-1">
           {recent.map((run: Run) => (
             <li key={run.id} className="flex flex-wrap gap-x-3 border-b pb-1">

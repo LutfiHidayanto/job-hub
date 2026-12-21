@@ -10,7 +10,7 @@ import { addDocument, deleteDocument, updateDocument } from "./actions";
 
 export default function DocumentsPage() {
   return (
-    <PageShell width="wide">
+    <PageShell width="wide" title="Documents" subtitle="Your CPNS, BUMN and general document checklist. Metadata only: scans stay on your computer.">
       <p className="text-xs text-muted-foreground">
         Track status only. Keep the files on your own computer and note the folder here.
       </p>
@@ -31,8 +31,8 @@ async function Checklist() {
         const rows = documents.filter((document) => document.category === category);
         if (!rows.length) return null;
         return (
-          <section key={category} className="flex flex-col gap-2 text-sm">
-            <h2 className="font-semibold">
+          <section key={category} className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm shadow-xs">
+            <h2 className="text-base font-semibold">
               {category}{" "}
               <span className="font-normal text-muted-foreground">
                 {rows.filter((row) => row.status === "ready" && !isExpired(row.expiryDate, now)).length} of{" "}
@@ -61,7 +61,7 @@ async function Checklist() {
                     <summary className="cursor-pointer py-1" aria-label={`Delete ${row.docName}`}>Delete</summary>
                     <form
                       action={deleteDocument.bind(null, row.id)}
-                      className="absolute right-0 z-10 rounded-md border bg-background p-1 shadow"
+                      className="absolute right-0 z-10 rounded-lg border bg-card p-1 shadow"
                     >
                       <Button type="submit" variant="destructive" aria-label={`Confirm delete ${row.docName}`}>
                         Confirm
@@ -75,8 +75,8 @@ async function Checklist() {
         );
       })}
 
-      <section className="flex flex-col gap-2 text-sm">
-        <h2 className="font-semibold">Add a document</h2>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm shadow-xs">
+        <h2 className="text-base font-semibold">Add a document</h2>
         <form action={addDocument} className="flex flex-wrap gap-2">
           <Fields />
           <Button type="submit">Add</Button>
@@ -86,7 +86,7 @@ async function Checklist() {
   );
 }
 
-const field = "h-8 rounded-md border bg-background px-2 text-sm";
+const field = "h-11 rounded-lg border bg-card px-3 text-sm md:h-9";
 
 function Fields({ document }: { document?: Awaited<ReturnType<typeof listDocuments>>[number] }) {
   const of = document ? ` of ${document.docName}` : "";

@@ -13,7 +13,7 @@ import { addAnswer, addStage, deleteAnswer, deleteStage, saveCoverLetterTemplate
 
 export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   return (
-    <PageShell width="narrow">
+    <PageShell width="narrow" title="Settings" subtitle="What to fetch, how jobs are matched, and your apply kit.">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading settings…</p>}>
         <Settings searchParams={searchParams} />
       </Suspense>
@@ -21,7 +21,7 @@ export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   );
 }
 
-const field = "rounded-md border bg-background px-2 text-sm";
+const field = "rounded-lg border bg-card px-2 text-sm";
 
 async function Settings({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { saved, error, profile, template, answer } = await searchParams;
@@ -33,8 +33,8 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
 
   return (
     <>
-      <section className="flex flex-col gap-3 text-sm">
-        <h2 className="font-semibold">Search preferences</h2>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm shadow-xs">
+        <h2 className="text-base font-semibold">Search preferences</h2>
         {saved && <p role="status">Saved. The next ingest run uses these.</p>}
         {/* The key drops old field values after a save. */}
         <form
@@ -106,8 +106,8 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
         </form>
       </section>
 
-      <section className="flex flex-col gap-3 text-sm">
-        <h2 className="font-semibold">Match profile</h2>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm shadow-xs">
+        <h2 className="text-base font-semibold">Match profile</h2>
         <p className="text-xs text-muted-foreground">
           What the recommender scores jobs against. Skills and the work you want only: no name, email or
           phone. It is stored in the database.
@@ -145,8 +145,8 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
         </form>
       </section>
 
-      <section className="flex flex-col gap-3 text-sm">
-        <h2 className="font-semibold">Cover letter template</h2>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm shadow-xs">
+        <h2 className="text-base font-semibold">Cover letter template</h2>
         <p className="text-xs text-muted-foreground">
           Used for the email draft and the Fill from template button. Write {"{company}"}, {"{title}"} and{" "}
           {"{skills}"} where they belong. It is stored in the database, so keep contact details out of it
@@ -172,8 +172,8 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
         </form>
       </section>
 
-      <section className="flex flex-col gap-3 text-sm">
-        <h2 className="font-semibold">Saved answers</h2>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm shadow-xs">
+        <h2 className="text-base font-semibold">Saved answers</h2>
         <p className="text-xs text-muted-foreground">
           Answers application forms keep asking for. They show on each Board card with a Copy button. To
           change one, delete it and add it again.
@@ -205,8 +205,8 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
         </form>
       </section>
 
-      <section className="flex flex-col gap-2 text-sm">
-        <h2 className="font-semibold">Pipeline stages</h2>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm shadow-xs">
+        <h2 className="text-base font-semibold">Pipeline stages</h2>
         <p className="text-xs text-muted-foreground">
           Newly saved jobs go to the first stage that isn&apos;t closed. A stage can be deleted once it is
           empty.{" "}
@@ -231,7 +231,7 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
                     readOnly={fixed}
                     required
                     maxLength={50}
-                    className={`${field} h-8 flex-1 read-only:text-muted-foreground`}
+                    className={`${field} flex-1 read-only:text-muted-foreground`}
                   />
                   <Button type="submit" variant="outline" disabled={fixed}>
                     Rename
@@ -276,7 +276,7 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
             placeholder="New stage"
             required
             maxLength={50}
-            className={`${field} h-8 flex-1`}
+            className={`${field} flex-1`}
           />
           <Button type="submit" variant="outline">
             Add stage

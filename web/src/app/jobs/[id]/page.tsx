@@ -2,7 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Alert } from "@/components/alert";
+import { Card } from "@/components/card";
 import { PageShell } from "@/components/page-shell";
+import { Pill } from "@/components/pill";
 import { MatchBadge } from "@/components/match-badge";
 import { OriginalLink } from "@/components/original-link";
 import { ApplyButton } from "@/components/triage";
@@ -55,120 +58,132 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const source = SOURCE_NAMES[job.source] ?? job.source;
   const facts: [string, React.ReactNode][] = [
     ["Source", <OriginalLink key="s" href={job.applyUrl}>{source}</OriginalLink>],
-    ["Track", TRACKS[job.track] ?? job.track],
-    ["Location", job.location || "—"],
-    ["Open to", FEED_REGIONS[job.geoEligibility ?? ""] ?? "—"],
-    ["Work mode", job.workMode ?? "—"],
-    ["Level", LEVELS[job.seniority ?? ""] ?? "—"],
-    ["Salary", formatSalary(job.salaryMonthlyIdr, job.salaryRaw)],
-    ["Posted", formatDate(job.postedAt, true)],
-    ["Deadline", formatDate(job.deadlineAt, true)],
+    ["Track", TRACKS[job.track]],
+    ["Location", job.location],
+    ["Open to", FEED_REGIONS[job.geoEligibility ?? ""]],
+    ["Work mode", job.workMode],
+    ["Level", LEVELS[job.seniority ?? ""]],
+    ["Salary", formatSalary(job.salaryMonthlyIdr, job.salaryRaw) === "—" ? null : formatSalary(job.salaryMonthlyIdr, job.salaryRaw)],
+    ["Posted", job.postedAt ? formatDate(job.postedAt, true) : null],
+    ["Deadline", job.deadlineAt ? formatDate(job.deadlineAt, true) : null],
   ];
+  const shown = facts.filter(([, value]) => value);
 
   return (
     <>
-      <Link href="/" className="text-sm underline underline-offset-2">
-        ← Feed
+      <Link href="/" className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground md:min-h-0">
+        ← Back to the Feed
       </Link>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">{job.title}</h2>
-        <p className="text-sm text-muted-foreground">{job.company}</p>
-        {job.blocked && (
-          <p className="text-sm font-medium text-red-700 dark:text-red-400">⛔ Blocked company</p>
-        )}
-        {job.restrictionNote && (
-          <p className="text-sm text-amber-700 dark:text-amber-400">⚠ {job.restrictionNote}</p>
-        )}
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <MatchBadge score={job.matchScore} />
+
+      <Card className="flex flex-col gap-4 p-5">
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <MatchBadge score={job.matchScore} />
+            {job.blocked && <Pill tone="danger">Blocked company</Pill>}
+            {job.feedStatus === "saved" && <Pill tone="accent">Saved</Pill>}
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
+          <p className="text-muted-foreground">{job.company}</p>
           {job.matchReasons && job.matchReasons.length > 0 && (
-            <span className="text-muted-foreground">Matches: {job.matchReasons.join(", ")}</span>
+            <p className="text-sm text-muted-foreground">Matches your skills: {job.matchReasons.join(", ")}</p>
           )}
         </div>
-      </div>
 
-      {pending.length > 0 && (
-        <div className="rounded-md border border-amber-600/40 p-3 text-sm">
-          <p className="font-medium text-amber-700 dark:text-amber-400">
-            ⚠ Check these documents before you apply
+        <div className="flex flex-wrap items-center gap-2">
+          <ApplyButton job={job} cvVersions={cvVersions} large />
+          {draft && (
+            <ApplyButton job={job} cvVersions={cvVersions} large openUrl={draft.gmail} label="Email application" variant="outline" />
+          )}
+          {job.feedStatus !== "saved" && (
+            <form action={saveJob.bind(null, job.id)}>
+              <Button type="submit" variant="outline" className="h-11 px-4">
+                Save
+              </Button>
+            </form>
+          )}
+          {job.feedStatus !== "saved" && (
+            <form action={dismissJob.bind(null, job.id)}>
+              <Button type="submit" variant="ghost" className="h-11 px-4">
+                Dismiss
+              </Button>
+            </form>
+          )}
+          <form action={(job.blocked ? unblockCompany : blockCompany).bind(null, job.id)}>
+            <Button type="submit" variant="ghost" className="h-11 px-4 text-muted-foreground">
+              {job.blocked ? "Unblock company" : "Block company"}
+            </Button>
+          </form>
+        </div>
+        {draft && email && (
+          <p className="text-xs text-muted-foreground">
+            Email application opens a draft to {email} in Gmail
+            {letter ? "" : " (no cover letter yet: add a template in Settings)"}. Attach your CV and press Send
+            yourself.{" "}
+            <a href={draft.mailto} className="text-primary underline underline-offset-2">
+              Use your mail app instead
+            </a>
+            .{draft.truncated && " The letter was shortened to fit the link."}
           </p>
+        )}
+      </Card>
+
+      {job.blocked && (
+        <Alert tone="danger">
+          This company matches your blocked list, so it gets no Discord alerts and sorts last by best match.
+        </Alert>
+      )}
+      {job.restrictionNote && <Alert tone="warning">⚠ {job.restrictionNote}</Alert>}
+      {pending.length > 0 && (
+        <Alert tone="warning">
+          <p className="font-medium">Check these documents before you apply</p>
           <ul className="mt-1 list-disc pl-5">
             {pending.map((doc) => (
               <li key={doc.docName}>
-                {doc.docName} <span className="text-muted-foreground">({doc.reason})</span>
+                {doc.docName} <span className="opacity-70">({doc.reason})</span>
               </li>
             ))}
           </ul>
           <Link href="/documents" className="text-xs underline underline-offset-2">
             Open the checklist
           </Link>
-        </div>
+        </Alert>
       )}
-
-      <div className="flex flex-wrap gap-2">
-        <ApplyButton job={job} cvVersions={cvVersions} large />
-        {draft && (
-          <ApplyButton job={job} cvVersions={cvVersions} large openUrl={draft.gmail} label="Email application" variant="outline" />
-        )}
-        {job.feedStatus === "saved" ? (
-          <span className="self-center text-sm font-medium">Saved</span>
-        ) : (
-          <>
-            <form action={saveJob.bind(null, job.id)}>
-              <Button type="submit">Save</Button>
-            </form>
-            <form action={dismissJob.bind(null, job.id)}>
-              <Button type="submit" variant="ghost">
-                Dismiss
-              </Button>
-            </form>
-          </>
-        )}
-        <form action={(job.blocked ? unblockCompany : blockCompany).bind(null, job.id)}>
-          <Button type="submit" variant="outline">
-            {job.blocked ? "Unblock company" : "Block company"}
-          </Button>
-        </form>
-        <a
-          href={job.applyUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex h-8 items-center rounded-lg border px-2.5 text-sm hover:bg-muted"
-        >
-          Open original listing
-        </a>
-      </div>
-
-      {draft && email && (
-        <p className="text-xs text-muted-foreground">
-          Email application opens a draft to {email} in Gmail
-          {letter ? "" : " (no cover letter yet: add a template in Settings)"}. Attach your CV and
-          press Send yourself.{" "}
-          <a href={draft.mailto} className="underline underline-offset-2">
-            Use your mail app instead
-          </a>
-          .{draft.truncated && " The letter was shortened to fit the link."}
-        </p>
-      )}
-
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-        {facts.map(([name, value]) => (
-          <div key={name} className="contents">
-            <dt className="text-muted-foreground">{name}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-
       {guessed && (
-        <form action={setApplyEmail.bind(null, job.id)} className="flex flex-wrap items-center gap-2 text-sm">
-          <input type="hidden" name="applyEmail" value={guessed} />
-          <span className="text-muted-foreground">The listing mentions {guessed}.</span>
-          <Button type="submit" variant="outline" size="sm" className="h-11 md:h-7">
-            Use it for email applications
-          </Button>
-        </form>
+        <Alert tone="info" className="flex flex-wrap items-center gap-2">
+          <form action={setApplyEmail.bind(null, job.id)} className="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="applyEmail" value={guessed} />
+            <span>The listing mentions {guessed}.</span>
+            <Button type="submit" variant="outline" size="sm" className="h-11 md:h-7">
+              Use it for email applications
+            </Button>
+          </form>
+        </Alert>
       )}
+
+      <Card className="p-5">
+        <h2 className="mb-3 text-sm font-semibold">Details</h2>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+          {shown.map(([name, value]) => (
+            <div key={name} className="flex flex-col">
+              <dt className="text-xs text-muted-foreground">{name}</dt>
+              <dd className="tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+
+      <Card className="p-5">
+        <h2 className="mb-2 text-sm font-semibold">Description</h2>
+        {job.descriptionSnippet ? (
+          <p className="text-sm leading-relaxed whitespace-pre-line">{job.descriptionSnippet}</p>
+        ) : (
+          <p className="text-sm text-muted-foreground">The source gave no description.</p>
+        )}
+        <p className="mt-3 text-xs text-muted-foreground">
+          Only the start of the listing is stored. Read the rest at{" "}
+          <OriginalLink href={job.applyUrl}>{source}</OriginalLink>.
+        </p>
+      </Card>
 
       <form action={setApplyEmail.bind(null, job.id)} className="flex flex-wrap items-center gap-2 text-sm">
         <label htmlFor="applyEmail" className="text-muted-foreground">
@@ -181,25 +196,12 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           maxLength={254}
           placeholder={guessed ?? "hr@company.com"}
           defaultValue={job.applyEmail ?? ""}
-          className="h-11 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm md:h-8"
+          className="h-11 min-w-0 flex-1 rounded-lg border bg-card px-3 text-sm md:h-9"
         />
-        <Button type="submit" variant="outline" size="sm" className="h-11 md:h-7">
+        <Button type="submit" variant="outline" className="h-11 md:h-9">
           Save
         </Button>
       </form>
-
-      <section className="flex flex-col gap-1">
-        <h3 className="text-sm font-medium">Description</h3>
-        {job.descriptionSnippet ? (
-          <p className="text-sm whitespace-pre-line">{job.descriptionSnippet}</p>
-        ) : (
-          <p className="text-sm text-muted-foreground">The source gave no description.</p>
-        )}
-        <p className="text-xs text-muted-foreground">
-          Only the start of the listing is stored. Read the rest at{" "}
-          <OriginalLink href={job.applyUrl}>{source}</OriginalLink>.
-        </p>
-      </section>
     </>
   );
 }
