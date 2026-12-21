@@ -65,6 +65,7 @@ const DETAIL_COLUMNS = {
   hiringType: jobs.hiringType,
   deadlineAt: jobs.deadlineAt,
   descriptionSnippet: jobs.descriptionSnippet,
+  applyEmail: jobs.applyEmail,
 };
 
 export function jobDetailQuery(db: NeonHttpDatabase, id: number) {

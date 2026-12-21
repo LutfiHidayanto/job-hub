@@ -5,8 +5,9 @@ import { refresh } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 
 import { getDb } from "@/db";
-import { applications, pipelineStages, searchPreferences } from "@/db/schema";
+import { answers, applications, pipelineStages, searchPreferences } from "@/db/schema";
 import { checkId } from "@/lib/application";
+import { parseAnswer, parseTemplate } from "@/lib/cover-letter";
 import { CLOSED_STAGES, parseMatchProfile, parsePreferences, parseStageName, swapped } from "@/lib/preferences";
 import { requireSession } from "@/lib/session";
 
@@ -28,6 +29,29 @@ export async function saveMatchProfile(id: number, data: FormData): Promise<void
   // Not touching updatedAt: it keys the preferences form, which this doesn't change.
   await getDb().update(searchPreferences).set(values).where(eq(searchPreferences.id, id));
   redirect("/settings?profile=1");
+}
+
+export async function saveCoverLetterTemplate(id: number, data: FormData): Promise<void> {
+  await requireSession();
+  checkId(id);
+  const template = data.get("template");
+  const coverLetterTemplate = parseTemplate(typeof template === "string" ? template : "");
+  await getDb().update(searchPreferences).set({ coverLetterTemplate }).where(eq(searchPreferences.id, id));
+  redirect("/settings?template=1");
+}
+
+export async function addAnswer(data: FormData): Promise<void> {
+  await requireSession();
+  const values = parseAnswer(data);
+  await getDb().insert(answers).values(values);
+  redirect("/settings?answer=1", RedirectType.replace);
+}
+
+export async function deleteAnswer(id: number): Promise<void> {
+  await requireSession();
+  checkId(id);
+  await getDb().delete(answers).where(eq(answers.id, id));
+  refresh();
 }
 
 export async function addStage(data: FormData): Promise<void> {

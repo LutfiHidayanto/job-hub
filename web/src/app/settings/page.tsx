@@ -4,9 +4,11 @@ import { Nav } from "@/components/nav";
 import { Button } from "@/components/ui/button";
 import { LEVELS, REGIONS, SOURCE_NAMES, type SearchParams } from "@/lib/feed";
 import { CLOSED_STAGES, MATCH_SUMMARY_MAX, SALARY_PATTERN } from "@/lib/preferences";
+import { TEMPLATE_MAX, ANSWER_MAX, QUESTION_MAX } from "@/lib/cover-letter";
+import { getKit } from "@/lib/kit";
 import { getPreferences, listStagesWithCounts } from "@/lib/settings";
 
-import { addStage, deleteStage, moveStage, renameStage, saveMatchProfile, savePreferences } from "./actions";
+import { addAnswer, addStage, deleteAnswer, deleteStage, saveCoverLetterTemplate, moveStage, renameStage, saveMatchProfile, savePreferences } from "./actions";
 
 export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   return (
@@ -22,12 +24,12 @@ export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
 const field = "rounded-md border bg-background px-2 text-sm";
 
 async function Settings({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const { saved, error, profile } = await searchParams;
-  const [preferences, stages] = await Promise.all([getPreferences(), listStagesWithCounts()]);
+  const { saved, error, profile, template, answer } = await searchParams;
+  const [preferences, stages, kit] = await Promise.all([getPreferences(), listStagesWithCounts(), getKit()]);
 
   const openStages = stages.filter((stage) => !CLOSED_STAGES.includes(stage.name)).length;
 
-  const hasMessage = Boolean(saved || error || profile);
+  const hasMessage = Boolean(saved || error || profile || template || answer);
 
   return (
     <>
@@ -139,6 +141,66 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
           </label>
           <Button type="submit" className="self-start">
             Save match profile
+          </Button>
+        </form>
+      </section>
+
+      <section className="flex flex-col gap-3 text-sm">
+        <h2 className="font-semibold">Cover letter template</h2>
+        <p className="text-xs text-muted-foreground">
+          Used for the email draft and the Fill from template button. Write {"{company}"}, {"{title}"} and{" "}
+          {"{skills}"} where they belong. It is stored in the database, so keep contact details out of it
+          if you share a screen.
+        </p>
+        {template && <p role="status">Saved.</p>}
+        <form
+          key={`${template ?? ""}${kit.template ?? ""}`}
+          action={saveCoverLetterTemplate.bind(null, preferences.id)}
+          className="flex flex-col gap-3"
+        >
+          <textarea
+            name="template"
+            aria-label="Cover letter template"
+            rows={10}
+            maxLength={TEMPLATE_MAX}
+            defaultValue={kit.template ?? ""}
+            className={`${field} py-1`}
+          />
+          <Button type="submit" className="self-start">
+            Save template
+          </Button>
+        </form>
+      </section>
+
+      <section className="flex flex-col gap-3 text-sm">
+        <h2 className="font-semibold">Saved answers</h2>
+        <p className="text-xs text-muted-foreground">
+          Answers application forms keep asking for. They show on each Board card with a Copy button. To
+          change one, delete it and add it again.
+        </p>
+        {answer && <p role="status">Added.</p>}
+        {kit.answers.length > 0 && (
+          <ul className="flex flex-col divide-y rounded-lg border">
+            {kit.answers.map((item) => (
+              <li key={item.id} className="flex items-start justify-between gap-3 px-3 py-2">
+                <div className="flex flex-col">
+                  <span className="font-medium">{item.question}</span>
+                  <span className="whitespace-pre-wrap text-muted-foreground">{item.answer}</span>
+                </div>
+                <form action={deleteAnswer.bind(null, item.id)}>
+                  <Button type="submit" size="xs" variant="ghost">
+                    Delete
+                  </Button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form action={addAnswer} className="flex flex-col gap-2">
+          <input name="question" aria-label="Question" placeholder="Question" required maxLength={QUESTION_MAX} className={`${field} h-8`} />
+          <textarea name="answer" aria-label="Answer" placeholder="Answer" required rows={3} maxLength={ANSWER_MAX} className={`${field} py-1`} />
+          <Button type="submit" className="self-start">
+            Add answer
           </Button>
         </form>
       </section>

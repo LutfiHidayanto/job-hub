@@ -19,6 +19,7 @@ describe("parseApplicationForm", () => {
           nextActionDate: "2028-02-29",
           nextActionNote: "Send test",
           stageNotes: "line 1\r\nline 2",
+          coverLetter: "Dear team,\nHello",
         }),
       ),
     ).toEqual({
@@ -29,6 +30,7 @@ describe("parseApplicationForm", () => {
       nextActionDate: "2028-02-29",
       nextActionNote: "Send test",
       stageNotes: "line 1\r\nline 2",
+      coverLetter: "Dear team,\nHello",
     });
   });
 
@@ -41,6 +43,7 @@ describe("parseApplicationForm", () => {
       nextActionDate: null,
       nextActionNote: null,
       stageNotes: null,
+      coverLetter: null,
     });
   });
 
@@ -50,10 +53,11 @@ describe("parseApplicationForm", () => {
 
   it("cuts long text", () => {
     const parsed = parseApplicationForm(
-      form({ cvVersion: "a".repeat(500), stageNotes: "b".repeat(20_000) }),
+      form({ cvVersion: "a".repeat(500), stageNotes: "b".repeat(20_000), coverLetter: "c".repeat(20_000) }),
     );
     expect(parsed.cvVersion).toHaveLength(200);
     expect(parsed.stageNotes).toHaveLength(10_000);
+    expect(parsed.coverLetter).toHaveLength(10_000);
   });
 
   it.each(["", "0", "1.5", "x"])("refuses stage %j", (stageId) => {

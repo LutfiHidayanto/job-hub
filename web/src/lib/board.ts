@@ -42,7 +42,12 @@ export async function getApplication(id: number) {
   await requireSession();
   checkId(id);
   const [application] = await getDb()
-    .select({ ...getTableColumns(applications), ...jobColumns })
+    .select({
+      ...getTableColumns(applications),
+      ...jobColumns,
+      track: jobs.track,
+      matchReasons: jobs.matchReasons,
+    })
     .from(applications)
     .innerJoin(jobs, eq(applications.jobId, jobs.id))
     .where(eq(applications.id, id));

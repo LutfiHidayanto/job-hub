@@ -22,5 +22,6 @@ export function parseApplicationForm(data: FormData) {
     nextActionDate: date("nextActionDate"),
     nextActionNote: text("nextActionNote", 500),
     stageNotes: text("stageNotes", 10_000),
+    coverLetter: text("coverLetter", 10_000),
   };
 }

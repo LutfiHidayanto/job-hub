@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/auth";
 import { getJob, listJobs } from "@/lib/jobs";
 import { parseFilters } from "@/lib/feed";
-import { applyToJob, blockCompany, dismissJob, saveJob, setCvVersion, undoApply, undoDismiss, undoSave, unblockCompany } from "./actions";
+import { applyToJob, blockCompany, setApplyEmail, dismissJob, saveJob, setCvVersion, undoApply, undoDismiss, undoSave, unblockCompany } from "./actions";
 
 let token: string | undefined;
 const readApplyState = vi.fn();
@@ -251,6 +251,18 @@ describe("setCvVersion", () => {
   });
 });
 
+describe("setApplyEmail", () => {
+  it("rejects anything that is not one plain address before touching the database", async () => {
+    token = createSession();
+    for (const bad of ["nope", "a@b.com, c@d.com", "x@y.com\nBcc: z@w.com"]) {
+      const data = new FormData();
+      data.set("applyEmail", bad);
+      await expect(setApplyEmail(1, data)).rejects.toThrow("Invalid email");
+    }
+    expect(getDb).not.toHaveBeenCalled();
+  });
+});
+
 describe("feed access", () => {
   it.each([
     ["saveJob", () => saveJob(1)],
@@ -259,6 +271,7 @@ describe("feed access", () => {
     ["applyToJob", () => applyToJob(1)],
     ["undoApply", () => undoApply(1, 2, { feedStatus: "new", stageId: null, appliedAt: null }, [1])],
     ["setCvVersion", () => setCvVersion(1, "v1")],
+    ["setApplyEmail", () => setApplyEmail(1, new FormData())],
     ["undoDismiss", () => undoDismiss(1)],
     ["blockCompany", () => blockCompany(1)],
     ["unblockCompany", () => unblockCompany(1)],
@@ -274,6 +287,7 @@ describe("feed access", () => {
     await expect(saveJob(id)).rejects.toThrow("Invalid id");
     await expect(dismissJob(id)).rejects.toThrow("Invalid id");
     await expect(undoSave(id)).rejects.toThrow("Invalid id");
+    await expect(setApplyEmail(id, new FormData())).rejects.toThrow("Invalid id");
     await expect(undoDismiss(id)).rejects.toThrow("Invalid id");
     await expect(blockCompany(id)).rejects.toThrow("Invalid id");
     await expect(unblockCompany(id)).rejects.toThrow("Invalid id");

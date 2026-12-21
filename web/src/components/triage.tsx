@@ -72,10 +72,15 @@ export function ApplyButton({
   job,
   cvVersions = [],
   large = false,
+  openUrl,
+  label = "Apply",
 }: {
   job: { id: number; title: string; applyUrl: string };
   cvVersions?: string[];
   large?: boolean;
+  /** Opened instead of the listing, for example a ready email draft. */
+  openUrl?: string;
+  label?: string;
 }) {
   const look = large ? "h-11 px-4 text-sm" : undefined;
   const busy = useRef(false);
@@ -86,7 +91,7 @@ export function ApplyButton({
         if (busy.current) return;
         busy.current = true;
         try {
-          const url = safeListingUrl(job.applyUrl);
+          const url = safeListingUrl(openUrl ?? job.applyUrl);
           if (url) window.open(url, "_blank", "noopener,noreferrer");
           const result = await applyToJob(job.id);
           announce({ kind: "apply", jobId: job.id, title: job.title, result, cvVersions });
@@ -103,9 +108,13 @@ export function ApplyButton({
         variant="outline"
         className={look}
         data-act="apply"
-        title="Opens the listing and marks it Applied. You still submit it yourself."
+        title={
+          openUrl
+            ? "Opens a ready email draft and marks the job Applied. You attach your CV and press Send."
+            : "Opens the listing and marks it Applied. You still submit it yourself."
+        }
       >
-        Apply
+        {label}
       </Button>
     </form>
   );

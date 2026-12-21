@@ -9,9 +9,11 @@ import { ApplyButton } from "@/components/triage";
 import { Button } from "@/components/ui/button";
 import { FEED_REGIONS, formatDate, formatSalary, LEVELS, SOURCE_NAMES } from "@/lib/feed";
 import { getCvVersions, getPendingDocuments } from "@/lib/apply-db";
+import { draftLinks, fillTemplate, findEmail } from "@/lib/cover-letter";
 import { getJob } from "@/lib/jobs";
+import { getKit, getSavedCoverLetter } from "@/lib/kit";
 
-import { blockCompany, dismissJob, saveJob, unblockCompany } from "../../actions";
+import { blockCompany, dismissJob, saveJob, setApplyEmail, unblockCompany } from "../../actions";
 
 export default function JobPage({ params }: PageProps<"/jobs/[id]">) {
   return (
@@ -35,7 +37,20 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   if (!Number.isInteger(id) || id < 1 || id > 2 ** 31 - 1) notFound();
   const job = await getJob(id);
   if (!job) notFound();
-  const [cvVersions, pending] = await Promise.all([getCvVersions(), getPendingDocuments(job.track)]);
+  const [cvVersions, pending, kit, savedLetter] = await Promise.all([
+    getCvVersions(),
+    getPendingDocuments(job.track),
+    getKit(),
+    getSavedCoverLetter(job.id),
+  ]);
+  const email = job.applyEmail ?? findEmail(job.descriptionSnippet);
+  // The letter saved on the Board card wins; otherwise the template filled in for this job.
+  const letter =
+    savedLetter ??
+    (kit.template
+      ? fillTemplate(kit.template, { company: job.company, title: job.title, skills: job.matchReasons })
+      : "");
+  const draft = email ? draftLinks({ to: email, subject: `Application for ${job.title}`, body: letter }) : null;
 
   const source = SOURCE_NAMES[job.source] ?? job.source;
   const facts: [string, React.ReactNode][] = [
@@ -92,6 +107,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
 
       <div className="flex flex-wrap gap-2">
         <ApplyButton job={job} cvVersions={cvVersions} large />
+        {draft && (
+          <ApplyButton job={job} cvVersions={cvVersions} large openUrl={draft.gmail} label="Email application" />
+        )}
         {job.feedStatus === "saved" ? (
           <span className="self-center text-sm font-medium">Saved</span>
         ) : (
@@ -121,6 +139,18 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         </a>
       </div>
 
+      {draft && email && (
+        <p className="text-xs text-muted-foreground">
+          Email application opens a draft to {email} in Gmail
+          {kit.template || savedLetter ? "" : " (no cover letter yet: add a template in Settings)"}. Attach your CV and
+          press Send yourself.{" "}
+          <a href={draft.mailto} className="underline underline-offset-2">
+            Use your mail app instead
+          </a>
+          .{draft.truncated && " The letter was shortened to fit the link."}
+        </p>
+      )}
+
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
         {facts.map(([name, value]) => (
           <div key={name} className="contents">
@@ -129,6 +159,24 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           </div>
         ))}
       </dl>
+
+      <form action={setApplyEmail.bind(null, job.id)} className="flex flex-wrap items-center gap-2 text-sm">
+        <label htmlFor="applyEmail" className="text-muted-foreground">
+          Application email
+        </label>
+        <input
+          id="applyEmail"
+          name="applyEmail"
+          type="email"
+          maxLength={254}
+          placeholder={email ?? "hr@company.com"}
+          defaultValue={job.applyEmail ?? ""}
+          className="h-11 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm md:h-8"
+        />
+        <Button type="submit" variant="outline" size="sm" className="h-11 md:h-7">
+          Save
+        </Button>
+      </form>
 
       <section className="flex flex-col gap-1">
         <h3 className="text-sm font-medium">Description</h3>

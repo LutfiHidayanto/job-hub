@@ -8,6 +8,7 @@ import { applications, jobEvents, jobs, searchPreferences } from "@/db/schema";
 import { checkEventIds, checkPrevious, planApply, todayJakarta, type Previous } from "@/lib/apply";
 import { readApplyState } from "@/lib/apply-db";
 import { checkId } from "@/lib/application";
+import { parseApplyEmail } from "@/lib/cover-letter";
 import { addBlockedCompany, entriesToDrop } from "@/lib/block";
 import { requireSession } from "@/lib/session";
 import { firstOpenStage } from "@/lib/stages";
@@ -253,5 +254,15 @@ export async function setCvVersion(jobId: number, value: string): Promise<void> 
     .update(applications)
     .set({ cvVersion: cvVersion || null, updatedAt: sql`now()` })
     .where(eq(applications.jobId, jobId));
+  refresh();
+}
+
+/** The address a listing wants applications sent to; empty clears it. */
+export async function setApplyEmail(jobId: number, data: FormData): Promise<void> {
+  await requireSession();
+  checkId(jobId);
+  const value = data.get("applyEmail");
+  const applyEmail = parseApplyEmail(typeof value === "string" ? value : "");
+  await getDb().update(jobs).set({ applyEmail }).where(eq(jobs.id, jobId));
   refresh();
 }

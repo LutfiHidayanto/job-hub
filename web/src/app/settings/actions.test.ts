@@ -2,7 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSession } from "@/lib/auth";
 import { getPreferences, listStagesWithCounts } from "@/lib/settings";
-import { addStage, deleteStage, moveStage, renameStage, saveMatchProfile, savePreferences } from "./actions";
+import { getKit, getSavedCoverLetter } from "@/lib/kit";
+import {
+  addAnswer,
+  addStage,
+  deleteAnswer,
+  deleteStage,
+  moveStage,
+  renameStage,
+  saveCoverLetterTemplate,
+  saveMatchProfile,
+  savePreferences,
+} from "./actions";
 
 let token: string | undefined;
 const getDb = vi.fn(() => {
@@ -31,6 +42,11 @@ describe("settings access", () => {
   it.each([
     ["savePreferences", () => savePreferences(1, new FormData())],
     ["saveMatchProfile", () => saveMatchProfile(1, new FormData())],
+    ["saveCoverLetterTemplate", () => saveCoverLetterTemplate(1, new FormData())],
+    ["addAnswer", () => addAnswer(new FormData())],
+    ["deleteAnswer", () => deleteAnswer(1)],
+    ["getKit", () => getKit()],
+    ["getSavedCoverLetter", () => getSavedCoverLetter(1)],
     ["addStage", () => addStage(new FormData())],
     ["renameStage", () => renameStage(1, new FormData())],
     ["moveStage", () => moveStage(1, 1, false)],
@@ -46,6 +62,12 @@ describe("settings access", () => {
     token = createSession();
     await expect(savePreferences(0, new FormData())).rejects.toThrow("Invalid id");
     await expect(saveMatchProfile(0, new FormData())).rejects.toThrow("Invalid id");
+    await expect(saveCoverLetterTemplate(0, new FormData())).rejects.toThrow("Invalid id");
+    await expect(deleteAnswer(0)).rejects.toThrow("Invalid id");
+    await expect(addAnswer(new FormData())).rejects.toThrow("Invalid answer");
+    const tooLong = new FormData();
+    tooLong.set("template", "x".repeat(6000));
+    await expect(saveCoverLetterTemplate(1, tooLong)).rejects.toThrow("Template too long");
     await expect(renameStage(1.5, new FormData())).rejects.toThrow("Invalid id");
     await expect(moveStage(-1, 1, false)).rejects.toThrow("Invalid id");
     await expect(deleteStage(Number.NaN, false)).rejects.toThrow("Invalid id");
