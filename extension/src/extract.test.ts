@@ -90,16 +90,16 @@ describe("snapshot", () => {
 
 describe("results pages", () => {
   it("lists each JobStreet card once, with tracking left off the address", () => {
-    expect(readList(doc("jobstreet-results"), "https://id.jobstreet.com/web-developer-jobs")).toEqual([
-      { url: "https://id.jobstreet.com/job/100001", title: "Web Developer", company: "PT Alpha", location: "Jakarta Raya" },
-      { url: "https://id.jobstreet.com/job/100002", title: "QA Engineer", company: "Beta Corp", location: "Bandung" },
+    expect(readList(doc("jobstreet-results"), "https://id.jobstreet.com/web-developer-jobs", new Date(2026, 11, 21))).toEqual([
+      { url: "https://id.jobstreet.com/job/100001", title: "Web Developer", company: "PT Alpha", location: "Jakarta Raya", postedAt: "2026-12-17" },
+      { url: "https://id.jobstreet.com/job/100002", title: "QA Engineer", company: "Beta Corp", location: "Bandung", postedAt: "" },
     ]);
   });
 
   it("lists LinkedIn cards", () => {
-    expect(readList(doc("linkedin-results"), "https://www.linkedin.com/jobs/search/?keywords=x")).toEqual([
-      { url: "https://www.linkedin.com/jobs/view/3000001/", title: "Data Analyst", company: "Delta Analytics", location: "Bandung, West Java, Indonesia (Hybrid)" },
-      { url: "https://www.linkedin.com/jobs/view/3000002/", title: "Backend Engineer", company: "Epsilon", location: "Jakarta, Indonesia" },
+    expect(readList(doc("linkedin-results"), "https://www.linkedin.com/jobs/search/?keywords=x", new Date(2026, 11, 21))).toEqual([
+      { url: "https://www.linkedin.com/jobs/view/3000001/", title: "Data Analyst", company: "Delta Analytics", location: "Bandung, West Java, Indonesia (Hybrid)", postedAt: "2026-12-18" },
+      { url: "https://www.linkedin.com/jobs/view/3000002/", title: "Backend Engineer", company: "Epsilon", location: "Jakarta, Indonesia", postedAt: "2026-12-14" },
     ]);
   });
 

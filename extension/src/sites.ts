@@ -129,7 +129,7 @@ export function readSite(doc: Document, url: string, now = new Date()): Fields {
   return {};
 }
 
-export type Listed = { url: string; title: string; company: string; location: string };
+export type Listed = { url: string; title: string; company: string; location: string; postedAt: string };
 
 type Cards = { card: string; link: string; title: string[]; company: string[]; location: string[] };
 
@@ -159,8 +159,14 @@ const first = (card: Element, selectors: string[]) => {
   return "";
 };
 
+// A card shows its age as text ("4 hari yang lalu"), or LinkedIn's <time datetime>.
+function cardDate(card: Element, now: Date): string {
+  const stamp = /^\d{4}-\d{2}-\d{2}/.exec(card.querySelector("time")?.getAttribute("datetime") ?? "")?.[0];
+  return stamp ?? postedOn(card as unknown as Document, "span, time", now);
+}
+
 /** Every job card on a results page, as it is on screen. Nothing is scrolled, opened or fetched. */
-export function readList(doc: Document, url: string): Listed[] {
+export function readList(doc: Document, url: string, now = new Date()): Listed[] {
   const host = URL.parse(url)?.hostname.replace(/^www\./, "") ?? "";
   const linkedin = isLinkedIn(host);
   const jobstreet = isJobStreet(host);
@@ -180,7 +186,9 @@ export function readList(doc: Document, url: string): Listed[] {
     // Tracking parameters differ on every view of the same job.
     address.search = "";
     address.hash = "";
-    found.set(address.href, { url: address.href, title, company, location: first(card, cards.location) });
+    if (found.has(address.href)) continue; // the same job shown twice: the first card wins
+    const postedAt = cardDate(card, now);
+    found.set(address.href, { url: address.href, title, company, location: first(card, cards.location), postedAt });
     if (found.size >= MAX_LISTED) break;
   }
   return [...found.values()];

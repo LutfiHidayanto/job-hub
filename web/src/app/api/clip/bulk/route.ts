@@ -1,5 +1,5 @@
 import { isAuthorized, readBody, unauthorized } from "@/lib/clip-request";
-import { MAX_BULK, parseBulk, saveBulk } from "@/lib/save-bulk";
+import { filterByKeywords, MAX_BULK, parseBulk, saveBulk } from "@/lib/save-bulk";
 
 const MAX_BODY = 100_000;
 
@@ -19,8 +19,9 @@ export async function POST(request: Request): Promise<Response> {
 
   const listed = parseBulk(items);
   try {
-    const added = await saveBulk(listed);
-    return Response.json({ received: items.length, skipped: items.length - listed.length, added });
+    const { kept, offTopic } = await filterByKeywords(listed);
+    const added = await saveBulk(kept);
+    return Response.json({ received: items.length, skipped: items.length - listed.length, offTopic, added });
   } catch (error) {
     console.error("Bulk clip not saved:", error instanceof Error ? error.message : "unknown error");
     return Response.json({ error: "Could not save" }, { status: 500 });

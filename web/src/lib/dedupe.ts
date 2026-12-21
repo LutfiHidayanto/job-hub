@@ -9,7 +9,7 @@ const WORD = "[\\p{L}\\p{N}_]";
 const SPLIT_WORD = new RegExp(`(?<!${WORD})(full|front|back)[\\s-]+(stack|end)(?!${WORD})`, "gu");
 
 /** Lowercase words only, with common spelling variants joined. */
-function canonical(text: string): string {
+export function canonical(text: string): string {
   const lower = text.normalize("NFKC").toLowerCase().replace(SPLIT_WORD, "$1$2");
   return (lower.match(/[\p{L}\p{N}_+#]+/gu) ?? []).join(" ");
 }

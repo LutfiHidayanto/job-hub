@@ -39,11 +39,11 @@ export async function sendClip(
   return { ok: false, error: typeof body.error === "string" ? body.error : `The Job Hub answered ${response.status}.` };
 }
 
-export type BulkResult = { ok: true; added: number; skipped: number; received: number } | { ok: false; error: string };
+export type BulkResult = { ok: true; added: number; skipped: number; offTopic: number; received: number } | { ok: false; error: string };
 
 export async function sendBulk(
   settings: Settings,
-  jobs: { url: string; title: string; company: string; location: string }[],
+  jobs: { url: string; title: string; company: string; location: string; postedAt: string }[],
   fetchFn: typeof fetch = fetch,
 ): Promise<BulkResult> {
   let response: Response;
@@ -57,9 +57,9 @@ export async function sendBulk(
     return { ok: false, error: "Couldn't reach your Job Hub. Check the address in the options." };
   }
   if (response.status === 401) return { ok: false, error: "The Job Hub refused the token. Check it in the options." };
-  const body: { added?: unknown; skipped?: unknown; received?: unknown; error?: unknown } = await response.json().catch(() => ({}));
-  if (response.ok && typeof body.added === "number" && typeof body.skipped === "number" && typeof body.received === "number") {
-    return { ok: true, added: body.added, skipped: body.skipped, received: body.received };
+  const body: { added?: unknown; skipped?: unknown; offTopic?: unknown; received?: unknown; error?: unknown } = await response.json().catch(() => ({}));
+  if (response.ok && typeof body.added === "number" && typeof body.skipped === "number" && typeof body.offTopic === "number" && typeof body.received === "number") {
+    return { ok: true, added: body.added, skipped: body.skipped, offTopic: body.offTopic, received: body.received };
   }
   return { ok: false, error: typeof body.error === "string" ? body.error : `The Job Hub answered ${response.status}.` };
 }
