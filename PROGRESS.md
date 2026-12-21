@@ -11,6 +11,8 @@
 
 ## ▶ Next up (start here)
 
+0. **M6 UI refresh (in progress, see "Current milestone: M6").** Stage 1 (shell and tokens) is next, then stage 2 (Feed), then the taste checkpoint with the user (send before/after screenshots, ask accent colour and density) before restyling the other pages.
+
 1. **Tell the user M5 is built, then ask before `git push`** (15 local commits since `39c0d97`, including migration 0009 which is already applied to Neon; the web deploy needs no extra step). After pushing, check CI (ingest, web, recsys) is green. Then the user tries M5 for real: phone layout, `j k s d a b o z` keys, Apply, Today, the cover-letter template and saved answers in Settings (the template and answers are empty: the user writes them).
 2. **M4 task 9: docs.** Write `recsys/README.md` (architecture, features, results table, honest limits; aggregate numbers only). It needs real `jobhub-eval` numbers, which need the user's Save / Dismiss / open / Block feedback from a week or two of using the live Feed. Until then the README can be drafted with the design and a "results pending" table. Then the milestone-end `/code-review` on the whole M4 diff. Task 8 is done: `ingest.yml` now re-scores after each ingest (always, not only when new jobs arrive, since your feedback changes scores too; `continue-on-error` so a scoring failure never fails the ingest; model cached in `runner.temp/fastembed`), plus a path-filtered `ci-recsys.yml`. **User: check the first scheduled `Ingest` run in the Actions tab** (the "Score jobs for the recommender" step; note its duration).
 3. **M3 hand checks left (user):** clip once on a logged-in LinkedIn job and try a LinkedIn results page (selectors unverified; if empty, tell Claude and fix `extension/src/sites.ts`), and try "Fill this form" on one real application form. Working and confirmed live by the user: site address and token, JobStreet clip, JobStreet bulk save. After the last two commits the user should rebuild (`cd extension; npm run build`), reload the extension at `edge://extensions`, and run **Save all** again on the same JobStreet search to fill the old rows' blank posted dates; off-topic rows already in the Feed need dismissing by hand (or ask Claude to delete the bulk-saved JobStreet rows that miss the keywords).
@@ -19,6 +21,19 @@
 
 **Waiting on user:**
 - Nothing blocking. Secrets in place: GitHub (`DATABASE_URL`, `DISCORD_WEBHOOK_REMOTE_IT`, `DISCORD_WEBHOOK_ID_PRIVATE`, `DISCORD_WEBHOOK_DEADLINES`, `DISCORD_WEBHOOK_CPNS_BUMN`, `APIFY_TOKEN`); the same webhooks and `APIFY_TOKEN` in `ingest/.env`; Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`, `EXTENSION_TOKEN`); the extension\'s options hold the same token and the site address (stored in the browser only).
+
+---
+
+## Current milestone: M6 — UI refresh (elegant, professional, easy to understand)
+
+**Status:** planned and approved 2026-12-22 (plan: `~/.claude2/plans/piped-wandering-lemur-of-0c5ddc8a-*.md`). The user said the UI is "kinda ugly"; the advisor (Opus) recommended shell and tokens first, Feed next, then a taste check. Behaviour must not change; keep the `data-act`/`data-job-row`/`data-job-id` hooks that `FeedKeys` uses; every job keeps its source name and original link.
+
+**Tasks:**
+1. **Shell and tokens.** `globals.css` (tinted background, indigo accent, soft semantic tints, light and dark), `PageShell`/`Pill`/`Alert`/`Card`, sticky `Nav` with active state (pure `isActive`, tested), Health link moves to Settings, every page uses `PageShell`. *Done when:* pages centered, light and dark fine, no sideways scroll at 390px.
+2. **Feed.** One toolbar; rows = title + meta line + salary + soft match pill; Apply is the accent button, Save/Dismiss quiet, Block company in a `<details>` menu (its `data-act="block"` stays in the DOM). *Done when:* keys and undo scripts still pass, touch targets still 44px.
+3. **Taste checkpoint.** Screenshots to the user (`SendUserFile`), `AskUserQuestion` on accent colour and density; adjust tokens.
+4. **Other pages.** Today (count tiles, one "All clear"), Board (muted columns, human dates, urgency chip), job page (header card, alerts, facts grid), Settings (section cards), Documents, Add, Health, Login.
+5. **Verify, review, handoff.** Tests, lint, typecheck, build, Edge at desktop and phone in light and dark, `/code-review` on the diff, `PROGRESS.md`; push only when the user says.
 
 ---
 
@@ -74,6 +89,7 @@
 | M2 | Indonesian, LinkedIn & CPNS/BUMN sources | ✅ done 2026-12-21 | Glints, Kalibrr, Dealls, KitaLulus (browser), LinkedIn (Apify), CPNS/BUMN page watcher, `/health`, failure alerts. JobStreet deferred to M3 | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ✅ done 2026-12-21, live | Clipper, bulk save from results pages, form autofill with human review; local scraper trigger dropped. LinkedIn parts unverified |
 | M4 | Job recommender | 🔨 tasks 1-8 of 9 done | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
+| M6 | UI refresh | 🔨 planned, stage 1 next |
 | M5 | Faster triage and applying | ✅ built (tasks 1-7, dark mode); not pushed | Job detail page, responsive Feed and nav, keyboard triage with undo, one-click Apply (tracks itself, prepares an email draft or opens the form), Today dashboard, apply kit (cover letter, answers) |
 | M6 | AI assistant & email sync | ⏳ later | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
 
