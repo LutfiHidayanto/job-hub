@@ -12,7 +12,7 @@
 ## ▶ Next up (start here)
 
 1. **Plan M3 in plan mode** (Chrome extension: 1-click clipper, form autofill with human review; it also takes over JobStreet, which is blocked everywhere else). Spec: `docs/prd.md` section 6. Plan only M3, then write its tasks here.
-2. After the push, check the next scheduled Ingest and Ingest daily runs on Actions (first with the page watcher and #cpns-bumn). Check the Apify usage page once, and the page watchers for false alerts after the first day.
+2. **Kalibrr finds only 3 listings on Actions** (75-82 from the home PC): Kalibrr probably serves another country to GitHub's IPs, and the module drops non-Indonesian jobs. Investigate (check `geoCountry` in the page JSON from Actions; maybe a country setting in the URL) before relying on it. Manual ingest run on Actions 2026-12-21: all 13 sources/watches `success`, watchers stable (0 changes), Glints 300 found / 2 new. Then check the scheduled runs (first with #cpns-bumn). Check the Apify usage page once, and the page watchers for false alerts after the first day.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
