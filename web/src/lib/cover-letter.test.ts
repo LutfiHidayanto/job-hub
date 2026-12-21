@@ -42,7 +42,7 @@ describe("parseApplyEmail", () => {
     expect(parseApplyEmail("")).toBeNull();
   });
   it("rejects anything that is not one plain address", () => {
-    for (const bad of ["nope", "a@b", "a b@c.com", "a@b.com, c@d.com", "Name <a@b.com>", "a@b.com\nBcc: x@y.com"]) {
+    for (const bad of ["nope", "a@b", "a b@c.com", "a@b.com, c@d.com", "Name <a@b.com>", "a@b.com\nBcc: x@y.com", "a@b.com?bcc=x@y.com", "a@b.com/x", "a%40b@c.com"]) {
       expect(() => parseApplyEmail(bad)).toThrow("Invalid email");
     }
   });
@@ -52,6 +52,14 @@ describe("findEmail", () => {
   it("finds the first address in a description", () => {
     expect(findEmail("Send your CV to Careers@Acme.com or hr@acme.com today.")).toBe("careers@acme.com");
   });
+  it("stops at the address, so a link tail or query is not part of it", () => {
+    expect(findEmail("mail hr@x.com?bcc=spy.org now")).toBe("hr@x.com");
+    expect(findEmail("see hr@x.com/careers.html")).toBe("hr@x.com");
+  });
+  it("skips file names that only look like addresses", () => {
+    expect(findEmail("logo@2x.png and then jobs@acme.id")).toBe("jobs@acme.id");
+    expect(findEmail("logo@2x.png")).toBeNull();
+  });
   it("returns null when there is none", () => {
     expect(findEmail("Apply on our site")).toBeNull();
     expect(findEmail(null)).toBeNull();
@@ -60,7 +68,7 @@ describe("findEmail", () => {
 
 describe("draftLinks", () => {
   it("encodes the address, subject and body for Gmail and the mail app", () => {
-    const links = draftLinks({ to: "hr@acme.com", subject: "Application: C# & .NET", body: "Hi,\nThanks" });
+    const links = draftLinks({ to: "hr@acme.com", subject: "Application: C# & .NET", body: "Hi,\nThanks" })!;
     expect(links.gmail).toBe(
       "https://mail.google.com/mail/?view=cm&fs=1&to=hr%40acme.com&su=Application%3A%20C%23%20%26%20.NET&body=Hi%2C%0AThanks",
     );
@@ -69,12 +77,27 @@ describe("draftLinks", () => {
   });
 
   it("keeps a subject on one line", () => {
-    const links = draftLinks({ to: "a@b.co", subject: "One\r\nBcc: x@y.com", body: "" });
+    const links = draftLinks({ to: "a@b.co", subject: "One\r\nBcc: x@y.com", body: "" })!;
     expect(decodeURIComponent(links.gmail)).not.toMatch(/\n/);
   });
 
+  it("never cuts an emoji in half, however long the body", () => {
+    for (const filler of ["😀", "a😀", "ab😀"]) {
+      const links = draftLinks({ to: "a@b.co", subject: "S", body: filler.repeat(3000) })!;
+      expect(links.truncated).toBe(true);
+      expect(() => decodeURIComponent(links.gmail)).not.toThrow();
+      expect(links.gmail.length).toBeLessThanOrEqual(1900);
+    }
+  });
+
+  it("refuses a recipient that is not a plain address", () => {
+    for (const to of ["hr@x.com?bcc=spy.org", "a@b", "a@b.com,c@d.com"]) {
+      expect(draftLinks({ to, subject: "S", body: "" })).toBeNull();
+    }
+  });
+
   it("cuts a long body so both links stay short enough for browsers", () => {
-    const links = draftLinks({ to: "a@b.co", subject: "S", body: "word ".repeat(2000) });
+    const links = draftLinks({ to: "a@b.co", subject: "S", body: "word ".repeat(2000) })!;
     expect(links.truncated).toBe(true);
     expect(links.gmail.length).toBeLessThanOrEqual(1900);
     expect(links.mailto.length).toBeLessThanOrEqual(1900);
@@ -88,10 +111,14 @@ describe("parseAnswer", () => {
     for (const [key, value] of Object.entries(fields)) data.set(key, value);
     return data;
   };
-  it("trims and caps both parts", () => {
+  it("trims both parts and accepts them at the limit", () => {
     expect(parseAnswer(form({ question: "  Why us?  ", answer: " Because. " }))).toEqual({ question: "Why us?", answer: "Because." });
-    const long = parseAnswer(form({ question: "q".repeat(QUESTION_MAX + 50), answer: "a".repeat(ANSWER_MAX + 50) }));
-    expect([long.question.length, long.answer.length]).toEqual([QUESTION_MAX, ANSWER_MAX]);
+    const edge = parseAnswer(form({ question: "q".repeat(QUESTION_MAX), answer: "a".repeat(ANSWER_MAX) }));
+    expect([edge.question.length, edge.answer.length]).toEqual([QUESTION_MAX, ANSWER_MAX]);
+  });
+  it("refuses an answer that is too long instead of cutting it", () => {
+    expect(() => parseAnswer(form({ question: "Q", answer: "a".repeat(ANSWER_MAX + 1) }))).toThrow("Invalid answer");
+    expect(() => parseAnswer(form({ question: "q".repeat(QUESTION_MAX + 1), answer: "A" }))).toThrow("Invalid answer");
   });
   it("needs both parts", () => {
     expect(() => parseAnswer(form({ question: "Q", answer: "  " }))).toThrow("Invalid answer");

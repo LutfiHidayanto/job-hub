@@ -43,13 +43,14 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     getKit(),
     getSavedCoverLetter(job.id),
   ]);
-  const email = job.applyEmail ?? findEmail(job.descriptionSnippet);
+  // One click only for an address the user saved: a guess from the description must be confirmed first.
+  const email = job.applyEmail;
+  const guessed = job.applyEmail ? null : findEmail(job.descriptionSnippet);
   // The letter saved on the Board card wins; otherwise the template filled in for this job.
-  const letter =
-    savedLetter ??
-    (kit.template
-      ? fillTemplate(kit.template, { company: job.company, title: job.title, skills: job.matchReasons })
-      : "");
+  const filled = kit.template
+    ? fillTemplate(kit.template, { company: job.company, title: job.title, skills: job.matchReasons })
+    : "";
+  const letter = savedLetter?.trim() ? savedLetter : filled;
   const draft = email ? draftLinks({ to: email, subject: `Application for ${job.title}`, body: letter }) : null;
 
   const source = SOURCE_NAMES[job.source] ?? job.source;
@@ -142,7 +143,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       {draft && email && (
         <p className="text-xs text-muted-foreground">
           Email application opens a draft to {email} in Gmail
-          {kit.template || savedLetter ? "" : " (no cover letter yet: add a template in Settings)"}. Attach your CV and
+          {letter ? "" : " (no cover letter yet: add a template in Settings)"}. Attach your CV and
           press Send yourself.{" "}
           <a href={draft.mailto} className="underline underline-offset-2">
             Use your mail app instead
@@ -160,6 +161,16 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         ))}
       </dl>
 
+      {guessed && (
+        <form action={setApplyEmail.bind(null, job.id)} className="flex flex-wrap items-center gap-2 text-sm">
+          <input type="hidden" name="applyEmail" value={guessed} />
+          <span className="text-muted-foreground">The listing mentions {guessed}.</span>
+          <Button type="submit" variant="outline" size="sm" className="h-11 md:h-7">
+            Use it for email applications
+          </Button>
+        </form>
+      )}
+
       <form action={setApplyEmail.bind(null, job.id)} className="flex flex-wrap items-center gap-2 text-sm">
         <label htmlFor="applyEmail" className="text-muted-foreground">
           Application email
@@ -169,7 +180,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           name="applyEmail"
           type="email"
           maxLength={254}
-          placeholder={email ?? "hr@company.com"}
+          placeholder={guessed ?? "hr@company.com"}
           defaultValue={job.applyEmail ?? ""}
           className="h-11 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm md:h-8"
         />

@@ -22,7 +22,9 @@ export function parseTemplate(value: string): string | null {
   return text || null;
 }
 
-const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+// Plain characters only: the address goes into a mail link unencoded, so no ? & # / or % tricks.
+const EMAIL = /^[a-z0-9._+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
+const NOT_MAIL = new Set(["png", "jpg", "jpeg", "gif", "svg", "webp", "css", "js"]);
 
 /** One plain address, lower-cased; empty means none. It ends up in a mail link, so no lists or names. */
 export function parseApplyEmail(value: string): string | null {
@@ -32,14 +34,18 @@ export function parseApplyEmail(value: string): string | null {
   return email;
 }
 
-/** The first email address in a listing's text, if it has one. */
+/** The first plausible email address in a listing's text, if it has one. Only a guess. */
 export function findEmail(text: string | null): string | null {
-  const found = text?.match(/[^\s@<>,;()"']+@[^\s@<>,;()"']+\.[a-z]{2,}/i)?.[0];
-  return found ? found.replace(/[.]+$/, "").toLowerCase() : null;
+  for (const match of text?.matchAll(/[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi) ?? []) {
+    const email = match[0].toLowerCase();
+    if (EMAIL.test(email) && !NOT_MAIL.has(email.split(".").pop()!)) return email;
+  }
+  return null;
 }
 
-/** Links that open a draft addressed to `to`; the body is cut so the link still works. */
+/** Links that open a draft addressed to `to`, or null if `to` is not a plain address. The body is cut to fit. */
 export function draftLinks({ to, subject, body }: { to: string; subject: string; body: string }) {
+  if (!EMAIL.test(to)) return null;
   const su = encodeURIComponent(subject.replace(/\s+/g, " ").trim());
   const make = (text: string) => ({
     gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${su}&body=${encodeURIComponent(text)}`,
@@ -48,20 +54,19 @@ export function draftLinks({ to, subject, body }: { to: string; subject: string;
   });
   const fits = (links: { gmail: string; mailto: string }) => Math.max(links.gmail.length, links.mailto.length) <= MAX_URL;
 
-  let text = body;
-  let links = make(text);
-  if (fits(links)) return { ...links, truncated: false };
-  // Binary search for the longest body that still fits, then mark the cut.
+  const full = make(body);
+  if (fits(full)) return { ...full, truncated: false };
+  // Cut on whole characters (an emoji is one, though two code units), then mark the cut.
+  const chars = Array.from(body);
+  const cut = (n: number) => chars.slice(0, n).join("").trimEnd() + "…";
   let low = 0;
-  let high = body.length;
+  let high = chars.length;
   while (low < high) {
     const mid = Math.ceil((low + high) / 2);
-    if (fits(make(body.slice(0, mid).trimEnd() + "…"))) low = mid;
+    if (fits(make(cut(mid)))) low = mid;
     else high = mid - 1;
   }
-  text = body.slice(0, low).trimEnd() + "…";
-  links = make(text);
-  return { ...links, truncated: true };
+  return { ...make(cut(low)), truncated: true };
 }
 
 export const QUESTION_MAX = 300;
@@ -71,7 +76,10 @@ export const ANSWER_MAX = 3000;
 export function parseAnswer(data: FormData): { question: string; answer: string } {
   const text = (name: string, max: number) => {
     const value = data.get(name);
-    return typeof value === "string" ? value.trim().slice(0, max) : "";
+    const trimmed = typeof value === "string" ? value.trim() : "";
+    // Refuse rather than save a silently cut answer.
+    if (trimmed.length > max) throw new Error("Invalid answer");
+    return trimmed;
   };
   const question = text("question", QUESTION_MAX);
   const answer = text("answer", ANSWER_MAX);

@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 
+import { CopyButton } from "@/components/copy-button";
 /** The application's cover letter, with a button that fills it from the Settings template. */
 export function CoverLetterBox({ defaultValue, filled }: { defaultValue: string; filled: string | null }) {
   const box = useRef<HTMLTextAreaElement>(null);
@@ -36,15 +37,7 @@ export function CoverLetterBox({ defaultValue, filled }: { defaultValue: string;
             Fill from template
           </button>
         )}
-        <button
-          type="button"
-          className="min-h-11 text-xs underline underline-offset-2 md:min-h-0"
-          onClick={async () => {
-            if (box.current) await navigator.clipboard.writeText(box.current.value).catch(() => {});
-          }}
-        >
-          Copy
-        </button>
+        <CopyButton text={() => box.current?.value ?? ""} />
       </div>
     </div>
   );
