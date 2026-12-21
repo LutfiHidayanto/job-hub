@@ -29,7 +29,8 @@ async function readTab(): Promise<{ clip: Clip; list: Listed[] }> {
     },
   });
   if (!result?.result?.clip) throw new Error("Couldn't read this page.");
-  return result.result as { clip: Clip; list: Listed[] };
+  const { clip, list } = result.result as { clip: Clip; list?: Listed[] };
+  return { clip, list: list ?? [] };
 }
 
 async function main() {
@@ -58,7 +59,9 @@ async function main() {
     bulk.onclick = async () => {
       bulk.disabled = true;
       show("Saving…");
-      const result: BulkResult = await chrome.runtime.sendMessage({ type: "bulk", jobs: list });
+      const result: BulkResult = await chrome.runtime
+        .sendMessage({ type: "bulk", jobs: list })
+        .catch(() => ({ ok: false, error: "The extension didn't answer. Try again." }));
       bulk.disabled = false;
       if (!result.ok) return show(result.error, true);
       show(`Added ${result.added} new to the Feed; ${result.received - result.skipped - result.added} were already there.`);
@@ -72,7 +75,9 @@ async function main() {
     const job = Object.fromEntries(FIELDS.map((name) => [name, $<HTMLInputElement>(name).value])) as ClipJob;
     $<HTMLButtonElement>("save").disabled = true;
     show("Saving…");
-    const result: ClipResult = await chrome.runtime.sendMessage({ type: "clip", job });
+    const result: ClipResult = await chrome.runtime
+      .sendMessage({ type: "clip", job })
+      .catch(() => ({ ok: false, error: "The extension didn't answer. Try again." }));
     $<HTMLButtonElement>("save").disabled = false;
     if (!result.ok) return show(result.error, true);
     show("Saved. ");

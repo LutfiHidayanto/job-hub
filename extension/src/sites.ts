@@ -64,7 +64,7 @@ function read(doc: Document, selectors: Selectors): Fields {
 /** What the page's own markup gives for a known site, or nothing for any other address. */
 export function readSite(doc: Document, url: string): Fields {
   const host = URL.parse(url)?.hostname.replace(/^www\./, "") ?? "";
-  if (host === "jobstreet.com" || host.endsWith(".jobstreet.com") || host.endsWith("jobstreet.co.id")) {
+  if (host === "jobstreet.com" || host.endsWith(".jobstreet.com") || host === "jobstreet.co.id" || host.endsWith(".jobstreet.co.id")) {
     return read(doc, JOBSTREET);
   }
   if (host === "linkedin.com" || host.endsWith(".linkedin.com")) return read(doc, LINKEDIN);
@@ -105,7 +105,7 @@ const first = (card: Element, selectors: string[]) => {
 export function readList(doc: Document, url: string): Listed[] {
   const host = URL.parse(url)?.hostname.replace(/^www\./, "") ?? "";
   const linkedin = host === "linkedin.com" || host.endsWith(".linkedin.com");
-  const jobstreet = host === "jobstreet.com" || host.endsWith(".jobstreet.com") || host.endsWith("jobstreet.co.id");
+  const jobstreet = host === "jobstreet.com" || host.endsWith(".jobstreet.com") || host === "jobstreet.co.id" || host.endsWith(".jobstreet.co.id");
   if (!linkedin && !jobstreet) return [];
   const cards = linkedin ? LINKEDIN_CARDS : JOBSTREET_CARDS;
 

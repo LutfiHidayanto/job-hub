@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M3 task 6: bulk save from results pages** (`/api/clip/bulk` in `web/`, results-page readers in `extension/src/sites.ts`, a "Save all on this page" button; risky: second token route, so `/code-review` when its tests pass). Before the live check the user adds `EXTENSION_TOKEN` on Vercel.
+1. **M3 task 7: Master IT Profile** in `extension/` (options page edits it, `chrome.storage.local`, JSON export/import; `*.jobhub-profile.json` already in `.gitignore`).
 2. Push `main` when the user asks (local commits since `97c80e0` include the `/api/clip` route), then look at the scheduled Actions runs once: `Ingest` (every 6 h, now with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
@@ -22,7 +22,7 @@
 
 ## Current milestone: M3 — Chrome extension (clipper & autofill)
 
-**Status:** planned 2026-12-21, 5 of 10 tasks done.
+**Status:** planned 2026-12-21, 6 of 10 tasks done.
 
 **Goal:** no more copy-pasting on logged-in sites, and faster repetitive applications. Spec: `docs/prd.md` section 6 (M3).
 
@@ -34,7 +34,7 @@
 3. [x] **Page extraction (JSON-LD/meta)** (done 2026-12-21: `extension/src/extract.ts` collects only JSON-LD, meta and title from the page and runs the web app's own `parseJobPage` on it, imported from `web/src/lib/job-page.ts`, so a clip and Quick Add always agree; 17 tests). Done when unit tests on fixture HTML give the same drafts as `parseJobPage` for the sites Quick Add reads.
 4. [x] **JobStreet + LinkedIn DOM extractors** (done 2026-12-21, `extension/src/sites.ts`; written from known markup with hand-made fixtures, NOT from real pages, so the selectors are unverified until the user clips once on each site; 21 tests). Done when tests pass on cleaned job-panel fixtures, with JSON-LD/meta as the fallback.
 5. [x] **Popup review + send** (done 2026-12-21: content script reads the tab, popup form, service worker `sendClip` to `/api/clip`; 25 extension tests. Checked in Edge with Playwright against `next start` and Neon: bad token shows the refusal, a good token saves, a second clip of the same job gave one row (test row deleted). Not tried: the real permission prompt for the site on Save (needs a real click; the test used a manifest copy with localhost host access), and the live Vercel site). Done when, in Edge against a local `next start`, a clip from a public listing appears on the Board and a bad token shows a clear error.
-6. [ ] **Bulk save from results pages** (`/api/clip/bulk`; jobs go to the Feed as "new", deduped, title/company/location/link only; reads only what's on screen). Done when tests on cleaned results-page fixtures pass, route tests cover auth, a cap of 100 per call and a repeat adding no duplicates, and a bulk clip shows in the Feed in Edge; `/code-review` once its tests pass (second token route).
+6. [x] **Bulk save from results pages** (done 2026-12-21: `/api/clip/bulk`, `readList` in `sites.ts`, popup button; 245 web + 31 extension tests; checked in Edge against Neon: 2 added, repeat added 0, rows deleted; `/code-review` found that a card location with "(Hybrid)" would hash differently from the job page, fixed by `web/src/lib/place.ts` for both save paths. Selectors unverified on real pages). (`/api/clip/bulk`; jobs go to the Feed as "new", deduped, title/company/location/link only; reads only what's on screen). Done when tests on cleaned results-page fixtures pass, route tests cover auth, a cap of 100 per call and a repeat adding no duplicates, and a bulk clip shows in the Feed in Edge; `/code-review` once its tests pass (second token route).
 7. [ ] **Master IT Profile.** Done when the options page edits it and export/import round-trips the JSON in a test; `*.jobhub-profile.json` is in `.gitignore`.
 8. [ ] **Autofill.** Done when tests on fixture forms fill fields by autocomplete, name and label, highlight them, and show `submit`, `requestSubmit` and clicks are never called.
 9. [ ] **Local scraper trigger (investigate first).** First check whether JobStreet search pages can be read from the user's own browser. If so: extension reads the results and sends them to an inbox that ingest runs through filters, IDR, dedupe, Discord and `scrape_runs`. Done when that works, or the task is dropped with the reason in the decisions log; any schema change gets `/code-review` once its tests pass.

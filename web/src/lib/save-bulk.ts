@@ -1,6 +1,7 @@
 import { getDb } from "@/db";
 import { jobs } from "@/db/schema";
 import { dedupeHash } from "./dedupe";
+import { dedupePlace } from "./place";
 import { parseQuickAddForm } from "./quick-add";
 
 export const MAX_BULK = 100;
@@ -41,7 +42,7 @@ export async function saveBulk(listed: Listed[]): Promise<number> {
         company: job.company,
         location: job.location,
         applyUrl: job.applyUrl,
-        dedupeHash: dedupeHash(job.company, job.title, job.location ?? ""),
+        dedupeHash: dedupeHash(job.company, job.title, dedupePlace(job.track, job.location)),
         feedStatus: "new",
       })),
     )

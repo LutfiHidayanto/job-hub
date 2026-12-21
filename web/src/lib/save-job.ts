@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { applications, jobs } from "@/db/schema";
 import { dedupeHash } from "./dedupe";
+import { dedupePlace } from "./place";
 import type { parseQuickAddForm } from "./quick-add";
 import { firstOpenStage } from "./stages";
 
@@ -12,8 +13,7 @@ export async function saveJob({
   postedAt,
   ...job
 }: ReturnType<typeof parseQuickAddForm>): Promise<number> {
-  // Ingest hashes remote jobs with "remote" as the place.
-  const hash = dedupeHash(job.company, job.title, job.track === "remote" ? "remote" : (job.location ?? ""));
+  const hash = dedupeHash(job.company, job.title, dedupePlace(job.track, job.location));
   const jobId = sql<number>`(select ${jobs.id} from ${jobs} where ${jobs.dedupeHash} = ${hash})`;
   const db = getDb();
   // neon-http has no transaction(), but a batch is one.
