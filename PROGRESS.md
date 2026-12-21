@@ -11,8 +11,8 @@
 
 ## ▶ Next up (start here)
 
-1. **M3 hand checks (user):** add `EXTENSION_TOKEN` (32+ random chars) on Vercel and redeploy; `cd extension; npm install; npm run build`; load `extension/dist` unpacked in Edge (`edge://extensions`, Developer mode), open its options, enter the site address and token (accept the permission prompt); clip once on a logged-in LinkedIn job and once on JobStreet; try Fill on a real application form. If LinkedIn comes out empty, fix the selectors in `extension/src/sites.ts`. Then plan M4 in plan mode (AI assistant and email sync, `docs/prd.md` section 6) or decide the project is done.
-2. Push `main` when the user asks (local commits since `97c80e0` include the `/api/clip` route), then look at the scheduled Actions runs once: `Ingest` (every 6 h, now with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
+1. **M3 hand checks left (user):** clip once on a logged-in LinkedIn job and try a LinkedIn results page (selectors unverified; if empty, tell Claude), and try "Fill this form" on one real application form. Done and working: site address and token, JobStreet clip, JobStreet bulk save. Then plan M4 in plan mode (AI assistant and email sync, `docs/prd.md` section 6) or decide the project is done.
+2. Look at the scheduled Actions runs once: `Ingest` (every 6 h, with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day. Everything up to `acd4221` is pushed.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
