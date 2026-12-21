@@ -4,14 +4,14 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 (evening) · **By session:** S07 – M3 done and live
+**Last updated:** 2026-12-21 (evening) · **By session:** S08 – M4 planned (recommender)
 **Branch:** `main` · **Last commit:** `c933f4b docs: update next steps` (+ this handoff edit, uncommitted) · **Pushed:** `origin/main` is at `acd4221`; only the docs commit `c933f4b` and this edit are local · **Tree:** only `PROGRESS.md` is uncommitted (handoff edit, waiting for the user to say commit)
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Plan M4 in plan mode** (see Planning in CLAUDE.md). Spec: `docs/prd.md` section 6 (M4): AI job match and summary (tech stack, hidden timezone/location limits, match score against the Master IT Profile), CV and cover-letter tailoring, optional Gmail parser for stage updates. First decide the **$0 way to call a model** (Claude has no free API tier; options to put to the user: a free-tier provider, a local model, or Claude Code itself run by hand) and where the Master IT Profile lives for scoring (today it exists only in the extension's `chrome.storage.local`; M4 would need it in the database or pasted in). Plan only M4; write its tasks and "done when" here before coding. The user may prefer to use the app for a week or two first: ask.
+1. **M4 task 1: migration 0007** (see the task list in "Current milestone"). Risky change: run `/code-review` as soon as its tests pass.
 2. **M3 hand checks left (user):** clip once on a logged-in LinkedIn job and try a LinkedIn results page (selectors unverified; if empty, tell Claude and fix `extension/src/sites.ts`), and try "Fill this form" on one real application form. Working and confirmed live by the user: site address and token, JobStreet clip, JobStreet bulk save. After the last two commits the user should rebuild (`cd extension; npm run build`), reload the extension at `edge://extensions`, and run **Save all** again on the same JobStreet search to fill the old rows' blank posted dates; off-topic rows already in the Feed need dismissing by hand (or ask Claude to delete the bulk-saved JobStreet rows that miss the keywords).
 3. Look at the scheduled Actions runs once: `Ingest` (every 6 h, with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 4. Open the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
@@ -21,11 +21,26 @@
 
 ---
 
-## Current milestone: M4 — AI assistant & email sync
+## Current milestone: M4 — Job recommender
 
-**Status:** not planned yet. Plan it in plan mode (see "Next up"), then list its tasks here with a "done when" each.
+**Status:** planned 2026-12-21, approved, not started. Task 1 is next.
 
-**Goal:** less application effort and automated status updates. Spec: `docs/prd.md` section 6 (M4): AI job match and summarizer, CV and cover-letter tailoring, optional Gmail/email parser. Constraint: $0, no credit card (see the $0 model question in "Next up").
+**Goal:** rank the Feed by fit with the user, and learn from their own Save/Dismiss/stage history; a portfolio piece too. $0, no API. Gmail parser and CV/cover-letter tailoring moved to M5.
+
+**Design:** two stages. (1) Content score: cosine similarity between a job embedding and the match profile (fastembed, `paraphrase-multilingual-MiniLM-L12-v2`, 384 dims, stored in pgvector on Neon). (2) A learned ranker (logistic regression) trained on `job_events`; final score `(1-w)*content + w*learned`, `w = min(1, labels/200)`. Rules flag hidden limits ("US only", EST/PST hours). Offline evaluation reports NDCG@10, P@10 and AUC against newest-first, keyword count and content-only. Match profile (skills + short summary, no contact details) lives in Settings (Neon). New uv project `recsys/` on **Python 3.14**: onnxruntime has no 3.15 wheels and fastembed pins tokenizers below 1.0 (re-check; move to 3.15 when both support it).
+
+**Tasks** (each ends with tests, ruff, lint, typecheck green):
+1. **Migration 0007 (risky, `/code-review`).** `CREATE EXTENSION vector`; `jobs`: `embedding vector(384)`, `match_score real`, `match_reasons text[]`, `restriction_note text`; `search_preferences`: `match_skills text[]`, `match_summary text`; tables `job_events` (job FK cascade, kind `open|save|dismiss|stage`, detail, at) and `ranker_models` (trained_at, n_labels, weights jsonb, metrics jsonb); backfill save/dismiss events from `feed_status`; then `drizzle-kit pull`. *Done when:* upgrade and downgrade pass on Neon, `test_schema` covers the new columns, the pull is committed.
+2. **Event logging (web).** `saveJob`/`dismissJob` write an event in the same batch; Board stage moves write `stage`; a click on an original link sends a beacon to `/api/events` (href stays the original). *Done when:* action and route tests pass and a click in Edge writes an `open` row.
+3. **Match profile in Settings.** Skills list + summary box, capped length, no contact fields. *Done when:* settings tests pass and it saves in Edge.
+4. **Content scoring (`recsys/`).** `jobhub-rank` embeds jobs without an embedding (title, company, location, snippet), scores by cosine similarity to the profile, writes reasons (profile skills found in the text) and rule-based `restriction_note`. *Done when:* unit tests pass with a fake embedder, a real run scores every job on Neon, and the user has reviewed the top 10 and bottom 10.
+5. **Learned ranker.** Logistic regression on events (applied/stage > saved > open > dismissed). Features: content similarity, skill overlap, seniority/location/salary fit vs Settings, source, age, restriction flag, similarity to saved minus dismissed. Retrains when the stored model is over 7 days old; weights to `ranker_models`. *Done when:* a test shows it learns a planted preference in synthetic data and a real run stores a model.
+6. **Offline evaluation.** `jobhub-eval`: time-based split, NDCG@10, P@10, AUC for newest-first, keyword count, content-only, hybrid. *Done when:* metric functions pass hand-computed cases and a real run prints the table.
+7. **Feed UI.** "Newest / Best match" sort, Strong/Maybe/Weak badge (by percentile), "why" line, restriction warning. *Done when:* web tests pass and an Edge check works.
+8. **Actions.** `recsys` step after ingest in `ingest.yml` (uv and model cached), skipped when no new jobs. *Done when:* one manual run is green and its duration is noted (keep Actions minutes low).
+9. **Docs.** `recsys/README.md`: architecture, features, eval table, honest limits (one user, small data); aggregate numbers only, no personal data. *Done when:* it has real numbers and the roadmap has an M5 row.
+
+**Milestone done when:** all tasks done, tests green, `/code-review` on the whole M4 diff.
 
 ---
 
@@ -38,7 +53,8 @@
 | M1 | Core web app, tracker & remote feeds | ✅ done 2026-12-21, live | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
 | M2 | Indonesian, LinkedIn & CPNS/BUMN sources | ✅ done 2026-12-21 | Glints, Kalibrr, Dealls, KitaLulus (browser), LinkedIn (Apify), CPNS/BUMN page watcher, `/health`, failure alerts. JobStreet deferred to M3 | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ✅ done 2026-12-21, live | Clipper, bulk save from results pages, form autofill with human review; local scraper trigger dropped. LinkedIn parts unverified |
-| M4 | AI assistant & email sync | 🔨 next, needs a plan | Match score, CV/cover-letter tailoring, optional Gmail parser; needs a $0 model decision |
+| M4 | Job recommender | 🔨 planned, task 1 next | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
+| M5 | AI assistant & email sync | ⏳ later | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
 
 ---
 
@@ -48,6 +64,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
+| 2026-12-21 | M4 is a recommender (embeddings + learned ranker + offline eval), not an LLM assistant; Gmail parser and CV tailoring move to M5; `recsys/` is its own uv project on Python 3.14; match profile (skills, summary, no contact details) lives in Settings on Neon | The user wants a recommender for their portfolio and no free LLM API exists without a card; onnxruntime has no 3.15 wheels and fastembed needs tokenizers below 1.0; ingest on Actions must read the profile | Free-tier LLM API; fine-tuning BERT now (too few labels); profile synced from the extension; fastembed inside `ingest/` on 3.15 |
 | 2026-12-21 | Bulk save filters titles by the Settings include/exclude keywords (the `filters.py` word rule) and a repeat only fills a blank posted date | A results page lists everything (Accounting Manager, Quantity Surveyor) so it needs the same title filter as the scrapers; refilling dates must never touch status or details | Saving everything and dismissing by hand; overwriting existing rows on repeat |
 | 2026-12-21 | M3 task 9 (local scraper trigger) dropped | A real Edge reads JobStreet search pages fine, but the bulk-save button already turns one click into the same result; a schedule or an inbox table feeding ingest adds a migration and a browser that must stay open | Lightweight alarm that bulk-saves saved search URLs (possible later: `chrome.alarms` + the existing `/api/clip/bulk`); full inbox to ingest |
 | 2026-12-21 | LinkedIn in M3: the extension may read the DOM of a LinkedIn page the user has open and clicked on (`docs/prd.md` risks: "manual browsing + extension clipping when logged in"); it never logs in, never reads cookies, never fetches LinkedIn in the background | That is the user's own browsing, not automation; CLAUDE.md's rule is about scraping and sessions | Guest pages only (cannot see logged-in listings) |
