@@ -95,7 +95,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                       <Link
                         href={`/jobs/${job.id}`}
                         data-act="detail"
-                        className="-my-2.5 inline-flex items-center py-2.5 font-medium leading-snug hover:text-primary md:my-0 md:py-0"
+                        className="-my-3 inline-flex items-center py-3 font-medium leading-snug hover:text-primary md:my-0 md:py-0"
                       >
                         {job.title}
                       </Link>
