@@ -69,6 +69,25 @@ class DbStore:
                 added.append(job)
         return added
 
+    def get_snapshot(self, url: str) -> tuple[str, str] | None:
+        """The stored (hash, text) of a watched page."""
+        s = db.page_snapshots
+        with self.engine.connect() as connection:
+            row = connection.execute(
+                select(s.c.content_hash, s.c.text).where(s.c.url == url)
+            ).first()
+        return (row.content_hash, row.text) if row else None
+
+    def save_snapshot(self, watch, content_hash: str, text: str, changed: bool) -> None:
+        values = {"name": watch.name, "content_hash": content_hash, "text": text}
+        statement = insert(db.page_snapshots).values(url=watch.url, **values)
+        update = values | {"checked_at": func.now()}
+        if changed:
+            update["changed_at"] = func.now()
+        statement = statement.on_conflict_do_update(index_elements=["url"], set_=update)
+        with self.engine.begin() as connection:
+            connection.execute(statement)
+
     def record_run(self, run: Run) -> None:
         with self.engine.begin() as connection:
             connection.execute(db.scrape_runs.insert().values(asdict(run)))

@@ -54,6 +54,7 @@ def test_migration_turns_on_linkedin():
 
 
 def test_migration_creates_the_page_snapshots_table():
-    sql = render_migration_sql()
-    assert "CREATE TABLE page_snapshots (" in sql
-    assert "url TEXT NOT NULL" in sql
+    block = render_migration_sql().split("CREATE TABLE page_snapshots (")[1].split(");")[0]
+    for column in ("url TEXT NOT NULL", "content_hash TEXT NOT NULL", "text TEXT NOT NULL"):
+        assert column in block
+    assert "PRIMARY KEY (url)" in block

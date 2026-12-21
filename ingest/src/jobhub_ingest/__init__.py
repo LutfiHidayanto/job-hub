@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 import httpx
 
-from . import health
+from . import health, watch
 from .db import make_engine
 from .discord import DiscordError, job_messages, post, text_messages
 from .models import Job
@@ -82,6 +82,22 @@ def alert_by_track(client: httpx.Client, environ: Mapping[str, str], jobs: list[
     return sent
 
 
+def alert_changes(client: httpx.Client, webhook: str | None, changes: list[watch.Change]) -> bool:
+    """Posts changed CPNS/BUMN pages; False when Discord refused (they won't be sent again)."""
+    if not changes:
+        return True
+    if not webhook:
+        log.warning("DISCORD_WEBHOOK_CPNS_BUMN is not set, %d change(s) unreported", len(changes))
+        return True
+    try:
+        for message in watch.messages(changes):
+            post(client, webhook, message)
+    except DiscordError as error:
+        log.error("%s", error)
+        return False
+    return True
+
+
 def report_problems(client: httpx.Client, webhook: str | None, store: DbStore) -> None:
     """Posts newly broken sources to #deadlines-and-health. Never fails the run."""
     try:
@@ -112,6 +128,9 @@ def main() -> None:
         added = run_all(due, client, store, store.load_preferences(), rates)
         log.info("added %d new job(s)", len(added))
         sent = alert_by_track(client, os.environ, added)
+        if not daily:
+            changes = watch.run_watches(client, store, watch.WATCHES)
+            sent &= alert_changes(client, os.environ.get("DISCORD_WEBHOOK_CPNS_BUMN"), changes)
         report_problems(client, os.environ.get("DISCORD_WEBHOOK_DEADLINES"), store)
     if not sent:
         raise SystemExit(1)
