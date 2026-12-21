@@ -29,7 +29,7 @@ function bulk(body: unknown, authorization: string | null = `Bearer ${TOKEN}`) {
 }
 
 /** A database that records the insert and says how many rows it really added. */
-function mockDb(added: number, prefs = { includeKeywords: [""], excludeKeywords: [""] }) {
+function mockDb(added: number, updated = 0, prefs = { includeKeywords: [""], excludeKeywords: [""] }) {
   const seen: { sql: string; params: unknown[] }[] = [];
   const db = drizzle.mock();
   const insert = db.insert.bind(db);
@@ -39,15 +39,15 @@ function mockDb(added: number, prefs = { includeKeywords: [""], excludeKeywords:
       const builder = insert(table) as unknown as { values: (v: never) => unknown };
       const values = builder.values.bind(builder);
       builder.values = ((v: never) => {
-        const query = values(v) as { onConflictDoNothing: (c: never) => { returning: (r: never) => { toSQL: () => (typeof seen)[number] } } };
-        const chain = query.onConflictDoNothing.bind(query);
-        query.onConflictDoNothing = ((c: never) => {
+        const query = values(v) as { onConflictDoUpdate: (c: never) => { returning: (r: never) => { toSQL: () => (typeof seen)[number] } } };
+        const chain = query.onConflictDoUpdate.bind(query);
+        query.onConflictDoUpdate = ((c: never) => {
           const next = chain(c);
           const returning = next.returning.bind(next);
           next.returning = ((r: never) => {
             const final = returning(r);
             seen.push(final.toSQL());
-            return Promise.resolve(Array.from({ length: added }, (_, i) => ({ id: i + 1 })));
+            return Promise.resolve([...Array.from({ length: added }, () => ({ inserted: true })), ...Array.from({ length: updated }, () => ({ inserted: false }))]);
           }) as never;
           return next;
         }) as never;
@@ -90,24 +90,26 @@ describe("POST /api/clip/bulk", () => {
   it("takes exactly 100 jobs", async () => {
     mockDb(100);
     const response = await bulk({ jobs: Array.from({ length: 100 }, (_, i) => item(i)) });
-    expect(await response.json()).toEqual({ received: 100, skipped: 0, offTopic: 0, added: 100 });
+    expect(await response.json()).toEqual({ received: 100, skipped: 0, offTopic: 0, added: 100, updated: 0 });
   });
 
   it("adds new jobs to the Feed, skips bad ones and reports how many were really new", async () => {
     const seen = mockDb(1);
     const response = await bulk({ jobs: [item(1), item(2), { ...item(3), url: "javascript:x" }, "junk", { ...item(5), title: " " }] });
-    expect(await response.json()).toEqual({ received: 5, skipped: 3, offTopic: 0, added: 1 });
+    expect(await response.json()).toEqual({ received: 5, skipped: 3, offTopic: 0, added: 1, updated: 0 });
     expect(seen).toHaveLength(1);
-    // Never overwrites a job that is already there, whatever its status.
-    expect(seen[0].sql).toContain('on conflict ("dedupe_hash") do nothing');
+    // A job already there keeps its status and details: the only update is a missing posted date.
+    expect(seen[0].sql).toContain('on conflict ("dedupe_hash") do update set "posted_at" = excluded.posted_at');
+    expect(seen[0].sql).toContain("is null and excluded.posted_at is not null");
+    expect(seen[0].sql).not.toContain("feed_status\" =");
     expect(seen[0].params).toEqual(expect.arrayContaining(["jobstreet", "id_private", "new", "Dev 1", "Dev 2"]));
   });
 
   it("skips jobs whose title doesn't fit the Settings keywords, and says how many", async () => {
-    const seen = mockDb(1, { includeKeywords: ["Web Developer"], excludeKeywords: ["Intern"] });
+    const seen = mockDb(1, 0, { includeKeywords: ["Web Developer"], excludeKeywords: ["Intern"] });
     const titles = ["Web Developer", "Accounting Manager", "Web Developer Intern"];
     const response = await bulk({ jobs: titles.map((title, i) => ({ ...item(i), title })) });
-    expect(await response.json()).toEqual({ received: 3, skipped: 0, offTopic: 2, added: 1 });
+    expect(await response.json()).toEqual({ received: 3, skipped: 0, offTopic: 2, added: 1, updated: 0 });
     expect(seen[0].params).toContain("Web Developer");
     expect(seen[0].params).not.toContain("Accounting Manager");
   });
@@ -120,8 +122,14 @@ describe("POST /api/clip/bulk", () => {
     expect(seen[0].params).not.toContain("yesterday");
   });
 
+  it("counts a job that only got its posted date filled in as updated, not added", async () => {
+    mockDb(1, 2);
+    const response = await bulk({ jobs: [item(1), item(2), item(3)] });
+    expect(await response.json()).toEqual({ received: 3, skipped: 0, offTopic: 0, added: 1, updated: 2 });
+  });
+
   it("does not touch the database when every job is unreadable", async () => {
-    expect(await (await bulk({ jobs: [{ url: "nope" }] })).json()).toEqual({ received: 1, skipped: 1, offTopic: 0, added: 0 });
+    expect(await (await bulk({ jobs: [{ url: "nope" }] })).json()).toEqual({ received: 1, skipped: 1, offTopic: 0, added: 0, updated: 0 });
     expect(getDb).not.toHaveBeenCalled();
   });
 

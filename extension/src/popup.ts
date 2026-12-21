@@ -99,8 +99,8 @@ async function main() {
         .catch(() => ({ ok: false, error: "The extension didn't answer. Try again." }));
       bulk.disabled = false;
       if (!result.ok) return show(result.error, true);
-      const already = result.received - result.skipped - result.offTopic - result.added;
-      show(`Added ${result.added} new to the Feed; ${already} were already there; ${result.offTopic} didn't match your keywords.`);
+      const already = result.received - result.skipped - result.offTopic - result.added - result.updated;
+      show(`Added ${result.added} new to the Feed; ${already} were already there${result.updated ? ` (${result.updated} got a missing posted date)` : ""}; ${result.offTopic} didn't match your keywords.`);
     };
   }
   for (const name of FIELDS) $<HTMLInputElement>(name).value = clip[name];

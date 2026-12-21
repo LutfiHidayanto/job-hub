@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+
 import { getDb } from "@/db";
 import { jobs, searchPreferences } from "@/db/schema";
 import { dedupeHash } from "./dedupe";
@@ -44,10 +46,13 @@ export async function filterByKeywords(listed: Listed[]): Promise<{ kept: Listed
   return { kept, offTopic: listed.length - kept.length };
 }
 
-/** Adds the jobs to the Feed as new. A job already there, in any status, is left as it is. */
-export async function saveBulk(listed: Listed[]): Promise<number> {
-  if (listed.length === 0) return 0;
-  const added = await getDb()
+/**
+ * Adds the jobs to the Feed as new. A job already there keeps its status and details;
+ * the only thing a repeat adds is a posted date it was missing.
+ */
+export async function saveBulk(listed: Listed[]): Promise<{ added: number; updated: number }> {
+  if (listed.length === 0) return { added: 0, updated: 0 };
+  const rows = await getDb()
     .insert(jobs)
     .values(
       listed.map((job) => ({
@@ -62,7 +67,14 @@ export async function saveBulk(listed: Listed[]): Promise<number> {
         feedStatus: "new",
       })),
     )
-    .onConflictDoNothing({ target: jobs.dedupeHash })
-    .returning({ id: jobs.id });
-  return added.length;
+    .onConflictDoUpdate({
+      target: jobs.dedupeHash,
+      set: { postedAt: sql`excluded.posted_at` },
+      // Only a job with no date yet, and only when this save has one.
+      setWhere: sql`${jobs.postedAt} is null and excluded.posted_at is not null`,
+    })
+    // A row Postgres just inserted has xmax 0; one it updated does not.
+    .returning({ inserted: sql<boolean>`(xmax = 0)` });
+  const inserted = rows.filter((row) => row.inserted).length;
+  return { added: inserted, updated: rows.length - inserted };
 }

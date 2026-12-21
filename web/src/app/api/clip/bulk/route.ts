@@ -20,8 +20,8 @@ export async function POST(request: Request): Promise<Response> {
   const listed = parseBulk(items);
   try {
     const { kept, offTopic } = await filterByKeywords(listed);
-    const added = await saveBulk(kept);
-    return Response.json({ received: items.length, skipped: items.length - listed.length, offTopic, added });
+    const { added, updated } = await saveBulk(kept);
+    return Response.json({ received: items.length, skipped: items.length - listed.length, offTopic, added, updated });
   } catch (error) {
     console.error("Bulk clip not saved:", error instanceof Error ? error.message : "unknown error");
     return Response.json({ error: "Could not save" }, { status: 500 });

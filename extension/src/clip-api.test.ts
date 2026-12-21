@@ -53,7 +53,7 @@ describe("sendBulk", () => {
 
   it("posts the jobs and returns the counts", async () => {
     const fetchFn = reply(200, { received: 1, skipped: 0, offTopic: 0, added: 1 });
-    expect(await sendBulk(settings, jobs, fetchFn)).toEqual({ ok: true, received: 1, skipped: 0, offTopic: 0, added: 1 });
+    expect(await sendBulk(settings, jobs, fetchFn)).toEqual({ ok: true, received: 1, skipped: 0, offTopic: 0, updated: 0, added: 1 });
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://hub.example/api/clip/bulk");
     expect(JSON.parse(init.body as string)).toEqual({ jobs });
