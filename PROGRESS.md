@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M2 slice 2b, task 4 (wrap-up):** `/code-review` of 0004/0005 + the sources, a real daily run on Neon, check the Apify usage page (about $0.04 so far from tests). Then slice 3. Tasks below. Plan file: `C:\Users\lutfi\.claude2\plans\floating-doodling-meteor-of-f90546ef-f715-4234-acc3-f9cd75c2294f.md`.
+1. **M2 slice 3, task 1:** `0004`-style migration for `page_snapshots` is now **0006**. Tasks in the slice 3 section below. Check the Apify usage page once (tests plus one daily run, about $0.10). Plan file: `C:\Users\lutfi\.claude2\plans\floating-doodling-meteor-of-f90546ef-f715-4234-acc3-f9cd75c2294f.md`.
 2. Check the next scheduled Ingest run on Actions (first with the new sources and both Discord channels). Slice 1 is pushed and both CIs passed.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
@@ -52,13 +52,13 @@ Apify Free plan: no card, $5 credit a month, pauses when used up. Actor `curly/l
 1. [x] **Local browser spike** (Edge, home IP, honest headless, no stealth): **JobStreet blocked** (Cloudflare "Sorry, you have been blocked", 403, even in a real browser; no workaround attempted; deferred to M3). **KitaLulus renders**: `https://www.kitalulus.com/lowongan?keyword=developer` shows 30 job cards per page; each is `a[href^="/lowongan/detail/<slug>"]` with `h3[title]` = title, first `p[title]` = company, second `p[title]` = "Kota X, Province", then education, salary ("Dapat Dinegosiasikan" or a figure) and posted date as plain text. No JSON-LD. (The site also calls its own GraphQL at gql.kitalulus.com; not used.) A keyword with no match shows recommended jobs, so the title filter must run on our side.
 2. [x] **KitaLulus module** (`sources/kitalulus.py`, Playwright; optional `browser` extra, Playwright 1.66.1 installs on Python 3.15). Decided: a daily Actions job (`ingest-daily.yml`, `JOBHUB_DAILY=1`, cached Chromium); `Source.daily` keeps it out of the 6-hourly run. Migration 0004 applied on Neon. Real dry run: 50 listings, 0 errors, 12 matching. Run on Actions 2026-12-21 (manual dispatch): success, 50 found, 11 new, about 2 minutes. Locally set `JOBHUB_BROWSER_CHANNEL=msedge` to use Edge.
 3. [x] **LinkedIn via Apify** (`sources/linkedin.py`, Actor `datasiphon/linkedin-jobs-scraper`, $0.002 per job, plain httpx, `APIFY_TOKEN`; Apify account is on the Free plan with a hard $5 cap). The first choice `curly/...` needs a company page (no keyword search); `datasiphon` searches by keyword + location. Daily run: 11 terms, internship/entry level, past 24 hours, at most 5 per search and 55 per run (about $0.11 worst case a day). Real dry run: 38 listings, 0 errors, 10 matching. Migration 0005 applied. **JobStreet: tried** `scrapersdelight/jobstreet-jobs-scraper` twice on the Free plan: 0 items, the Actor's own log shows HTTP 403 from JobStreet; $0 spent; no proxy tricks tried; deferred to M3.
-4. [ ] **Wrap up:** migration enabling the new sources (`/code-review`), `SOURCE_NAMES` (web + `discord.py`), update this file.
+4. [x] **Wrap up:** migrations 0004/0005 applied, `SOURCE_NAMES` updated, `/code-review` done (fixed: country-only LinkedIn locations no longer guessed remote, one failed search no longer skips the rest, salary/URL/date nits). Pushed; daily workflow run by hand on Actions: success, LinkedIn 38 found / 11 new, KitaLulus 50 found / 0 new (11 added in the earlier run). Slice 2b done.
 
 ### Slice 3: CPNS/BUMN page watcher (planned 2026-12-21, after 2b)
 
 No portal gives a job list as data. Watch a few public pages and alert **#cpns-bumn** when the text changes; no rows in the jobs feed.
 
-1. [ ] `0004_page_snapshots` migration + `db.py` + drizzle pull (`/code-review`).
+1. [ ] `0006_page_snapshots` migration + `db.py` + drizzle pull (`/code-review`).
 2. [ ] `watch.py` (`extract_text`, `changed_lines`, `DbStore` snapshots; first sight silent) with tests.
 3. [ ] Pages: SSCASN home, ASN Karier home, FHCI agenda, Bank Mandiri career, Pegadaian karir; two fetches minutes apart must hash equal.
 4. [ ] Wire into `jobhub-ingest`: a `scrape_runs` row per page (`watch-<name>`), alert to `DISCORD_WEBHOOK_CPNS_BUMN`, `ingest.yml`. User creates the channel and secret.
