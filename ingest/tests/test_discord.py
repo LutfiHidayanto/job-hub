@@ -99,3 +99,13 @@ def test_one_refused_message_does_not_drop_the_rest():
 def test_an_overlong_link_is_left_out_of_the_embed():
     [message] = discord.job_messages([job(apply_url="https://example.com/" + "u" * 2100)])
     assert "url" not in message["embeds"][0]
+
+
+def test_a_local_job_shows_its_work_mode_and_place():
+    [message] = discord.job_messages(
+        [job(source="glints", track="id_private", work_mode="hybrid",
+             location="Bandung, Jawa Barat")]
+    )
+    [embed] = message["embeds"]
+    assert embed["description"].startswith("Acme · Hybrid, Bandung, Jawa Barat · ")
+    assert embed["fields"][0]["value"] == "[Glints](https://example.com/1)"

@@ -10,7 +10,7 @@ import {
   LEVELS,
   PAGE_LIMIT,
   parseFilters,
-  REGIONS,
+  FEED_REGIONS,
   SOURCE_NAMES,
   TABS,
   type FeedFilters,
@@ -73,7 +73,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                   <div className="text-xs text-muted-foreground">{job.company}</div>
                 </td>
                 <td className="max-w-64 px-2 py-1">
-                  {REGIONS[job.geoEligibility ?? ""] ?? "—"}
+                  {FEED_REGIONS[job.geoEligibility ?? ""] ?? "—"}
                   <div className="truncate text-xs text-muted-foreground" title={job.location ?? ""}>
                     {job.location}
                   </div>
@@ -116,7 +116,7 @@ function Filters({ filters }: { filters: FeedFilters }) {
   const field = "h-8 rounded-md border bg-background px-2 text-sm";
   const selects = [
     { name: "source", all: "All sources", options: SOURCE_NAMES },
-    { name: "region", all: "All regions", options: REGIONS },
+    { name: "region", all: "All regions", options: FEED_REGIONS },
     { name: "level", all: "All levels", options: LEVELS },
   ] as const;
 

@@ -10,10 +10,22 @@ from .discord import DiscordError, job_messages, post
 from .models import Job
 from .money import fetch_rates
 from .runner import run_all
-from .sources import himalayas, jobicy, remoteok, remotive, weworkremotely
+from .sources import (
+    dealls,
+    glints,
+    himalayas,
+    jobicy,
+    kalibrr,
+    remoteok,
+    remotive,
+    weworkremotely,
+)
 from .store import DbStore
 
-SOURCES = [m.SOURCE for m in (himalayas, jobicy, remotive, remoteok, weworkremotely)]
+SOURCES = [
+    m.SOURCE
+    for m in (himalayas, jobicy, remotive, remoteok, weworkremotely, glints, kalibrr, dealls)
+]
 
 log = logging.getLogger(__name__)
 

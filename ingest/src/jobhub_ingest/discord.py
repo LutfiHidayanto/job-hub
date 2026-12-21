@@ -12,6 +12,9 @@ SOURCE_NAMES = {
     "remotive": "Remotive",
     "remoteok": "Remote OK",
     "weworkremotely": "We Work Remotely",
+    "glints": "Glints",
+    "kalibrr": "Kalibrr",
+    "dealls": "Dealls",
 }
 _REGIONS = {"global": "Global", "apac": "APAC", "id": "Indonesia"}
 MAX_JOBS = 50
@@ -52,7 +55,10 @@ def _embed(job: Job) -> dict:
         salary = f"Rp {job.salary_monthly_idr:,} / month".replace(",", ".")
     else:
         salary = _cut(job.salary_raw or "Not stated", 80)
-    region = _REGIONS.get(job.geo_eligibility or "", "Unknown")
+    if job.geo_eligibility == "onsite":
+        region = _cut(f"{job.work_mode.capitalize()}, {job.location or 'location not stated'}", 80)
+    else:
+        region = _REGIONS.get(job.geo_eligibility or "", "Unknown")
     embed = {
         "title": _cut(job.title, 150),
         "description": _cut(f"{_cut(job.company, 80)} · {region} · {salary}", 200),

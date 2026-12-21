@@ -37,3 +37,9 @@ def test_neon_urls_use_psycopg():
     assert db.database_url("postgresql://u:p@h/d") == "postgresql+psycopg://u:p@h/d"
     assert db.database_url("postgres://h/d") == "postgresql+psycopg://h/d"
     assert db.database_url("postgresql+psycopg://h/d") == "postgresql+psycopg://h/d"
+
+
+def test_migration_turns_on_the_indonesian_sources_without_doubling_them():
+    sql = render_migration_sql()
+    assert "ARRAY['glints', 'kalibrr', 'dealls']" in sql
+    assert "WHERE s <> ALL (enabled_sources)" in sql

@@ -14,9 +14,16 @@ export const SOURCE_NAMES: Record<string, string> = {
   remotive: "Remotive",
   remoteok: "Remote OK",
   weworkremotely: "We Work Remotely",
+  glints: "Glints",
+  kalibrr: "Kalibrr",
+  dealls: "Dealls",
 };
 
+/** Where a remote job can be worked from; the choices in Settings. */
 export const REGIONS: Record<string, string> = { global: "Global", apac: "APAC", id: "Indonesia" };
+
+/** What the feed shows and filters by: REGIONS plus jobs tied to a place. */
+export const FEED_REGIONS: Record<string, string> = { ...REGIONS, onsite: "Onsite / hybrid" };
 
 export const LEVELS: Record<string, string> = {
   intern: "Intern",
@@ -53,7 +60,7 @@ export function parseFilters(params: SearchParams): FeedFilters {
     tab: TABS.some((t) => t.value === tab) ? tab : "",
     q: read("q").slice(0, 100),
     source: known("source", SOURCE_NAMES),
-    region: known("region", REGIONS),
+    region: known("region", FEED_REGIONS),
     level: known("level", LEVELS),
   };
 }
