@@ -15,8 +15,8 @@ from ..runner import Source
 
 log = logging.getLogger(__name__)
 API = "https://api.sejutacita.id/v1/explore-job/job"
-TERMS = ["developer", "engineer", "software", "programmer", "data", "qa", "devops", "it support",
-         "management trainee"]
+TERMS = ["developer", "engineer", "software", "programmer", "data", "machine learning", "ai", "qa",
+         "devops", "it support", "management trainee"]
 PAGE_SIZE = 50  # the API's maximum is 55
 MAX_PAGES = 2
 DELAY = 1.0  # seconds between requests

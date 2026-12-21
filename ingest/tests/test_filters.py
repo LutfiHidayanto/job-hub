@@ -85,3 +85,11 @@ def test_blank_locations_mean_no_filter():
     prefs = Preferences.model_validate({"locations": [""]})
     assert prefs.locations == []
     assert matches(_local("Medan"), prefs)
+
+
+def test_the_board_searches_cover_data_science_and_ai():
+    from jobhub_ingest.sources import dealls, nextdata
+
+    for term in ("data scientist", "machine learning", "ai engineer"):
+        assert term in nextdata.KEYWORDS
+    assert {"data", "machine learning", "ai"} <= set(dealls.TERMS)
