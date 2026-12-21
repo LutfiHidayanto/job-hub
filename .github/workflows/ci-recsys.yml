@@ -1,0 +1,29 @@
+name: CI recsys
+on:
+  push:
+    branches: [main]
+    paths: ["recsys/**", ".github/workflows/ci-recsys.yml"]
+  pull_request:
+    paths: ["recsys/**", ".github/workflows/ci-recsys.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: ci-recsys-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: recsys
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: recsys/uv.lock
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      # The tests use a fake embedder, so no model is downloaded.
+      - run: uv run pytest -q

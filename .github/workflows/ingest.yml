@@ -1,5 +1,5 @@
 name: Ingest
-# Runs jobhub-ingest every 6 hours.
+# Runs jobhub-ingest every 6 hours, then re-scores the jobs for the recommender (recsys/).
 on:
   schedule:
     - cron: "17 */6 * * *"
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: ingest
@@ -20,7 +20,9 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-          cache-dependency-glob: ingest/uv.lock
+          cache-dependency-glob: |
+            ingest/uv.lock
+            recsys/uv.lock
       - run: uv run --locked --no-dev jobhub-ingest
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -28,3 +30,17 @@ jobs:
           DISCORD_WEBHOOK_DEADLINES: ${{ secrets.DISCORD_WEBHOOK_DEADLINES }}
           DISCORD_WEBHOOK_CPNS_BUMN: ${{ secrets.DISCORD_WEBHOOK_CPNS_BUMN }}
           DISCORD_WEBHOOK_ID_PRIVATE: ${{ secrets.DISCORD_WEBHOOK_ID_PRIVATE }}
+      # Scores run after the alerts, and a failure here must not fail the ingest.
+      - uses: actions/cache@v6
+        if: ${{ !cancelled() }}
+        with:
+          path: ${{ runner.temp }}/fastembed
+          key: fastembed-paraphrase-multilingual-minilm-l12-v2
+      - name: Score jobs for the recommender
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        working-directory: recsys
+        run: uv run --locked --no-dev jobhub-rank
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FASTEMBED_CACHE_PATH: ${{ runner.temp }}/fastembed

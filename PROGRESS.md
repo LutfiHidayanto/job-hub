@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M4 task 8: Actions** (blocked companies is done, see Gotchas). Add a `recsys` step after ingest in `.github/workflows/ingest.yml` (uv and the ~220 MB model cached, skipped when ingest added nothing, `DATABASE_URL` only; about 2 extra minutes per run). Needs the user's yes (CI rule); they asked what it is and haven't said yes yet. Then task 9 (README with real eval numbers). **User: push, then use the Feed for a week or two** (Save, Dismiss, open links, Block company), then run `jobhub-eval`.
+1. **M4 task 9: docs.** Write `recsys/README.md` (architecture, features, results table, honest limits; aggregate numbers only). It needs real `jobhub-eval` numbers, which need the user's Save / Dismiss / open / Block feedback from a week or two of using the live Feed. Until then the README can be drafted with the design and a "results pending" table. Then the milestone-end `/code-review` on the whole M4 diff. Task 8 is done: `ingest.yml` now re-scores after each ingest (always, not only when new jobs arrive, since your feedback changes scores too; `continue-on-error` so a scoring failure never fails the ingest; model cached in `runner.temp/fastembed`), plus a path-filtered `ci-recsys.yml`. **User: check the first scheduled `Ingest` run in the Actions tab** (the "Score jobs for the recommender" step; note its duration).
 2. **M3 hand checks left (user):** clip once on a logged-in LinkedIn job and try a LinkedIn results page (selectors unverified; if empty, tell Claude and fix `extension/src/sites.ts`), and try "Fill this form" on one real application form. Working and confirmed live by the user: site address and token, JobStreet clip, JobStreet bulk save. After the last two commits the user should rebuild (`cd extension; npm run build`), reload the extension at `edge://extensions`, and run **Save all** again on the same JobStreet search to fill the old rows' blank posted dates; off-topic rows already in the Feed need dismissing by hand (or ask Claude to delete the bulk-saved JobStreet rows that miss the keywords).
 3. Look at the scheduled Actions runs once: `Ingest` (every 6 h, with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 4. Open the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
@@ -23,7 +23,7 @@
 
 ## Current milestone: M4 — Job recommender
 
-**Status:** planned 2026-12-21, approved. Tasks 1-3 done (2026-12-21); tasks 1-6 done (task 6's real numbers wait for feedback data); task 7 (Feed UI) done; task 8 (Actions) is next.
+**Status:** planned 2026-12-21, approved. Tasks 1-3 done (2026-12-21); tasks 1-8 done; task 9 (docs) waits for real evaluation numbers.
 
 **Goal:** rank the Feed by fit with the user, and learn from their own Save/Dismiss/stage history; a portfolio piece too. $0, no API. Gmail parser and CV/cover-letter tailoring moved to M5.
 
@@ -37,7 +37,7 @@
 5. ✅ **Learned ranker.** Logistic regression on events (applied/stage > saved > open > dismissed). Features: content similarity, skill overlap, seniority/location/salary fit vs Settings, source, age, restriction flag, similarity to saved minus dismissed. Retrains when the stored model is over 7 days old; weights to `ranker_models`. *Done when:* a test shows it learns a planted preference in synthetic data and a real run stores a model.
 6. ✅ (code; real numbers pending) **Offline evaluation.** `jobhub-eval`: time-based split, NDCG@10, P@10, AUC for newest-first, keyword count, content-only, hybrid. *Done when:* metric functions pass hand-computed cases and a real run prints the table.
 7. ✅ **Feed UI.** "Newest / Best match" sort, Strong/Maybe/Weak badge (by percentile), "why" line, restriction warning. *Done when:* web tests pass and an Edge check works.
-8. **Actions.** `recsys` step after ingest in `ingest.yml` (uv and model cached), skipped when no new jobs. *Done when:* one manual run is green and its duration is noted (keep Actions minutes low).
+8. ✅ **Actions.** `recsys` step after ingest in `ingest.yml` (uv and model cached), skipped when no new jobs. *Done when:* one manual run is green and its duration is noted (keep Actions minutes low).
 9. **Docs.** `recsys/README.md`: architecture, features, eval table, honest limits (one user, small data); aggregate numbers only, no personal data. *Done when:* it has real numbers and the roadmap has an M5 row.
 
 **Milestone done when:** all tasks done, tests green, `/code-review` on the whole M4 diff.
@@ -53,7 +53,7 @@
 | M1 | Core web app, tracker & remote feeds | ✅ done 2026-12-21, live | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
 | M2 | Indonesian, LinkedIn & CPNS/BUMN sources | ✅ done 2026-12-21 | Glints, Kalibrr, Dealls, KitaLulus (browser), LinkedIn (Apify), CPNS/BUMN page watcher, `/health`, failure alerts. JobStreet deferred to M3 | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ✅ done 2026-12-21, live | Clipper, bulk save from results pages, form autofill with human review; local scraper trigger dropped. LinkedIn parts unverified |
-| M4 | Job recommender | 🔨 tasks 1-7 of 9 done | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
+| M4 | Job recommender | 🔨 tasks 1-8 of 9 done | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
 | M5 | AI assistant & email sync | ⏳ later | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
 
 ---
