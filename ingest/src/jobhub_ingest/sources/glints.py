@@ -38,7 +38,7 @@ def _location(item: dict) -> str:
     place = item["location"]
     # The listing's district, then its city and province.
     parents = [p["name"] for p in place.get("parents") or [] if p.get("level") in (2, 3)]
-    return ", ".join([place["name"], *parents])
+    return ", ".join(dict.fromkeys([place["name"], *parents]))
 
 
 def parse(item: dict) -> RawJob:

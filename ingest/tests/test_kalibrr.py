@@ -69,3 +69,11 @@ def test_skips_jobs_in_other_countries():
     data = {"props": {"pageProps": {"jobs": [abroad, local]}}}
     (job,) = jobs(SOURCE, lambda r: page(data))
     assert job.location == "Bandung"
+
+
+def test_a_malformed_date_costs_only_the_deadline():
+    item = FIXTURE["props"]["pageProps"]["jobs"][4] | {"applicationEndDate": "2026-12-24T00:00:00"}
+    item["activationDate"] = "2026-12-01T00:00:00+00:00"
+    data = {"props": {"pageProps": {"jobs": [item]}}}
+    (job,) = jobs(SOURCE, lambda r: page(data))
+    assert job.deadline_at is None

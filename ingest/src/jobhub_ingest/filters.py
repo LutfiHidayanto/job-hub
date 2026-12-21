@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from .models import Job
 from .normalize import canonical, place_matches
@@ -17,6 +17,12 @@ class Preferences(BaseModel):
     remote_regions: list[str] = []
     min_salary_idr: int | None = None
     enabled_sources: list[str] = []
+
+    @field_validator("locations", mode="after")
+    @classmethod
+    def _drop_blanks(cls, places: list[str]) -> list[str]:
+        """A fresh database stores [""] for "none set", which must mean no filter."""
+        return [place for place in places if place.strip()]
 
 
 def _mentions(title: str, keyword: str) -> bool:

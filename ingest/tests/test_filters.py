@@ -79,3 +79,9 @@ def test_local_jobs_still_respect_keywords_and_level():
     assert not matches(_local("Jakarta", title="Marketing Manager"), prefs)
     assert not matches(_local("Jakarta", title="Senior Backend Developer"), prefs)
     assert matches(_local("Jakarta", title="Junior Backend Developer"), prefs)
+
+
+def test_blank_locations_mean_no_filter():
+    prefs = Preferences.model_validate({"locations": [""]})
+    assert prefs.locations == []
+    assert matches(_local("Medan"), prefs)

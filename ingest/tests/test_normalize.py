@@ -103,3 +103,12 @@ def test_onsite_and_remote_listing_do_not_share_a_hash():
     remote = normalize(raw_job(regions=["Worldwide"]), {})
     local = normalize(raw_job(track="id_private", work_mode="onsite", location="Jakarta"), {})
     assert remote.dedupe_hash != local.dedupe_hash
+
+
+def test_onsite_hash_tells_cities_in_one_province_apart():
+    def hash_of(location):
+        raw = raw_job(track="id_private", work_mode="onsite", location=location)
+        return normalize(raw, {}).dedupe_hash
+
+    assert hash_of("Bandung, Jawa Barat") != hash_of("Depok, Jawa Barat")
+    assert hash_of("Bandung, Jawa Barat") == hash_of("Kota Bandung")

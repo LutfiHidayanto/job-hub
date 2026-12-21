@@ -44,7 +44,10 @@ def _deadline(item: dict) -> str | None:
     start, end = item.get("activationDate"), item.get("applicationEndDate")
     if not (start and end):
         return None
-    gap = datetime.fromisoformat(end) - datetime.fromisoformat(start)
+    try:
+        gap = datetime.fromisoformat(end) - datetime.fromisoformat(start)
+    except (TypeError, ValueError):
+        return None  # a bad date only costs the deadline, not the job
     return end if gap <= MAX_REAL_DEADLINE else None
 
 

@@ -72,9 +72,14 @@ def place_key(location: str | None) -> str:
     """The same city under different spellings gets one key, for the dedupe hash."""
     if not location:
         return ""
-    for key, aliases in PLACE_ALIASES.items():
-        if any(_mentions_place(location, name) for name in [key, *aliases]):
-            return key
+    # Listings give the city before the province, so the first part that names a place wins.
+    for part in location.split(","):
+        for key, aliases in PLACE_ALIASES.items():
+            for name in (key, *aliases):
+                if _mentions_place(part, name):
+                    # Jakarta's districts and cities are one place; in other provinces,
+                    # Bandung and Depok are different jobs.
+                    return key if key in ("jakarta", "yogyakarta") else canonical(name)
     return canonical(location)
 
 

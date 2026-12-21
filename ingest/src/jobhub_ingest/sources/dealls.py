@@ -1,6 +1,6 @@
 """https://dealls.com, through the public JSON API its own job pages call.
 
-Its catalogue is small and its search wants single words, so a few broad terms are searched,
+Its catalogue is small and its search is literal, so a few broad terms are searched,
 newest first, and filters.matches() does the real selecting.
 """
 

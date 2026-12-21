@@ -1,5 +1,7 @@
 """turn on the Glints, Kalibrr and Dealls sources
 
+Downgrade removes the three sources even where they were already on before the upgrade.
+
 Revision ID: 0003
 Revises: 0002
 """
