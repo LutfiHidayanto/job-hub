@@ -60,7 +60,7 @@ class DbStore:
             rows = connection.execute(
                 text(
                     "SELECT id, title, company, location, description_snippet, seniority, "
-                    "work_mode, geo_eligibility, salary_monthly_idr, posted_at, "
+                    "work_mode, geo_eligibility, salary_monthly_idr, posted_at, created_at, "
                     "embedding::text AS embedding FROM jobs ORDER BY id"
                 )
             ).mappings()
@@ -100,7 +100,7 @@ class DbStore:
     def load_events(self) -> list[dict[str, Any]]:
         with self.engine.connect() as connection:
             rows = connection.execute(
-                text("SELECT job_id, kind, detail FROM job_events")
+                text("SELECT job_id, kind, detail, at FROM job_events")
             ).mappings()
             return [dict(row) for row in rows]
 

@@ -38,10 +38,7 @@ def run(store: Store, embedder: Embedder) -> int:
 
     if not jobs:
         return 0
-    content = best_scores(embedder.embed(facets), np.stack([job["embedding"] for job in jobs]))
-    texts = [job_text(job) for job in jobs]
-    reasons = [matched_skills(skills, text) for text in texts]
-    restrictions = [restriction_note(text) for text in texts]
+    content, reasons, restrictions = signals(jobs, facets, skills, embedder)
 
     labelled = ranker.labels(store.load_events())
     known = {job["id"] for job in jobs}
@@ -81,6 +78,15 @@ def run(store: Store, embedder: Embedder) -> int:
     )
     log.info("scored %d job(s)", len(jobs))
     return len(jobs)
+
+
+def signals(
+    jobs: list[dict], facets: list[str], skills: list[str], embedder: Embedder
+) -> tuple[np.ndarray, list[list[str]], list[str | None]]:
+    """Per job: content score, profile skills it mentions and any location or timezone limit."""
+    content = best_scores(embedder.embed(facets), np.stack([job["embedding"] for job in jobs]))
+    texts = [job_text(job) for job in jobs]
+    return content, [matched_skills(skills, t) for t in texts], [restriction_note(t) for t in texts]
 
 
 def remember_model(store: Store, model: ranker.Model) -> None:
