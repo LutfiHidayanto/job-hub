@@ -5,6 +5,7 @@
  */
 
 import { parseJobPage, type JobDraft } from "../../web/src/lib/job-page";
+import { readSite } from "./sites";
 
 export type Clip = JobDraft & { url: string; track: "remote" | "" };
 
@@ -16,6 +17,7 @@ export function snapshot(doc: Document): string {
 
 /** The draft the popup shows for review. The track stays open unless the page says remote. */
 export function extractClip(doc: Document, url: string): Clip {
-  const draft = parseJobPage(snapshot(doc));
+  // A known site\'s own markup wins where it has a value; dates come only from JSON-LD.
+  const draft = { ...parseJobPage(snapshot(doc)), ...readSite(doc, url) };
   return { ...draft, url, track: draft.remote ? "remote" : "" };
 }
