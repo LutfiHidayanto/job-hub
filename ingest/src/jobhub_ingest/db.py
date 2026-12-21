@@ -58,6 +58,8 @@ jobs = Table(
     Column("match_score", Float),
     Column("match_reasons", ARRAY(Text)),
     Column("restriction_note", Text),
+    # The email to apply to, when the listing asks for applications by email (typed in the web app).
+    Column("apply_email", Text),
 )
 
 pipeline_stages = Table(
@@ -80,6 +82,7 @@ applications = Table(
     Column("next_action_date", Date),
     Column("next_action_note", Text),
     Column("stage_notes", Text),
+    Column("cover_letter", Text),
     _timestamp("updated_at"),
 )
 
@@ -100,6 +103,8 @@ search_preferences = Table(
     Column("match_summary", Text),
     # Companies to warn about: an entry matches when all its words are in the company name.
     Column("blocked_companies", ARRAY(Text), nullable=False, server_default="{}"),
+    # {company} and {title} are filled in when a cover letter is made from it.
+    Column("cover_letter_template", Text),
 )
 
 document_checklist = Table(
@@ -175,6 +180,16 @@ ranker_models = Table(
     Column("n_labels", Integer, nullable=False),
     Column("weights", JSONB, nullable=False),
     Column("metrics", JSONB, nullable=False),
+)
+
+# Reusable answers to the questions application forms keep asking (the web app edits these).
+answers = Table(
+    "answers",
+    metadata,
+    _id(),
+    Column("question", Text, nullable=False),
+    Column("answer", Text, nullable=False),
+    _timestamp("updated_at"),
 )
 
 

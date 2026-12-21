@@ -1,4 +1,4 @@
-import { pgTable, integer, text, bigint, timestamp, index, unique, check, boolean, vector, real, foreignKey, date, numeric, serial, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, integer, text, bigint, timestamp, unique, check, date, index, boolean, vector, real, foreignKey, numeric, serial, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -17,7 +17,29 @@ export const searchPreferences = pgTable("search_preferences", {
 	matchSkills: text("match_skills").array(),
 	matchSummary: text("match_summary"),
 	blockedCompanies: text("blocked_companies").array().default([""]).notNull(),
+	coverLetterTemplate: text("cover_letter_template"),
 });
+
+export const pipelineStages = pgTable("pipeline_stages", {
+	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "pipeline_stages_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	name: text().notNull(),
+	position: integer().notNull(),
+}, (table) => [
+	unique("pipeline_stages_name_key").on(table.name),
+]);
+
+export const documentChecklist = pgTable("document_checklist", {
+	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "document_checklist_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	docName: text("doc_name").notNull(),
+	category: text().notNull(),
+	status: text().default('missing').notNull(),
+	expiryDate: date("expiry_date"),
+	localNote: text("local_note"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	check("document_checklist_category_check", sql`category = ANY (ARRAY['CPNS'::text, 'BUMN'::text, 'General'::text])`),
+	check("document_checklist_status_check", sql`status = ANY (ARRAY['missing'::text, 'needs_update'::text, 'ready'::text])`),
+]);
 
 export const jobs = pgTable("jobs", {
 	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "jobs_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
@@ -46,6 +68,7 @@ export const jobs = pgTable("jobs", {
 	matchScore: real("match_score"),
 	matchReasons: text("match_reasons").array(),
 	restrictionNote: text("restriction_note"),
+	applyEmail: text("apply_email"),
 }, (table) => [
 	index("ix_jobs_feed").using("btree", table.feedStatus.asc().nullsLast().op("text_ops"), table.postedAt.asc().nullsLast().op("timestamptz_ops")),
 	unique("jobs_source_source_job_id_key").on(table.sourceJobId, table.source),
@@ -65,6 +88,7 @@ export const applications = pgTable("applications", {
 	nextActionNote: text("next_action_note"),
 	stageNotes: text("stage_notes"),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	coverLetter: text("cover_letter"),
 }, (table) => [
 	foreignKey({
 			columns: [table.jobId],
@@ -77,27 +101,6 @@ export const applications = pgTable("applications", {
 			name: "applications_stage_id_fkey"
 		}),
 	unique("applications_job_id_key").on(table.jobId),
-]);
-
-export const pipelineStages = pgTable("pipeline_stages", {
-	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "pipeline_stages_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
-	name: text().notNull(),
-	position: integer().notNull(),
-}, (table) => [
-	unique("pipeline_stages_name_key").on(table.name),
-]);
-
-export const documentChecklist = pgTable("document_checklist", {
-	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "document_checklist_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
-	docName: text("doc_name").notNull(),
-	category: text().notNull(),
-	status: text().default('missing').notNull(),
-	expiryDate: date("expiry_date"),
-	localNote: text("local_note"),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	check("document_checklist_category_check", sql`category = ANY (ARRAY['CPNS'::text, 'BUMN'::text, 'General'::text])`),
-	check("document_checklist_status_check", sql`status = ANY (ARRAY['missing'::text, 'needs_update'::text, 'ready'::text])`),
 ]);
 
 export const scrapeRuns = pgTable("scrape_runs", {
@@ -159,4 +162,11 @@ export const rankerModels = pgTable("ranker_models", {
 	nLabels: integer("n_labels").notNull(),
 	weights: jsonb().notNull(),
 	metrics: jsonb().notNull(),
+});
+
+export const answers = pgTable("answers", {
+	id: serial().primaryKey().notNull(),
+	question: text().notNull(),
+	answer: text().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });

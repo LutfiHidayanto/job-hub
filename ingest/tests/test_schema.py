@@ -103,3 +103,13 @@ def test_migration_adds_blocked_companies_with_seed_words():
     block = sql.split("blocked_companies = ")[1].split(";")[0]
     for word in ("pialang", "sekuritas", "berjangka", "broker", "brokerage", "forex"):
         assert f"'{word}'" in block
+
+
+def test_migration_adds_the_apply_kit_columns_and_answers_table():
+    sql = render_migration_sql()
+    assert "ALTER TABLE jobs ADD COLUMN apply_email TEXT" in sql
+    assert "ALTER TABLE applications ADD COLUMN cover_letter TEXT" in sql
+    assert "ALTER TABLE search_preferences ADD COLUMN cover_letter_template TEXT" in sql
+    block = sql.split("CREATE TABLE answers (")[1].split(";")[0]
+    for column in ("question TEXT NOT NULL", "answer TEXT NOT NULL", "updated_at"):
+        assert column in block
