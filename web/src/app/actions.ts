@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull, notExists, sql } from "drizzle-orm";
+import { and, eq, exists, isNull, notExists, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 
 import { getDb } from "@/db";
@@ -54,6 +54,10 @@ export async function undoSave(jobId: number): Promise<void> {
   checkId(jobId);
   const db = getDb();
   const noApplication = notExists(db.select().from(applications).where(eq(applications.jobId, jobId)));
+  // A stale or repeated undo must do nothing: every statement needs the job to still be saved.
+  const stillSaved = exists(
+    db.select().from(jobs).where(and(eq(jobs.id, jobId), eq(jobs.feedStatus, "saved"))),
+  );
   await db.batch([
     db.delete(applications).where(
       and(
@@ -65,10 +69,11 @@ export async function undoSave(jobId: number): Promise<void> {
         isNull(applications.nextActionDate),
         isNull(applications.nextActionNote),
         isNull(applications.stageNotes),
+        stillSaved,
       ),
     ),
     db.execute(
-      sql`delete from ${jobEvents} where ${jobEvents.id} = (select max(id) from job_events where job_id = ${jobId} and kind = 'save') and ${noApplication}`,
+      sql`delete from ${jobEvents} where ${jobEvents.id} = (select max(id) from job_events where job_id = ${jobId} and kind = 'save') and ${noApplication} and ${stillSaved}`,
     ),
     db
       .update(jobs)
@@ -83,14 +88,15 @@ export async function undoDismiss(jobId: number): Promise<void> {
   await requireSession();
   checkId(jobId);
   const db = getDb();
+  // The event goes first, while the job is still dismissed, so a repeated undo removes nothing.
   await db.batch([
+    db.execute(
+      sql`delete from ${jobEvents} where ${jobEvents.id} = (select max(id) from job_events where job_id = ${jobId} and kind = 'dismiss') and exists (select 1 from jobs where id = ${jobId} and feed_status = 'dismissed')`,
+    ),
     db
       .update(jobs)
       .set({ feedStatus: "new" })
       .where(and(eq(jobs.id, jobId), eq(jobs.feedStatus, "dismissed"))),
-    db.execute(
-      sql`delete from ${jobEvents} where ${jobEvents.id} = (select max(id) from job_events where job_id = ${jobId} and kind = 'dismiss') and exists (select 1 from jobs where id = ${jobId} and feed_status = 'new')`,
-    ),
   ]);
   refresh();
 }

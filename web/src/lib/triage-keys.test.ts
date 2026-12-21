@@ -18,6 +18,12 @@ describe("keyAction", () => {
     expect(press("Escape")).toBe("close");
   });
 
+  it("works with Caps Lock on", () => {
+    expect(press("S")).toBe("save");
+    expect(press("D")).toBe("dismiss");
+    expect(press("Z")).toBe("undo");
+  });
+
   it("ignores other keys and any key with a modifier", () => {
     expect(press("x")).toBeNull();
     expect(press("s", { ctrlKey: true })).toBeNull();

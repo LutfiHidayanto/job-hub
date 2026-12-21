@@ -108,11 +108,13 @@ describe("undo", () => {
     const statements = mockBatch();
     await undoDismiss(7);
     expect(statements).toHaveLength(2);
-    expect(statements[0].sql).toContain('update "jobs"');
-    expect(statements[0].params).toEqual(expect.arrayContaining(["new", "dismissed", 7]));
-    expect(statements[1].sql).toContain('delete from "job_events"');
-    expect(statements[1].sql).toContain("max(id)");
-    expect(statements[1].sql).toContain("'dismiss'");
+    // The event goes first, while the job is still dismissed.
+    expect(statements[0].sql).toContain('delete from "job_events"');
+    expect(statements[0].sql).toContain("max(id)");
+    expect(statements[0].sql).toContain("'dismiss'");
+    expect(statements[0].sql).toContain("feed_status = 'dismissed'");
+    expect(statements[1].sql).toContain('update "jobs"');
+    expect(statements[1].params).toEqual(expect.arrayContaining(["new", "dismissed", 7]));
   });
 });
 

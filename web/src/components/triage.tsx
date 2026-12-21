@@ -53,11 +53,13 @@ export function SaveDismiss({
 /** "Saved. Undo" for a few seconds after a Save or Dismiss. Lives in the layout. */
 export function UndoToast() {
   const [done, setDone] = useState<Done | null>(null);
+  const [failed, setFailed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     function onTriage(event: Event) {
       clearTimeout(timer.current);
+      setFailed(false);
       setDone((event as CustomEvent<Done>).detail);
       timer.current = setTimeout(() => setDone(null), UNDO_SECONDS * 1000);
     }
@@ -76,7 +78,7 @@ export function UndoToast() {
       className="fixed bottom-20 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-lg border bg-background px-4 py-2 text-sm shadow-lg md:bottom-4"
     >
       <span className="truncate">
-        {verb}: {done.title}
+        {failed ? "Undo failed, try again" : `${verb}: ${done.title}`}
       </span>
       <button
         type="button"
@@ -84,8 +86,13 @@ export function UndoToast() {
         className="min-h-11 font-medium underline underline-offset-2 md:min-h-0"
         onClick={async () => {
           clearTimeout(timer.current);
-          setDone(null);
-          await (done.kind === "save" ? undoSave : undoDismiss)(done.jobId);
+          try {
+            await (done.kind === "save" ? undoSave : undoDismiss)(done.jobId);
+            setDone(null);
+          } catch {
+            setFailed(true);
+            timer.current = setTimeout(() => setFailed(false), UNDO_SECONDS * 1000);
+          }
         }}
       >
         Undo
@@ -126,7 +133,7 @@ export function FeedKeys() {
     function current(list: HTMLElement[]): number {
       const at = list.findIndex((row) => row.dataset.jobId === activeId.current);
       // The active row left the list (saved, dismissed): stay at the same place.
-      return at >= 0 ? at : Math.min(lastIndex.current, list.length - 1);
+      return at >= 0 ? at : -1;
     }
 
     function click(row: HTMLElement | undefined, act: string) {
@@ -142,6 +149,8 @@ export function FeedKeys() {
         target: event.target as HTMLElement | null,
       });
       if (!action) return;
+      // A held key would repeat Save or Dismiss on the next row.
+      if (event.repeat && action !== "next" && action !== "prev") return;
       if (action === "help") return setHelp((open) => !open);
       if (action === "close") return setHelp(false);
       if (action === "undo") {

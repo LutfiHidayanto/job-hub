@@ -36,7 +36,9 @@ export function keyAction(event: {
   target?: Target;
 }): KeyAction | null {
   if (event.ctrlKey || event.metaKey || event.altKey) return null;
-  const action = Object.hasOwn(KEYS, event.key) ? KEYS[event.key] : null;
+  // Caps Lock or Shift must not break the letters; named keys and ? stay as they are.
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const action = Object.hasOwn(KEYS, key) ? KEYS[key] : null;
   if (!action) return null;
   const tag = event.target?.tagName?.toUpperCase();
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable) return null;
