@@ -87,6 +87,14 @@ function location(value: unknown): string {
   return parts.map(text).filter(Boolean).join(", ");
 }
 
+/** Remote jobs often list the countries applicants may live in instead of an office. */
+function eligible(value: unknown): string {
+  const names = [value].flat().map((place) => text(object(place).name)).filter(Boolean);
+  if (!names.length) return "";
+  const more = names.length > 5 ? ` +${names.length - 5} more` : "";
+  return `Eligible: ${names.slice(0, 5).join(", ")}${more}`;
+}
+
 function salary(value: unknown): string {
   if (typeof value === "number" || typeof value === "string") return text(String(value));
   const base = object(value);
@@ -111,7 +119,7 @@ export function parseJobPage(html: string): JobDraft {
     title:
       text(posting.title) || text(meta["og:title"]) || text(/<title[^>]*>([^<]*)</i.exec(html)?.[1]),
     company: text(object(organization).name ?? organization),
-    location: location(posting.jobLocation),
+    location: location(posting.jobLocation) || eligible(posting.applicantLocationRequirements),
     remote: [posting.jobLocationType].flat().includes("TELECOMMUTE"),
     salaryRaw: salary(posting.baseSalary),
     postedAt: date(posting.datePosted),

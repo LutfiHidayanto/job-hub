@@ -51,6 +51,23 @@ describe("parseJobPage", () => {
     expect([parsed.salaryRaw, parsed.location]).toEqual(["9000000", "Jakarta"]);
   });
 
+  it("shows where remote applicants may live when there is no office", () => {
+    const countries = ["Brazil", "Chile", "Peru", "Mexico", "Cuba", "Haiti", "Panama"].map((name) => ({
+      "@type": "Country",
+      name,
+    }));
+    const remote = { ...posting, jobLocation: undefined };
+    const parsed = parseJobPage(
+      ld({ ...remote, jobLocationType: "TELECOMMUTE", applicantLocationRequirements: countries }),
+    );
+    expect(parsed.location).toBe("Eligible: Brazil, Chile, Peru, Mexico, Cuba +2 more");
+    expect(parseJobPage(ld({ ...remote, applicantLocationRequirements: { name: "Indonesia" } })).location).toBe(
+      "Eligible: Indonesia",
+    );
+    // An office, when there is one, comes first.
+    expect(parseJobPage(ld({ ...posting, applicantLocationRequirements: countries })).location).toBe("Jakarta, Indonesia");
+  });
+
   it("decodes text that a site escaped twice", () => {
     expect(parseJobPage(ld({ ...posting, title: "Engineer &amp;#8211; Auth" })).title).toBe("Engineer – Auth");
   });
