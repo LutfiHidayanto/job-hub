@@ -13,11 +13,13 @@ import {
   type ApplyResult,
 } from "@/app/actions";
 import { Button } from "@/components/ui/button";
+import { safeListingUrl } from "@/lib/apply";
 import { keyAction, moveIndex, type KeyAction } from "@/lib/triage-keys";
 
 type Done =
   | { kind: "save" | "dismiss"; jobId: number; title: string }
-  | { kind: "apply"; jobId: number; title: string; result: ApplyResult; cvVersions: string[] };
+  | { kind: "apply"; jobId: number; title: string; result: ApplyResult; cvVersions: string[] }
+  | { kind: "error"; message: string };
 const UNDO_SECONDS = 8;
 const APPLY_SECONDS = 25;
 
@@ -76,12 +78,23 @@ export function ApplyButton({
   large?: boolean;
 }) {
   const look = large ? "h-11 px-4 text-sm" : undefined;
+  const busy = useRef(false);
   return (
     <form
       action={async () => {
-        window.open(job.applyUrl, "_blank", "noopener,noreferrer");
-        const result = await applyToJob(job.id);
-        announce({ kind: "apply", jobId: job.id, title: job.title, result, cvVersions });
+        // A double click or a repeated key must not apply twice.
+        if (busy.current) return;
+        busy.current = true;
+        try {
+          const url = safeListingUrl(job.applyUrl);
+          if (url) window.open(url, "_blank", "noopener,noreferrer");
+          const result = await applyToJob(job.id);
+          announce({ kind: "apply", jobId: job.id, title: job.title, result, cvVersions });
+        } catch {
+          announce({ kind: "error", message: `Could not track "${job.title}" as Applied. Try again.` });
+        } finally {
+          busy.current = false;
+        }
       }}
     >
       <Button
@@ -122,10 +135,10 @@ export function UndoToast() {
   if (!done) return null;
 
   async function undo() {
-    if (!done) return;
+    if (!done || done.kind === "error") return;
     clearTimeout(timer.current);
     try {
-      if (done.kind === "apply") await undoApply(done.jobId, done.result.movedTo, done.result.previous);
+      if (done.kind === "apply") await undoApply(done.jobId, done.result.movedTo, done.result.previous, done.result.eventIds);
       else if (done.kind === "save") await undoSave(done.jobId);
       else await undoDismiss(done.jobId);
       setDone(null);
@@ -136,7 +149,9 @@ export function UndoToast() {
   }
 
   const message =
-    done.kind === "apply"
+    done.kind === "error"
+      ? done.message
+      : done.kind === "apply"
       ? done.result.changed
         ? `Marked ${done.result.stage}: ${done.title}`
         : `Already past ${done.result.stage}: ${done.title}`
@@ -148,7 +163,7 @@ export function UndoToast() {
     >
       <div className="flex items-center gap-3">
         <span className="truncate">{failed ? "Undo failed, try again" : message}</span>
-        {(done.kind !== "apply" || done.result.changed) && (
+        {done.kind !== "error" && (done.kind !== "apply" || done.result.changed) && (
           <button
             type="button"
             data-act="undo"
@@ -159,12 +174,16 @@ export function UndoToast() {
           </button>
         )}
       </div>
-      {done.kind === "apply" && (
+      {done.kind === "apply" && done.result.changed && (
         <CvField
           key={done.jobId}
           jobId={done.jobId}
           versions={done.cvVersions}
           onFocus={() => clearTimeout(timer.current)}
+          onBlur={() => {
+            clearTimeout(timer.current);
+            timer.current = setTimeout(() => setDone(null), UNDO_SECONDS * 1000);
+          }}
         />
       )}
     </div>
@@ -172,7 +191,17 @@ export function UndoToast() {
 }
 
 /** Which CV you sent; optional, and it fills in the Board card's CV version. */
-function CvField({ jobId, versions, onFocus }: { jobId: number; versions: string[]; onFocus: () => void }) {
+function CvField({
+  jobId,
+  versions,
+  onFocus,
+  onBlur,
+}: {
+  jobId: number;
+  versions: string[];
+  onFocus: () => void;
+  onBlur: () => void;
+}) {
   const [value, setValue] = useState("");
   const [saved, setSaved] = useState(false);
   const list = `cv-versions-${jobId}`;
@@ -180,8 +209,12 @@ function CvField({ jobId, versions, onFocus }: { jobId: number; versions: string
     <form
       className="flex items-center gap-2"
       action={async () => {
-        await setCvVersion(jobId, value);
-        setSaved(true);
+        try {
+          await setCvVersion(jobId, value);
+          setSaved(true);
+        } catch {
+          setSaved(false);
+        }
       }}
     >
       <input
@@ -191,6 +224,7 @@ function CvField({ jobId, versions, onFocus }: { jobId: number; versions: string
         placeholder="CV version sent (optional)"
         aria-label="CV version sent"
         onFocus={onFocus}
+        onBlur={onBlur}
         onChange={(event) => {
           setValue(event.target.value);
           setSaved(false);

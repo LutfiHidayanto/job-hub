@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkPrevious, pendingDocuments, planApply, todayJakarta, type Stage } from "./apply";
+import { checkEventIds, checkPrevious, pendingDocuments, planApply, safeListingUrl, todayJakarta, type Stage } from "./apply";
 
 const stages: Stage[] = [
   { id: 1, name: "Saved", position: 1 },
@@ -97,5 +97,23 @@ describe("pendingDocuments", () => {
 
   it("limits to the given categories", () => {
     expect(pendingDocuments(docs, now, ["BUMN"])).toEqual([{ docName: "Surat sehat", reason: "missing" }]);
+  });
+});
+
+describe("safeListingUrl", () => {
+  it("allows web links only", () => {
+    expect(safeListingUrl("https://example.com/job?id=1")).toBe("https://example.com/job?id=1");
+    expect(safeListingUrl("http://example.com")).toBe("http://example.com/");
+    for (const bad of ["javascript:alert(1)", "data:text/html,x", "file:///etc/passwd", "not a url", ""]) {
+      expect(safeListingUrl(bad)).toBeNull();
+    }
+  });
+});
+
+describe("checkEventIds", () => {
+  it("accepts a few positive integers and nothing else", () => {
+    expect(checkEventIds([])).toBe(true);
+    expect(checkEventIds([5, 6])).toBe(true);
+    for (const bad of [null, "1", [0], [1.5], ["1"], [1, 2, 3, 4, 5], [2 ** 31]]) expect(checkEventIds(bad)).toBe(false);
   });
 });

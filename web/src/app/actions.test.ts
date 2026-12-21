@@ -54,6 +54,7 @@ function mockBatch() {
   Object.assign(db, {
     batch: async (queries: { toSQL?: () => (typeof statements)[number]; getQuery?: () => (typeof statements)[number] }[]) => {
       statements.push(...queries.map((query) => (query.toSQL ?? query.getQuery)!.call(query)));
+      return queries.map((_, i) => [{ id: 100 + i }]);
     },
   });
   getDb.mockReturnValueOnce(db as never);
@@ -140,6 +141,8 @@ describe("applyToJob", () => {
     expect(statements[1].sql).toContain("on conflict");
     expect(statements[1].params).toEqual(expect.arrayContaining([7, 2]));
     expect(statements.slice(2).map((s) => s.params)).toEqual([[7, "save"], [7, "stage", "Applied"]]);
+    // The ids of the two events come back so Undo can remove exactly them.
+    expect(result.eventIds).toEqual([102, 103]);
   });
 
   it("writes only a stage event when the job was already saved", async () => {
@@ -176,38 +179,47 @@ describe("applyToJob", () => {
 });
 
 describe("undoApply", () => {
-  it("for a job that had no application: drops both events, the application and the saved status", async () => {
+  it("for a job that had no application: deletes only Apply's own events, then an untouched application, then restores the status", async () => {
     token = createSession();
     const statements = mockBatch();
-    await undoApply(7, 2, { feedStatus: "new", stageId: null, appliedAt: null });
-    expect(statements).toHaveLength(4);
-    expect(statements[0].sql).toContain("'stage'");
-    expect(statements[1].sql).toContain("'save'");
-    // Both event deletes need the application to still be in the stage Apply chose.
+    await undoApply(7, 2, { feedStatus: "new", stageId: null, appliedAt: null }, [11, 12]);
+    expect(statements).toHaveLength(3);
+    expect(statements[0].sql).toContain('delete from "job_events"');
+    expect(statements[0].sql).toContain('"id" in');
+    expect(statements[0].params).toEqual(expect.arrayContaining([7, 11, 12]));
+    // The events need the application to still be where Apply put it.
     expect(statements[0].sql).toContain("exists");
-    expect(statements[2].sql).toContain('delete from "applications"');
-    expect(statements[2].params).toEqual(expect.arrayContaining([7, 2]));
-    expect(statements[3].sql).toContain('update "jobs"');
-    expect(statements[3].params).toEqual(expect.arrayContaining(["new", "saved"]));
+    expect(statements[1].sql).toContain('delete from "applications"');
+    for (const untouched of ["stage_notes", "next_action_note", "next_action_date", "deadline_at"]) {
+      expect(statements[1].sql).toContain(`"${untouched}" is null`);
+    }
+    expect(statements[1].params).toEqual(expect.arrayContaining([7, 2]));
+    expect(statements[2].sql).toContain('update "jobs"');
+    expect(statements[2].params).toEqual(expect.arrayContaining(["new", "saved"]));
   });
 
-  it("for a saved application: puts the old stage and date back, only if still in the Applied stage", async () => {
+  it("for a saved application: restores the status, then the old stage and date, only while still Applied", async () => {
     token = createSession();
     const statements = mockBatch();
-    await undoApply(7, 2, { feedStatus: "saved", stageId: 1, appliedAt: null });
-    expect(statements).toHaveLength(2);
-    expect(statements[0].sql).toContain("'stage'");
-    expect(statements[1].sql).toContain('update "applications"');
-    expect(statements[1].params).toEqual(expect.arrayContaining([1, null, 7, 2]));
+    await undoApply(7, 2, { feedStatus: "saved", stageId: 1, appliedAt: null }, [12]);
+    expect(statements).toHaveLength(3);
+    expect(statements[0].sql).toContain('delete from "job_events"');
+    expect(statements[0].params).not.toContain("stage");
+    expect(statements[1].sql).toContain('update "jobs"');
+    expect(statements[2].sql).toContain('update "applications"');
+    expect(statements[2].params).toEqual(expect.arrayContaining([1, null, 7, 2]));
   });
 
   it.each([
-    [{ feedStatus: "x", stageId: null, appliedAt: null }],
-    [{ feedStatus: "new", stageId: "1", appliedAt: null }],
-    [null],
-  ])("rejects a bad undo token", async (previous) => {
+    [{ feedStatus: "x", stageId: null, appliedAt: null }, [1]],
+    [{ feedStatus: "new", stageId: "1", appliedAt: null }, [1]],
+    [null, [1]],
+    [{ feedStatus: "new", stageId: null, appliedAt: null }, [0]],
+    [{ feedStatus: "new", stageId: null, appliedAt: null }, "1"],
+    [{ feedStatus: "new", stageId: null, appliedAt: null }, [1, 2, 3, 4, 5]],
+  ])("rejects a bad undo token", async (previous, ids) => {
     token = createSession();
-    await expect(undoApply(7, 2, previous as never)).rejects.toThrow("Invalid undo");
+    await expect(undoApply(7, 2, previous as never, ids as never)).rejects.toThrow("Invalid undo");
     expect(getDb).not.toHaveBeenCalled();
   });
 });
@@ -245,7 +257,7 @@ describe("feed access", () => {
     ["dismissJob", () => dismissJob(1)],
     ["undoSave", () => undoSave(1)],
     ["applyToJob", () => applyToJob(1)],
-    ["undoApply", () => undoApply(1, 2, { feedStatus: "new", stageId: null, appliedAt: null })],
+    ["undoApply", () => undoApply(1, 2, { feedStatus: "new", stageId: null, appliedAt: null }, [1])],
     ["setCvVersion", () => setCvVersion(1, "v1")],
     ["undoDismiss", () => undoDismiss(1)],
     ["blockCompany", () => blockCompany(1)],

@@ -89,3 +89,22 @@ export function pendingDocuments(docs: Doc[], now: Date, categories: string[]) {
       return [];
     });
 }
+
+/** The listing URL if it is a plain web link; scraped URLs must not open javascript: and the like. */
+export function safeListingUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Event ids come back from the browser too: at most a couple of positive integers. */
+export function checkEventIds(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= 4 &&
+    value.every((id) => Number.isInteger(id) && id >= 1 && id <= 2 ** 31 - 1)
+  );
+}

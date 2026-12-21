@@ -1,11 +1,11 @@
 "use server";
 
-import { and, eq, exists, isNull, notExists, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, isNull, notExists, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 
 import { getDb } from "@/db";
 import { applications, jobEvents, jobs, searchPreferences } from "@/db/schema";
-import { checkPrevious, planApply, todayJakarta, type Previous } from "@/lib/apply";
+import { checkEventIds, checkPrevious, planApply, todayJakarta, type Previous } from "@/lib/apply";
 import { readApplyState } from "@/lib/apply-db";
 import { checkId } from "@/lib/application";
 import { addBlockedCompany, entriesToDrop } from "@/lib/block";
@@ -140,6 +140,8 @@ export type ApplyResult = {
   stage: string;
   movedTo: number;
   previous: Previous;
+  /** The events Apply wrote, so Undo removes exactly those. */
+  eventIds: number[];
 };
 
 /**
@@ -154,10 +156,17 @@ export async function applyToJob(jobId: number): Promise<ApplyResult> {
   if (state.feedStatus === null) throw new Error("Job not found");
   const plan = planApply({ ...state, feedStatus: state.feedStatus, today: todayJakarta() });
   const stage = state.stages.find((s) => s.id === plan.stageId)?.name ?? "Applied";
-  const result: ApplyResult = { changed: plan.changed, stage, movedTo: plan.stageId, previous: plan.previous };
+  const result: ApplyResult = {
+    changed: plan.changed,
+    stage,
+    movedTo: plan.stageId,
+    previous: plan.previous,
+    eventIds: [],
+  };
   if (!plan.changed) return result;
 
-  await db.batch([
+  const returning = { id: jobEvents.id };
+  const writes = [
     db.update(jobs).set({ feedStatus: "saved" }).where(eq(jobs.id, jobId)),
     db
       .insert(applications)
@@ -166,22 +175,29 @@ export async function applyToJob(jobId: number): Promise<ApplyResult> {
         target: applications.jobId,
         set: { stageId: plan.stageId, appliedAt: plan.appliedAt, updatedAt: sql`now()` },
       }),
-    ...(plan.writeSave ? [db.insert(jobEvents).values({ jobId, kind: "save" })] : []),
-    db.insert(jobEvents).values({ jobId, kind: "stage", detail: stage }),
-  ]);
+    ...(plan.writeSave ? [db.insert(jobEvents).values({ jobId, kind: "save" }).returning(returning)] : []),
+    db.insert(jobEvents).values({ jobId, kind: "stage", detail: stage }).returning(returning),
+  ];
+  const results = (await db.batch(writes as never)) as unknown as { id: number }[][];
+  result.eventIds = results.slice(2).flatMap((rows) => rows.map((row) => row.id));
   refresh();
   return result;
 }
 
 /**
- * Takes an Apply back. Only acts while the application is still in the stage Apply put it in,
- * so a stale undo, or one after you moved the card, changes nothing.
+ * Takes an Apply back. Only acts while the application is still in the stage Apply put it in, and
+ * removes only the events Apply wrote. A card that has since got notes or dates is kept.
  */
-export async function undoApply(jobId: number, movedTo: number, previous: Previous): Promise<void> {
+export async function undoApply(
+  jobId: number,
+  movedTo: number,
+  previous: Previous,
+  eventIds: number[],
+): Promise<void> {
   await requireSession();
   checkId(jobId);
   checkId(movedTo);
-  if (!checkPrevious(previous, movedTo)) throw new Error("Invalid undo");
+  if (!checkPrevious(previous, movedTo) || !checkEventIds(eventIds)) throw new Error("Invalid undo");
   const db = getDb();
   const stillApplied = exists(
     db
@@ -191,29 +207,40 @@ export async function undoApply(jobId: number, movedTo: number, previous: Previo
   );
   const hadApplication = previous.stageId !== null;
   const noApplication = notExists(db.select().from(applications).where(eq(applications.jobId, jobId)));
-  await db.batch([
-    // The events go first, while the application is still where Apply put it.
-    db.execute(
-      sql`delete from ${jobEvents} where ${jobEvents.id} = (select max(id) from job_events where job_id = ${jobId} and kind = 'stage') and ${stillApplied}`,
-    ),
+  const undo = [
+    // The events and the job's status go first, while the application is still where Apply put it.
+    ...(eventIds.length > 0
+      ? [db.delete(jobEvents).where(and(eq(jobEvents.jobId, jobId), inArray(jobEvents.id, eventIds), stillApplied))]
+      : []),
     ...(hadApplication
       ? [
+          db
+            .update(jobs)
+            .set({ feedStatus: previous.feedStatus })
+            .where(and(eq(jobs.id, jobId), eq(jobs.feedStatus, "saved"), stillApplied)),
           db
             .update(applications)
             .set({ stageId: previous.stageId!, appliedAt: previous.appliedAt, updatedAt: sql`now()` })
             .where(and(eq(applications.jobId, jobId), eq(applications.stageId, movedTo))),
         ]
       : [
-          db.execute(
-            sql`delete from ${jobEvents} where ${jobEvents.id} = (select max(id) from job_events where job_id = ${jobId} and kind = 'save') and ${stillApplied}`,
+          db.delete(applications).where(
+            and(
+              eq(applications.jobId, jobId),
+              eq(applications.stageId, movedTo),
+              isNull(applications.stageNotes),
+              isNull(applications.nextActionDate),
+              isNull(applications.nextActionNote),
+              isNull(applications.deadlineAt),
+            ),
           ),
-          db.delete(applications).where(and(eq(applications.jobId, jobId), eq(applications.stageId, movedTo))),
           db
             .update(jobs)
             .set({ feedStatus: previous.feedStatus })
             .where(and(eq(jobs.id, jobId), eq(jobs.feedStatus, "saved"), noApplication)),
         ]),
-  ]);
+  ];
+  await db.batch(undo as never);
   refresh();
 }
 
