@@ -19,6 +19,9 @@ export function Nav() {
         <Link href="/documents" className="hover:underline">
           Documents
         </Link>
+        <Link href="/health" className="hover:underline">
+          Health
+        </Link>
         <Link href="/settings" className="hover:underline">
           Settings
         </Link>

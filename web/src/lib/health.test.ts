@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+
+import { summarize, type Run } from "./health";
+
+const NOW = new Date("2026-12-21T12:00:00Z");
+
+function run(source: string, overrides: Partial<Run> = {}): Run {
+  return {
+    id: 1,
+    source,
+    startedAt: "2026-12-21 06:00:00+00",
+    finishedAt: "2026-12-21 06:01:00+00",
+    status: "success",
+    jobsFound: 10,
+    newJobsAdded: 2,
+    errorMessage: null,
+    ...overrides,
+  };
+}
+
+describe("summarize", () => {
+  it("uses each source's newest run (runs come newest first)", () => {
+    const [row] = summarize(
+      [run("glints", { id: 2, status: "failed" }), run("glints", { id: 1 })],
+      ["glints"],
+      NOW,
+    );
+    expect(row).toMatchObject({ source: "glints", name: "Glints", status: "failed", stale: false });
+    expect(row.run?.id).toBe(2);
+  });
+
+  it("lists an enabled source that never ran, flagged", () => {
+    expect(summarize([], ["dealls"], NOW)).toMatchObject([
+      { source: "dealls", status: "never", stale: true, run: null },
+    ]);
+  });
+
+  it("flags a source whose last run is over a day old", () => {
+    const [row] = summarize([run("kalibrr", { startedAt: "2026-12-20 11:00:00+00" })], ["kalibrr"], NOW);
+    expect(row.stale).toBe(true);
+  });
+
+  it("keeps a disabled source that has run, after the enabled ones", () => {
+    const rows = summarize([run("jobicy")], ["glints"], NOW);
+    expect(rows.map((row) => row.source)).toEqual(["glints", "jobicy"]);
+  });
+
+  it("falls back to the source id for an unknown name", () => {
+    expect(summarize([run("newboard")], [], NOW)[0].name).toBe("newboard");
+  });
+});
