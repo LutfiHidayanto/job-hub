@@ -4,8 +4,8 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S05 – M1 done and live
-**Branch:** `main` · **Last commit:** `docs: mark M1 done` (local; `origin/main` is at `8e98897`, both CIs passed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S06 – M2 slice 1 done
+**Branch:** `main` · **Last commit:** `docs: record M2 slice 1` (local; `origin/main` is still at `8e98897`) · **Tree:** clean
 
 ---
 
@@ -121,6 +121,11 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Session log
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
+
+### 2026-12-21 — S06 — M2 slice 1
+- **Did:** planned M2 (probed the sources), then built slice 1: local-job pipeline, Glints, Kalibrr and Dealls modules, migration 0003, #id-private alerts, failure alerts, `/health` page.
+- **Verified:** see the M2 section above. `/code-review` on tasks 1-5 found a blank-locations filter bug and a few nits, all fixed.
+- **Left off:** slice 1 unpushed; slice 2 (LinkedIn, JobStreet, KitaLulus) needs a plan.
 
 ### 2026-12-21 — S05 — M1 task 10
 - **Did:** `/board` with drag between stages (`@dnd-kit/core` 6.3.1, drag by the card's handle), `/board/[id]` edit form, Feed / Board links.
