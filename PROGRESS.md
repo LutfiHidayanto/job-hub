@@ -11,12 +11,13 @@
 
 ## ▶ Next up (start here)
 
-1. **Plan M2 slice 3 in plan mode:** CPNS/BUMN monitors (SSCASN, ASN Karier and fhcibumn.com answered 200 on 2026-12-20; rekrutmen.fhci.or.id did not). Change-detection monitors for batch openings, deadlines and IT formations; Discord to #cpns-bumn (new webhook, like #id-private). Research each portal first.
+1. **M2 slice 2b, task 1:** local browser spike (Edge via `playwright-core`) on JobStreet and KitaLulus. Tasks below. Plan file: `C:\Users\lutfi\.claude2\plans\floating-doodling-meteor-of-f90546ef-f715-4234-acc3-f9cd75c2294f.md`.
 2. Check the next scheduled Ingest run on Actions (first with the new sources and both Discord channels). Slice 1 is pushed and both CIs passed.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
-- Nothing. `DISCORD_WEBHOOK_ID_PRIVATE` is set in GitHub Secrets and in `ingest/.env`; `ingest.yml` also passes `DISCORD_WEBHOOK_DEADLINES` now. Production env vars are set on Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`).
+- Before slice 2b task 3: sign up at apify.com (Free plan, no card), create an API token, `gh secret set APIFY_TOKEN` and add it to `ingest/.env`. Before slice 3 task 4: create #cpns-bumn + webhook, `gh secret set DISCORD_WEBHOOK_CPNS_BUMN`, add to `ingest/.env`.
+- Otherwise nothing. `DISCORD_WEBHOOK_ID_PRIVATE` is set in GitHub Secrets and in `ingest/.env`; `ingest.yml` also passes `DISCORD_WEBHOOK_DEADLINES` now. Production env vars are set on Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`).
 
 ---
 
@@ -43,6 +44,25 @@ Not using python-jobspy (pulls in pandas and curl_cffi browser impersonation; be
 2. [-] **LinkedIn guest module** (not built: no 200): 3-7 s random delays, at most 3 pages per term, stop at the first 429 and record `partial`/`failed`. Done when: parser tests on a trimmed fixture; real run returns >0 jobs or fails cleanly.
 3. [-] **JobStreet / KitaLulus** (not built, deferred) only if task 1 shows public listings; otherwise log "deferred to the M3 Chrome extension" in decisions.
 4. [-] **Wrap up** (nothing to register): register + migration enabling the new sources (`/code-review`), `SOURCE_NAMES` (web + `discord.py`), real ingest run on Neon, update this file, plan slice 3.
+
+### Slice 2b: real browser + Apify for LinkedIn (planned 2026-12-21; reverses the slice-2 "deferred" decision only for what works)
+
+Apify Free plan: no card, $5 credit a month, pauses when used up. Actor `curly/linkedin-jobs-scraper` $0.50 per 1,000 results (guest pages only). Third-party Actor and LinkedIn terms are the caveats.
+
+1. [ ] **Local browser spike** (throwaway script, Edge, home IP, honest headless, no stealth, one page each, 6 s apart): JobStreet search, KitaLulus listing. Done when: each classed renders jobs / blocked, here.
+2. [ ] **Browser source modules** only for what renders. Decide first: browser on Actions (cached Chromium, costs minutes) or run by hand. Check `playwright` 1.66.1 on Python 3.15.
+3. [ ] **LinkedIn via Apify** (`sources/linkedin.py`, plain httpx, `APIFY_TOKEN`): user signs up + sets the secret; one tiny test run (<= 25 results) to learn the format; cap 150 results per run, runs once a day (`JOBHUB_ONLY=linkedin` workflow; the 6-hourly run skips it). Done when: parser tests; a real run adds jobs; Apify usage page shows the cost.
+4. [ ] **Wrap up:** migration enabling the new sources (`/code-review`), `SOURCE_NAMES` (web + `discord.py`), update this file.
+
+### Slice 3: CPNS/BUMN page watcher (planned 2026-12-21, after 2b)
+
+No portal gives a job list as data. Watch a few public pages and alert **#cpns-bumn** when the text changes; no rows in the jobs feed.
+
+1. [ ] `0004_page_snapshots` migration + `db.py` + drizzle pull (`/code-review`).
+2. [ ] `watch.py` (`extract_text`, `changed_lines`, `DbStore` snapshots; first sight silent) with tests.
+3. [ ] Pages: SSCASN home, ASN Karier home, FHCI agenda, Bank Mandiri career, Pegadaian karir; two fetches minutes apart must hash equal.
+4. [ ] Wire into `jobhub-ingest`: a `scrape_runs` row per page (`watch-<name>`), alert to `DISCORD_WEBHOOK_CPNS_BUMN`, `ingest.yml`. User creates the channel and secret.
+5. [ ] Real run on Neon, forced change for a real message, `/health`, `/code-review` on the slice and the whole M2 diff, mark M2 done.
 
 **Goal:** the Indonesian private boards, LinkedIn guest pages and CPNS/BUMN portals feed the same deduplicated list, with a scraper health view and failure alerts. Spec: `docs/prd.md` §3 and §6.
 
