@@ -2,8 +2,9 @@ import { and, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import type { NeonHttpDatabase } from "drizzle-orm/neon-http";
 
 import { getDb } from "@/db";
-import { jobs } from "@/db/schema";
+import { jobs, searchPreferences } from "@/db/schema";
 
+import { markBlocked } from "./blocked";
 import { escapeLike, PAGE_LIMIT, type FeedFilters } from "./feed";
 import { requireSession } from "./session";
 
@@ -48,5 +49,10 @@ export function jobsQuery(db: NeonHttpDatabase, { tab, q, source, region, level,
 
 export async function listJobs(filters: FeedFilters) {
   await requireSession();
-  return jobsQuery(getDb(), filters);
+  const db = getDb();
+  const [rows, [preferences]] = await Promise.all([
+    jobsQuery(db, filters),
+    db.select({ blocked: searchPreferences.blockedCompanies }).from(searchPreferences).limit(1),
+  ]);
+  return markBlocked(rows, preferences?.blocked ?? [], filters.sort);
 }

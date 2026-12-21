@@ -3,7 +3,7 @@
 import { canonical } from "./dedupe";
 
 /** True when every word of the keyword is in the title, in any order. */
-function mentions(title: string, keyword: string): boolean {
+export function mentions(title: string, keyword: string): boolean {
   const words = canonical(keyword).split(" ").filter(Boolean);
   const have = new Set(canonical(title).split(" "));
   return words.length > 0 && words.every((word) => have.has(word));

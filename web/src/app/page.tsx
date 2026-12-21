@@ -75,6 +75,11 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                     {job.title}
                   </JobLink>
                   <div className="text-xs text-muted-foreground">{job.company}</div>
+                  {job.blocked && (
+                    <div className="text-xs font-medium text-red-700 dark:text-red-400">
+                      ⛔ Blocked company
+                    </div>
+                  )}
                   {job.matchReasons && job.matchReasons.length > 0 && (
                     <div className="text-xs text-muted-foreground">Matches: {job.matchReasons.join(", ")}</div>
                   )}
