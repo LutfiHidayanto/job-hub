@@ -4,12 +4,36 @@
     <meta charset="utf-8" />
     <title>Job Hub</title>
     <style>
-      body { font: 14px system-ui, sans-serif; width: 320px; margin: 12px; }
-      a { color: inherit; }
+      body { font: 13px system-ui, sans-serif; width: 360px; margin: 12px; }
+      label { display: block; margin: 8px 0 2px; font-weight: 600; }
+      input, select, textarea { width: 100%; box-sizing: border-box; padding: 4px; font: inherit; }
+      textarea { height: 70px; }
+      button { margin-top: 12px; padding: 6px 12px; }
+      #message { margin: 8px 0 0; }
+      #message.error { color: #b00020; }
     </style>
   </head>
   <body>
-    <p id="status">Checking settings…</p>
+    <p id="status"></p>
+    <form id="form" hidden>
+      <label for="title">Title</label><input id="title" required />
+      <label for="company">Company</label><input id="company" required />
+      <label for="track">Track</label>
+      <select id="track" required>
+        <option value="">Choose a track</option>
+        <option value="remote">Remote</option>
+        <option value="id_private">Private</option>
+        <option value="cpns_bumn">CPNS-BUMN</option>
+      </select>
+      <label for="location">Location</label><input id="location" />
+      <label for="salaryRaw">Salary</label><input id="salaryRaw" />
+      <label for="deadline">Deadline</label><input id="deadline" type="date" min="2000-01-01" max="9999-12-31" />
+      <label for="postedAt">Posted</label><input id="postedAt" type="date" min="2000-01-01" max="9999-12-31" />
+      <label for="description">Description</label><textarea id="description"></textarea>
+      <label for="url">Address</label><input id="url" type="url" required />
+      <button type="submit" id="save">Save to Job Hub</button>
+    </form>
+    <p id="message" role="status"></p>
     <script type="module" src="popup.js"></script>
   </body>
 </html>

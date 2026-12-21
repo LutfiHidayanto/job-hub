@@ -1,0 +1,40 @@
+/** Sending a reviewed clip to the Job Hub. Runs in the service worker, which may reach the site. */
+
+import type { Settings } from "./settings";
+
+export type ClipJob = {
+  url: string;
+  title: string;
+  company: string;
+  track: string;
+  location: string;
+  salaryRaw: string;
+  description: string;
+  postedAt: string;
+  deadline: string;
+};
+
+export type ClipResult = { ok: true; path: string } | { ok: false; error: string };
+
+export async function sendClip(
+  settings: Settings,
+  job: ClipJob,
+  fetchFn: typeof fetch = fetch,
+): Promise<ClipResult> {
+  let response: Response;
+  try {
+    response = await fetchFn(`${settings.baseUrl}/api/clip`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${settings.token}`, "content-type": "application/json" },
+      body: JSON.stringify(job),
+    });
+  } catch {
+    return { ok: false, error: "Couldn't reach your Job Hub. Check the address in the options." };
+  }
+  if (response.status === 401) return { ok: false, error: "The Job Hub refused the token. Check it in the options." };
+  const body: { path?: unknown; error?: unknown } = await response.json().catch(() => ({}));
+  if (response.ok && typeof body.path === "string" && body.path.startsWith("/board/")) {
+    return { ok: true, path: body.path };
+  }
+  return { ok: false, error: typeof body.error === "string" ? body.error : `The Job Hub answered ${response.status}.` };
+}

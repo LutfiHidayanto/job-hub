@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M3 task 5: popup review + send** in `extension/` (content script collects the clip, popup shows the editable form, service worker POSTs to `/api/clip`). The user must first add `EXTENSION_TOKEN` to `web/.env.local` (and Vercel for the live check). If a real LinkedIn/JobStreet clip comes out empty, fix the selectors in `sites.ts`.
+1. **M3 task 6: bulk save from results pages** (`/api/clip/bulk` in `web/`, results-page readers in `extension/src/sites.ts`, a "Save all on this page" button; risky: second token route, so `/code-review` when its tests pass). Before the live check the user adds `EXTENSION_TOKEN` on Vercel.
 2. Push `main` when the user asks (local commits since `97c80e0` include the `/api/clip` route), then look at the scheduled Actions runs once: `Ingest` (every 6 h, now with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
@@ -22,7 +22,7 @@
 
 ## Current milestone: M3 — Chrome extension (clipper & autofill)
 
-**Status:** planned 2026-12-21, 4 of 10 tasks done.
+**Status:** planned 2026-12-21, 5 of 10 tasks done.
 
 **Goal:** no more copy-pasting on logged-in sites, and faster repetitive applications. Spec: `docs/prd.md` section 6 (M3).
 
@@ -33,7 +33,7 @@
 2. [x] **Extension scaffold** (done 2026-12-21: esbuild 0.28.2, vitest 5.1.2, TypeScript 6.0.x; 10 tests, lint, typecheck, build; loaded in Edge with Playwright, service worker, options and popup render; the permission prompt on Save needs a real click, not tried). Done when manifest, build, lint and Vitest are green and the unpacked extension loads in Edge with an options page that stores the Job Hub URL and token.
 3. [x] **Page extraction (JSON-LD/meta)** (done 2026-12-21: `extension/src/extract.ts` collects only JSON-LD, meta and title from the page and runs the web app's own `parseJobPage` on it, imported from `web/src/lib/job-page.ts`, so a clip and Quick Add always agree; 17 tests). Done when unit tests on fixture HTML give the same drafts as `parseJobPage` for the sites Quick Add reads.
 4. [x] **JobStreet + LinkedIn DOM extractors** (done 2026-12-21, `extension/src/sites.ts`; written from known markup with hand-made fixtures, NOT from real pages, so the selectors are unverified until the user clips once on each site; 21 tests). Done when tests pass on cleaned job-panel fixtures, with JSON-LD/meta as the fallback.
-5. [ ] **Popup review + send.** Done when, in Edge against a local `next start`, a clip from a public listing appears on the Board and a bad token shows a clear error.
+5. [x] **Popup review + send** (done 2026-12-21: content script reads the tab, popup form, service worker `sendClip` to `/api/clip`; 25 extension tests. Checked in Edge with Playwright against `next start` and Neon: bad token shows the refusal, a good token saves, a second clip of the same job gave one row (test row deleted). Not tried: the real permission prompt for the site on Save (needs a real click; the test used a manifest copy with localhost host access), and the live Vercel site). Done when, in Edge against a local `next start`, a clip from a public listing appears on the Board and a bad token shows a clear error.
 6. [ ] **Bulk save from results pages** (`/api/clip/bulk`; jobs go to the Feed as "new", deduped, title/company/location/link only; reads only what's on screen). Done when tests on cleaned results-page fixtures pass, route tests cover auth, a cap of 100 per call and a repeat adding no duplicates, and a bulk clip shows in the Feed in Edge; `/code-review` once its tests pass (second token route).
 7. [ ] **Master IT Profile.** Done when the options page edits it and export/import round-trips the JSON in a test; `*.jobhub-profile.json` is in `.gitignore`.
 8. [ ] **Autofill.** Done when tests on fixture forms fill fields by autocomplete, name and label, highlight them, and show `submit`, `requestSubmit` and clicks are never called.
@@ -121,6 +121,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 - `uv` isn't on the Bash tool's PATH either: `$LOCALAPPDATA/Microsoft/WinGet/Packages/astral-sh.uv*/uv.exe`.
 - `fnm` is not on the Bash tool's PATH; call `$LOCALAPPDATA/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe/fnm.exe exec --using=26 …`.
 - Extension: `cd extension; npm run build` makes `dist/`; load it unpacked at `edge://extensions` (Developer mode, Load unpacked). Playwright can load it with `--load-extension` on Edge (`channel: "msedge"`, headed, `launchPersistentContext`).
+- Local end-to-end check of the extension: `EXTENSION_TOKEN=<throwaway> npx next start -p 3100` in `web/` (the rest comes from `.env.local`), a copy of `extension/dist` whose manifest also has `host_permissions: ["http://localhost/*"]`, and `popup.html?tab=<id>` so a popup opened as a page reads the listing tab. Test rows go to Neon: delete them afterwards (`uv run --env-file .env python <script>` in `ingest/`).
 - Claude is denied reading `.env*` files (including `web/.env.example`); the user checks and edits them.
 - To smoke-test login without the real password, pass throwaway `APP_PASSWORD` / `SESSION_SECRET` inline to `next start`; they override `.env.local`.
 - Keep Actions usage low: path-filtered CI, timeouts, no repeated manual runs.
