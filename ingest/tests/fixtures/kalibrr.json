@@ -1,0 +1,148 @@
+{
+ "props": {
+  "pageProps": {
+   "jobs": [
+    {
+     "id": 140474,
+     "name": "Software Engineer",
+     "slug": "software-engineer-3",
+     "companyName": "PT. Prima Vista Solusi",
+     "activationDate": "2026-12-09T10:08:06.648998+00:00",
+     "applicationEndDate": "2027-10-09T03:33:01.138286+00:00",
+     "baseSalary": null,
+     "maximumSalary": 6500000,
+     "salaryCurrency": "IDR",
+     "salaryInterval": "month",
+     "salaryShown": false,
+     "isHybrid": false,
+     "isWorkFromHome": false,
+     "isOpenToFreshGrads": false,
+     "tenure": "Full time",
+     "googleLocation": {
+      "addressComponents": {
+       "city": "South Jakarta City",
+       "region": "Jakarta",
+       "country": "Indonesia"
+      }
+     },
+     "company": {
+      "code": "prima-vista-solusi"
+     },
+     "description": "<ul><li>Build things</li></ul>"
+    },
+    {
+     "id": 276464,
+     "name": "Senior Software Engineer, Enterprise AI",
+     "slug": "senior-software-engineer-enterprise-ai",
+     "companyName": "Astro Technologies Indonesia",
+     "activationDate": "2026-12-02T11:42:36.229292+00:00",
+     "applicationEndDate": "2027-04-30T17:00:00+00:00",
+     "baseSalary": null,
+     "maximumSalary": null,
+     "salaryCurrency": null,
+     "salaryInterval": null,
+     "salaryShown": true,
+     "isHybrid": false,
+     "isWorkFromHome": true,
+     "isOpenToFreshGrads": false,
+     "tenure": "Full time",
+     "googleLocation": {
+      "addressComponents": {
+       "city": "West Jakarta",
+       "region": "DKI Jakarta",
+       "country": "Indonesia"
+      }
+     },
+     "company": {
+      "code": "astro-technologies-indonesia"
+     },
+     "description": "<ul><li>Build things</li></ul>"
+    },
+    {
+     "id": 276667,
+     "name": "Lead Software Quality Assurance Engineer",
+     "slug": "lead-software-quality-assurance-engineer",
+     "companyName": "PT. Adicipta Inovasi Teknologi (AdIns)",
+     "activationDate": "2026-12-08T04:56:47.246789+00:00",
+     "applicationEndDate": "2026-12-30T17:00:00+00:00",
+     "baseSalary": null,
+     "maximumSalary": 18000000,
+     "salaryCurrency": "IDR",
+     "salaryInterval": "month",
+     "salaryShown": false,
+     "isHybrid": true,
+     "isWorkFromHome": false,
+     "isOpenToFreshGrads": false,
+     "tenure": "Full time",
+     "googleLocation": {
+      "addressComponents": {
+       "city": "West Jakarta",
+       "region": "DKI Jakarta",
+       "country": "Indonesia"
+      }
+     },
+     "company": {
+      "code": "pt-adicipta-inovasi-teknologi"
+     },
+     "description": "<ul><li>Build things</li></ul>"
+    },
+    {
+     "id": 264597,
+     "name": "Software Engineer",
+     "slug": "software-engineer-6",
+     "companyName": "PT Akhdani Reka Solusi",
+     "activationDate": "2026-12-14T07:14:55.446041+00:00",
+     "applicationEndDate": "2027-12-13T17:00:00+00:00",
+     "baseSalary": null,
+     "maximumSalary": null,
+     "salaryCurrency": null,
+     "salaryInterval": null,
+     "salaryShown": false,
+     "isHybrid": false,
+     "isWorkFromHome": false,
+     "isOpenToFreshGrads": true,
+     "tenure": "Full time",
+     "googleLocation": {
+      "addressComponents": {
+       "city": "Yogyakarta",
+       "region": "DI Yogyakarta",
+       "country": "Indonesia"
+      }
+     },
+     "company": {
+      "code": "pt-akhdani-reka-solusi"
+     },
+     "description": "<ul><li>Build things</li></ul>"
+    },
+    {
+     "id": 270395,
+     "name": "Senior Software Engineer at Corporate IT&IS",
+     "slug": "senior-software-engineer-at-corporate-it-is",
+     "companyName": "Kompas Gramedia",
+     "activationDate": "2026-10-12T02:59:23.511072+00:00",
+     "applicationEndDate": "2026-12-24T17:00:00+00:00",
+     "baseSalary": null,
+     "maximumSalary": null,
+     "salaryCurrency": null,
+     "salaryInterval": null,
+     "salaryShown": true,
+     "isHybrid": false,
+     "isWorkFromHome": false,
+     "isOpenToFreshGrads": false,
+     "tenure": "Contractual",
+     "googleLocation": {
+      "addressComponents": {
+       "city": "West Jakarta",
+       "region": "DKI Jakarta",
+       "country": "Indonesia"
+      }
+     },
+     "company": {
+      "code": "kompas-gramedia"
+     },
+     "description": "<ul><li>Build things</li></ul>"
+    }
+   ]
+  }
+ }
+}

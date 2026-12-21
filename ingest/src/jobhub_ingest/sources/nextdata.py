@@ -4,6 +4,23 @@ import json
 
 from selectolax.lexbor import LexborHTMLParser
 
+# What the Indonesian boards are searched for; filters.matches() does the real selecting.
+KEYWORDS = [
+    "software engineer",
+    "web developer",
+    "frontend developer",
+    "backend developer",
+    "fullstack developer",
+    "mobile developer",
+    "qa engineer",
+    "devops",
+    "data analyst",
+    "data engineer",
+    "it support",
+    "management trainee it",
+    "pranata komputer",
+]
+
 
 def page_props(html: str) -> dict:
     node = LexborHTMLParser(html).css_first("script#__NEXT_DATA__")

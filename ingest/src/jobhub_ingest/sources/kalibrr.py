@@ -1,0 +1,89 @@
+"""https://www.kalibrr.com search pages: the 15 newest results of each search sit in the JSON."""
+
+import time
+from datetime import datetime, timedelta
+from functools import partial
+
+import httpx
+
+from ..models import RawJob
+from ..runner import Source
+from .nextdata import KEYWORDS, page_props
+
+URL = "https://www.kalibrr.com/id-ID/home/te/{term}"
+DELAY = 2.0  # seconds between pages
+# Many listings carry a placeholder closing date a year ahead.
+MAX_REAL_DEADLINE = timedelta(days=120)
+
+
+def fetch(client: httpx.Client):
+    seen: set[int] = set()
+    for number, keyword in enumerate(KEYWORDS):
+        if number:
+            time.sleep(DELAY)
+        url = URL.format(term=keyword.replace(" ", "-"))
+        response = client.get(url, params={"sort": "Freshness"})
+        response.raise_for_status()
+        for item in page_props(response.text)["jobs"]:
+            # Kalibrr also lists Philippine jobs, which aren't open to people in Indonesia.
+            if item["id"] not in seen and _country(item) in (None, "Indonesia"):
+                seen.add(item["id"])
+                yield partial(parse, item)
+
+
+def _country(item: dict) -> str | None:
+    return ((item.get("googleLocation") or {}).get("addressComponents") or {}).get("country")
+
+
+def _location(item: dict) -> str | None:
+    parts = (item.get("googleLocation") or {}).get("addressComponents") or {}
+    return ", ".join(p for p in (parts.get("city"), parts.get("region")) if p) or None
+
+
+def _deadline(item: dict) -> str | None:
+    start, end = item.get("activationDate"), item.get("applicationEndDate")
+    if not (start and end):
+        return None
+    gap = datetime.fromisoformat(end) - datetime.fromisoformat(start)
+    return end if gap <= MAX_REAL_DEADLINE else None
+
+
+def _work_mode(item: dict) -> str:
+    if item.get("isWorkFromHome"):
+        return "remote"
+    return "hybrid" if item.get("isHybrid") else "onsite"
+
+
+def _level(item: dict) -> str | None:
+    if item.get("tenure") == "Internship":
+        return "Intern"
+    return "Fresh graduate" if item.get("isOpenToFreshGrads") else None
+
+
+def parse(item: dict) -> RawJob:
+    # A salary the board doesn't show publicly stays hidden here too.
+    hidden = item.get("salaryShown") is False
+    low, high = item.get("baseSalary"), item.get("maximumSalary")
+    return RawJob(
+        source=SOURCE.name,
+        source_job_id=str(item["id"]),
+        title=item["name"],
+        company=item["companyName"],
+        apply_url=(
+            f"https://www.kalibrr.com/c/{item['company']['code']}/jobs/{item['id']}/{item['slug']}"
+        ),
+        track="id_private",
+        work_mode=_work_mode(item),
+        location=_location(item),
+        seniority=_level(item),
+        salary_min=None if hidden else low,
+        salary_max=None if hidden else high,
+        salary_currency=item.get("salaryCurrency"),
+        salary_period=item.get("salaryInterval"),
+        posted_at=item.get("activationDate"),
+        deadline_at=_deadline(item),
+        description=item.get("description"),
+    )
+
+
+SOURCE = Source("kalibrr", fetch)

@@ -11,24 +11,9 @@ import httpx
 
 from ..models import RawJob
 from ..runner import Source
-from .nextdata import page_props
+from .nextdata import KEYWORDS, page_props
 
 URL = "https://glints.com/id/opportunities/jobs/explore"
-KEYWORDS = [
-    "software engineer",
-    "web developer",
-    "frontend developer",
-    "backend developer",
-    "fullstack developer",
-    "mobile developer",
-    "qa engineer",
-    "devops",
-    "data analyst",
-    "data engineer",
-    "it support",
-    "management trainee it",
-    "pranata komputer",
-]
 DELAY = 2.0  # seconds between pages
 
 _WORK_MODES = {"REMOTE": "remote", "HYBRID": "hybrid"}
