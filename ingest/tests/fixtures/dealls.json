@@ -1,0 +1,122 @@
+{
+ "data": {
+  "docs": [
+   {
+    "id": "6b28cf8096408a0012ebe4a8",
+    "slug": "packaging-development-lead",
+    "role": "Packaging Development Lead",
+    "employmentTypes": [
+     "fullTime"
+    ],
+    "workplaceType": "onSite",
+    "publishedAt": "2026-12-21T07:04:32.898Z",
+    "salaryRange": null,
+    "country": {
+     "id": 102,
+     "name": "Indonesia"
+    },
+    "city": {
+     "id": 158,
+     "name": "Jakarta Selatan"
+    },
+    "company": {
+     "name": "FACETOLOGY",
+     "slug": "facetology"
+    }
+   },
+   {
+    "id": "6b05445f4a7a320012fb8828",
+    "slug": "business-development-258",
+    "role": "Business Development",
+    "employmentTypes": [
+     "fullTime"
+    ],
+    "workplaceType": "hybrid",
+    "publishedAt": "2026-11-24T08:01:35.850Z",
+    "salaryRange": null,
+    "country": {
+     "id": 102,
+     "name": "Indonesia"
+    },
+    "city": {
+     "id": 158,
+     "name": "Jakarta Selatan"
+    },
+    "company": {
+     "name": "Mother of Pearl (MOP Beauty)",
+     "slug": "mop-beauty"
+    }
+   },
+   {
+    "id": "6b24c345df19cf0012511c17",
+    "slug": "erp-business-development-consultant",
+    "role": "ERP Business Development Consultant",
+    "employmentTypes": [
+     "contract"
+    ],
+    "workplaceType": "remote",
+    "publishedAt": "2026-12-18T05:23:17.774Z",
+    "salaryRange": {
+     "start": 15000000,
+     "end": 20000000
+    },
+    "country": null,
+    "city": null,
+    "company": {
+     "name": "Mitramas Infosys Global",
+     "slug": "mitramas-infosys-global"
+    }
+   },
+   {
+    "id": "6afe9c47adf5c8001280e7f6",
+    "slug": "business-development-internship-9",
+    "role": "Business Development Internship",
+    "employmentTypes": [
+     "internship"
+    ],
+    "workplaceType": "onSite",
+    "publishedAt": "2026-11-19T06:50:47.424Z",
+    "salaryRange": {
+     "start": 3000000,
+     "end": 4000000
+    },
+    "country": {
+     "id": 102,
+     "name": "Indonesia"
+    },
+    "city": {
+     "id": 159,
+     "name": "Jakarta Timur"
+    },
+    "company": {
+     "name": "PT.Enseval Putera Megatrading Tbk",
+     "slug": "ptenseval-putera-megatrading-tbk"
+    }
+   },
+   {
+    "id": "6b249f4c792127001289f165",
+    "slug": "product-development-lead-2",
+    "role": "Product Development Lead",
+    "employmentTypes": [
+     "fullTime"
+    ],
+    "workplaceType": "onSite",
+    "publishedAt": "2026-12-18T02:49:48.127Z",
+    "salaryRange": null,
+    "country": {
+     "name": "Indonesia",
+     "id": 102
+    },
+    "city": {
+     "name": "Jakarta Selatan",
+     "id": 158
+    },
+    "company": {
+     "name": "FACETOLOGY",
+     "slug": "facetology"
+    }
+   }
+  ],
+  "totalPages": 1
+ }
+}

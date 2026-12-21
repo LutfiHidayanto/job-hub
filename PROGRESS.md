@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-1. **M2 slice 1, task 4:** Dealls module. Tasks below (tasks 1-3 done, 120 ingest tests + ruff green).
+1. **M2 slice 1, task 5:** register + enable the sources. Tasks below (tasks 1-4 done, 122 ingest tests + ruff green).
    - Probed 2026-12-21: Glints, Kalibrr, Dealls embed jobs in `__NEXT_DATA__` (plain httpx works). JobStreet 403, LinkedIn guest 429, KitaLulus has no JSON-LD. Slices 2 (LinkedIn, JobStreet, KitaLulus; check jobspy/Playwright on Py 3.15) and 3 (CPNS/BUMN monitors) are planned when reached.
    - Open a real browser on the live site on a phone once (drag on the Board, layout): never checked on a touch screen.
 
@@ -27,7 +27,7 @@
 1. [x] **Pipeline for local jobs:** `RawJob` gets `track`/`work_mode`; `normalize()` passes them through (onsite → `geo_eligibility="onsite"`, dedupe place = city); `Preferences.locations` + `matches()` with an alias table; local-board remote → `geo="id"`. Done when: tests for onsite in/out of Jawa, hybrid, local remote; remote tests unchanged.
 2. [x] **Glints module** (`__NEXT_DATA__` `initialJobs.jobsInPage`). Done when: parser tests on a trimmed fixture; real dry run returns >0 jobs.
 3. [x] **Kalibrr module** (`pageProps.jobs`, `applicationEndDate` → deadline). Same done-when.
-4. [ ] **Dealls module** (dehydrated `/v1/explore-job/job`). Same done-when.
+4. [x] **Dealls module** (dehydrated `/v1/explore-job/job`). Same done-when.
 5. [ ] **Register + enable:** `SOURCES`, Alembic migration adding the three to `enabled_sources`, `SOURCE_NAMES` (web + `discord.py`), `REGIONS` gets `onsite`. Done when: applied on Neon, `drizzle-kit pull` clean, Private tab shows jobs. `/code-review` (migration).
 6. [ ] **#id-private alerts:** `alert()` routes by track; `DISCORD_WEBHOOK_ID_PRIVATE` in `ingest.yml`, skipped with a warning when unset. Done when: routing tests; one real message once the user adds the secret.
 7. [ ] **Failure alerts** to `DISCORD_WEBHOOK_DEADLINES` for a source that failed or found 0 after a non-zero success. Done when: unit tests; one real alert from a forced bad URL.
