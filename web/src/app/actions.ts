@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, notExists, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 
 import { getDb } from "@/db";
@@ -41,6 +41,56 @@ export async function dismissJob(jobId: number): Promise<void> {
       sql`insert into ${jobEvents} (job_id, kind) select ${jobs.id}, 'dismiss' from ${jobs} where ${isNew}`,
     ),
     db.update(jobs).set({ feedStatus: "dismissed" }).where(isNew),
+  ]);
+  refresh();
+}
+
+/**
+ * Takes a save back: the job returns to the feed and its save event goes. An application you have
+ * already worked on (moved, dated, noted) is left alone, and then the job stays saved.
+ */
+export async function undoSave(jobId: number): Promise<void> {
+  await requireSession();
+  checkId(jobId);
+  const db = getDb();
+  const noApplication = notExists(db.select().from(applications).where(eq(applications.jobId, jobId)));
+  await db.batch([
+    db.delete(applications).where(
+      and(
+        eq(applications.jobId, jobId),
+        eq(applications.stageId, firstOpenStage),
+        isNull(applications.cvVersion),
+        isNull(applications.appliedAt),
+        isNull(applications.deadlineAt),
+        isNull(applications.nextActionDate),
+        isNull(applications.nextActionNote),
+        isNull(applications.stageNotes),
+      ),
+    ),
+    db.execute(
+      sql`delete from ${jobEvents} where ${jobEvents.id} = (select max(id) from job_events where job_id = ${jobId} and kind = 'save') and ${noApplication}`,
+    ),
+    db
+      .update(jobs)
+      .set({ feedStatus: "new" })
+      .where(and(eq(jobs.id, jobId), eq(jobs.feedStatus, "saved"), noApplication)),
+  ]);
+  refresh();
+}
+
+/** Takes a dismiss back: the job returns to the feed and its latest dismiss event goes. */
+export async function undoDismiss(jobId: number): Promise<void> {
+  await requireSession();
+  checkId(jobId);
+  const db = getDb();
+  await db.batch([
+    db
+      .update(jobs)
+      .set({ feedStatus: "new" })
+      .where(and(eq(jobs.id, jobId), eq(jobs.feedStatus, "dismissed"))),
+    db.execute(
+      sql`delete from ${jobEvents} where ${jobEvents.id} = (select max(id) from job_events where job_id = ${jobId} and kind = 'dismiss') and exists (select 1 from jobs where id = ${jobId} and feed_status = 'new')`,
+    ),
   ]);
   refresh();
 }

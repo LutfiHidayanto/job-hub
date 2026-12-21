@@ -1,5 +1,4 @@
-import { blockCompany, dismissJob, saveJob, unblockCompany } from "@/app/actions";
-import { Button } from "@/components/ui/button";
+import { blockCompany, unblockCompany } from "@/app/actions";
 
 /** What the Feed row and the mobile card both need from a job. */
 type JobBits = {
@@ -27,31 +26,12 @@ export function JobWarnings({ job }: { job: JobBits }) {
   );
 }
 
-/** Save and Dismiss, or "Saved". `large` gives phone-sized touch targets (44px). */
-export function SaveDismiss({ job, large = false }: { job: Pick<JobBits, "id" | "feedStatus">; large?: boolean }) {
-  if (job.feedStatus === "saved") return <span className="self-center text-xs font-medium">Saved</span>;
-  const size = large ? "h-11 px-4 text-sm" : undefined;
-  return (
-    <>
-      <form action={saveJob.bind(null, job.id)}>
-        <Button type="submit" size={large ? "default" : "xs"} className={size}>
-          Save
-        </Button>
-      </form>
-      <form action={dismissJob.bind(null, job.id)}>
-        <Button type="submit" size={large ? "default" : "xs"} variant="ghost" className={size}>
-          Dismiss
-        </Button>
-      </form>
-    </>
-  );
-}
-
 export function BlockToggle({ job, large = false }: { job: Pick<JobBits, "id" | "blocked">; large?: boolean }) {
   return (
     <form action={(job.blocked ? unblockCompany : blockCompany).bind(null, job.id)}>
       <button
         type="submit"
+        data-act="block"
         className={`text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground ${large ? "h-11 px-2" : ""}`}
         title={
           job.blocked

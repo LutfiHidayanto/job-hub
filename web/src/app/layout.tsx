@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { UndoToast } from "@/components/triage";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -28,7 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col pb-16 md:pb-0">{children}</body>
+      <body className="min-h-full flex flex-col pb-16 md:pb-0">{children}
+        <UndoToast />
+      </body>
     </html>
   );
 }

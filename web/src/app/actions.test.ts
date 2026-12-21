@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/auth";
 import { getJob, listJobs } from "@/lib/jobs";
 import { parseFilters } from "@/lib/feed";
-import { blockCompany, dismissJob, saveJob, unblockCompany } from "./actions";
+import { blockCompany, dismissJob, saveJob, undoDismiss, undoSave, unblockCompany } from "./actions";
 
 let token: string | undefined;
 const getDb = vi.fn(() => {
@@ -81,10 +81,47 @@ describe("feedback events", () => {
   });
 });
 
+describe("undo", () => {
+  it("undoing a save removes an untouched application, its save event and the saved status, in that order", async () => {
+    token = createSession();
+    const statements = mockBatch();
+    await undoSave(7);
+    expect(statements).toHaveLength(3);
+    // 1. Only an application nobody has worked on is deleted.
+    expect(statements[0].sql).toContain('delete from "applications"');
+    for (const untouched of ["cv_version\" is null", "applied_at\" is null", "stage_notes\" is null"]) {
+      expect(statements[0].sql).toContain(untouched);
+    }
+    // 2. Then the latest save event, only when no application is left.
+    expect(statements[1].sql).toContain('delete from "job_events"');
+    expect(statements[1].sql).toContain("max(id)");
+    expect(statements[1].sql).toContain("'save'");
+    expect(statements[1].sql).toContain("not exists");
+    // 3. Then the job goes back to the feed, only when no application is left.
+    expect(statements[2].sql).toContain('update "jobs"');
+    expect(statements[2].sql).toContain('"feed_status" = $');
+    expect(statements[2].sql).toContain("not exists");
+  });
+
+  it("undoing a dismiss restores a dismissed job and drops its latest dismiss event", async () => {
+    token = createSession();
+    const statements = mockBatch();
+    await undoDismiss(7);
+    expect(statements).toHaveLength(2);
+    expect(statements[0].sql).toContain('update "jobs"');
+    expect(statements[0].params).toEqual(expect.arrayContaining(["new", "dismissed", 7]));
+    expect(statements[1].sql).toContain('delete from "job_events"');
+    expect(statements[1].sql).toContain("max(id)");
+    expect(statements[1].sql).toContain("'dismiss'");
+  });
+});
+
 describe("feed access", () => {
   it.each([
     ["saveJob", () => saveJob(1)],
     ["dismissJob", () => dismissJob(1)],
+    ["undoSave", () => undoSave(1)],
+    ["undoDismiss", () => undoDismiss(1)],
     ["blockCompany", () => blockCompany(1)],
     ["unblockCompany", () => unblockCompany(1)],
     ["listJobs", () => listJobs(parseFilters({}))],
@@ -98,6 +135,8 @@ describe("feed access", () => {
     token = createSession();
     await expect(saveJob(id)).rejects.toThrow("Invalid id");
     await expect(dismissJob(id)).rejects.toThrow("Invalid id");
+    await expect(undoSave(id)).rejects.toThrow("Invalid id");
+    await expect(undoDismiss(id)).rejects.toThrow("Invalid id");
     await expect(blockCompany(id)).rejects.toThrow("Invalid id");
     await expect(unblockCompany(id)).rejects.toThrow("Invalid id");
     await expect(getJob(id)).rejects.toThrow("Invalid id");

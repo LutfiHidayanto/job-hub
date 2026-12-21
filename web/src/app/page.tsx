@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { BlockToggle, JobWarnings, SaveDismiss } from "@/components/job-bits";
+import { BlockToggle, JobWarnings } from "@/components/job-bits";
 import { Nav } from "@/components/nav";
+import { FeedKeys, SaveDismiss } from "@/components/triage";
 import { JobLink } from "@/components/job-link";
 import { MatchBadge } from "@/components/match-badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
 
   return (
     <>
+      <FeedKeys />
       <nav className="flex gap-1 overflow-x-auto">
         {TABS.map((tab) => (
           <Link
@@ -69,10 +71,15 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
           </thead>
           <tbody>
             {jobs.map((job) => (
-              <tr key={job.id} className="border-b align-top hover:bg-muted/50">
+              <tr
+                key={job.id}
+                data-job-row
+                data-job-id={job.id}
+                className="border-b align-top hover:bg-muted/50 data-[active=true]:bg-muted data-[active=true]:outline-2 data-[active=true]:-outline-offset-2 data-[active=true]:outline-ring"
+              >
                 <td className="px-2 py-1 whitespace-nowrap">{formatDate(job.postedAt)}</td>
                 <td className="px-2 py-1">
-                  <Link href={`/jobs/${job.id}`} className="underline-offset-2 hover:underline">
+                  <Link href={`/jobs/${job.id}`} data-act="detail" className="underline-offset-2 hover:underline">
                     {job.title}
                   </Link>
                   <div className="text-xs text-muted-foreground">{job.company}</div>
@@ -107,9 +114,14 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
       </div>
       <ul className="flex flex-col gap-2 md:hidden">
         {jobs.map((job) => (
-          <li key={job.id} className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
+          <li
+            key={job.id}
+            data-job-row
+            data-job-id={job.id}
+            className="flex flex-col gap-1 rounded-lg border p-3 text-sm data-[active=true]:outline-2 data-[active=true]:outline-ring"
+          >
             <div className="flex items-start justify-between gap-2">
-              <Link href={`/jobs/${job.id}`} className="-my-2 inline-block min-h-11 py-2 font-medium">
+              <Link href={`/jobs/${job.id}`} data-act="detail" className="-my-2 inline-block min-h-11 py-2 font-medium">
                 {job.title}
               </Link>
               <MatchBadge score={job.matchScore} />

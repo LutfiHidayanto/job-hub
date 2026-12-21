@@ -20,6 +20,7 @@ export function JobLink({
       target="_blank"
       rel="noopener noreferrer"
       className={className}
+      data-act="open"
       onClick={() => reportOpen(jobId)}
       onAuxClick={() => reportOpen(jobId)}
     >
