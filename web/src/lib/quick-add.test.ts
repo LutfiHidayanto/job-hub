@@ -42,6 +42,10 @@ describe("parseQuickAddForm", () => {
     ["https://glints.com/id/opportunities/jobs/x/1", "glints"],
     ["https://www.kalibrr.com/c/x/jobs/1", "kalibrr"],
     ["https://dealls.com/loker/x", "dealls"],
+    ["https://sg.linkedin.com/jobs/view/1", "linkedin"],
+    ["https://id.glints.com/x", "glints"],
+    ["https://www.jobstreet.com/x", "jobstreet"],
+    ["https://notlinkedin.com/x", "notlinkedin.com"],
     ["https://kitalulus.com/lowongan/x", "kitalulus"],
   ])("gives %s the feed's source name", (url, source) => {
     expect(parseQuickAddForm(form({ url })).source).toBe(source);

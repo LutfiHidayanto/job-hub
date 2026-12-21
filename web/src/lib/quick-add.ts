@@ -13,15 +13,20 @@ const BOARDS: Record<string, string> = {
   "remoteok.com": "remoteok",
   "weworkremotely.com": "weworkremotely",
   "jobstreet.co.id": "jobstreet",
-  "id.jobstreet.com": "jobstreet",
+  "jobstreet.com": "jobstreet",
   "linkedin.com": "linkedin",
-  "id.linkedin.com": "linkedin",
   "glints.com": "glints",
   "kalibrr.com": "kalibrr",
   "kalibrr.id": "kalibrr",
   "dealls.com": "dealls",
   "kitalulus.com": "kitalulus",
 };
+
+// A regional or subdomain address (sg.linkedin.com) counts as its board.
+function sourceName(host: string): string {
+  const board = Object.keys(BOARDS).find((name) => host === name || host.endsWith(`.${name}`));
+  return board ? BOARDS[board] : host;
+}
 
 export const TRACKS = TABS.filter((tab) => tab.value);
 
@@ -42,7 +47,7 @@ export function parseQuickAddForm(data: FormData) {
 
   return {
     applyUrl: url.href,
-    source: BOARDS[host] ?? host,
+    source: sourceName(host),
     title,
     company,
     track,

@@ -7,7 +7,7 @@ export const SESSION_SECONDS = 30 * 24 * 60 * 60;
 function setting(name: "APP_PASSWORD" | "SESSION_SECRET" | "EXTENSION_TOKEN", minLength: number): string | undefined {
   const value = process.env[name];
   if (value && value.length >= minLength) return value;
-  console.error(`Sign-in is disabled: ${name} must be at least ${minLength} characters`);
+  console.error(`${name} must be at least ${minLength} characters: what needs it is disabled`);
 }
 
 // Attempts are limited too (login-limit.ts), but a long password matters most.

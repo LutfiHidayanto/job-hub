@@ -10,7 +10,10 @@ const getDb = vi.fn(() => {
 vi.mock("@/db", () => ({ getDb: () => getDb() }));
 
 beforeEach(() => {
-  getDb.mockClear();
+  getDb.mockReset();
+  getDb.mockImplementation(() => {
+    throw new Error("database reached");
+  });
   vi.stubEnv("EXTENSION_TOKEN", TOKEN);
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -83,6 +86,14 @@ describe("POST /api/clip", () => {
     expect(await response.json()).toEqual({ id: 7, path: "/board/7" });
     expect(statements[0].sql).toContain('on conflict ("dedupe_hash") do update');
     expect(statements[0].params).toEqual(expect.arrayContaining(["jobstreet", "QA", "Acme"]));
+  });
+
+  it("answers 500 with a JSON error when the database fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await clip(job);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Could not save" });
+    log.mockRestore();
   });
 
   it("saves a clip twice through the same upsert, so a repeat adds no second row", async () => {

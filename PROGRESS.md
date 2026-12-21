@@ -11,8 +11,8 @@
 
 ## ▶ Next up (start here)
 
-1. **M3 task 1: shared save + `/api/clip`** (risky: auth, so `/code-review` once its tests pass). See the task list below.
-2. Push `97c80e0` when the user asks, then look at the scheduled Actions runs once: `Ingest` (every 6 h, now with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
+1. **M3 task 2: extension scaffold** (check the current bundler version first). See the task list below. Before the live clip check (task 5) the user must add `EXTENSION_TOKEN`.
+2. Push `main` when the user asks (local commits since `97c80e0` include the `/api/clip` route), then look at the scheduled Actions runs once: `Ingest` (every 6 h, now with the page watcher and #cpns-bumn) and `Ingest daily` (02:23 UTC, KitaLulus + LinkedIn). Check the Apify usage page (about $0.30 so far) and the page watchers for false #cpns-bumn alerts after the first day.
 3. Open a real browser on the live site on a phone once (drag on the Board, layout, `/health`): never checked on a touch screen.
 
 **Waiting on user:**
@@ -22,22 +22,22 @@
 
 ## Current milestone: M3 — Chrome extension (clipper & autofill)
 
-**Status:** planned 2026-12-21, 0 of 10 tasks done.
+**Status:** planned 2026-12-21, 1 of 10 tasks done.
 
 **Goal:** no more copy-pasting on logged-in sites, and faster repetitive applications. Spec: `docs/prd.md` section 6 (M3).
 
 **Design in brief:** new `extension/` folder (Manifest V3, TypeScript, Vitest, loaded unpacked in Chrome/Edge). The popup reads the active tab (JSON-LD/meta everywhere, dedicated extractors for JobStreet and logged-in LinkedIn), shows an editable review form, and the service worker POSTs to `web/src/app/api/clip/route.ts` with `Authorization: Bearer <EXTENSION_TOKEN>`. The Master IT Profile lives only in `chrome.storage.local`. Rules: the extension reads only the DOM of the tab the user clicked (no background LinkedIn requests, no cookies); autofill never submits; fixtures are cut to the job panel and scrubbed of names/avatars/emails before commit.
 
 **Tasks** (each with its "done when"):
-1. [ ] **Shared save + `/api/clip`** (risky). Move the batch insert from `web/src/app/add/actions.ts` into `lib/save-job.ts`; `parseQuickAddForm` takes a plain object too; add `jobstreet.co.id`, `linkedin.com`, Glints, Kalibrr, Dealls, KitaLulus to `BOARDS`; `extensionToken()` (32+ chars, fails closed, `sameString`); proxy matcher skips `/api/clip`. Done when route tests cover 401 (no token, wrong token, short env token), 400 on bad input, a save, and a duplicate clip saving no second row; proxy tests show the route isn't redirected; Quick Add tests still pass; `/code-review` done.
+1. [x] **Shared save + `/api/clip`** (risky; done 2026-12-21, 226 web tests, `/code-review` nits fixed). Move the batch insert from `web/src/app/add/actions.ts` into `lib/save-job.ts`; `parseQuickAddForm` takes a plain object too; add `jobstreet.co.id`, `linkedin.com`, Glints, Kalibrr, Dealls, KitaLulus to `BOARDS`; `extensionToken()` (32+ chars, fails closed, `sameString`); proxy matcher skips `/api/clip`. Done when route tests cover 401 (no token, wrong token, short env token), 400 on bad input, a save, and a duplicate clip saving no second row; proxy tests show the route isn't redirected; Quick Add tests still pass; `/code-review` done.
 2. [ ] **Extension scaffold.** Done when manifest, build, lint and Vitest are green and the unpacked extension loads in Edge with an options page that stores the Job Hub URL and token.
 3. [ ] **Page extraction (JSON-LD/meta).** Done when unit tests on fixture HTML give the same drafts as `parseJobPage` for the sites Quick Add reads.
 4. [ ] **JobStreet + LinkedIn DOM extractors.** Done when tests pass on cleaned job-panel fixtures, with JSON-LD/meta as the fallback.
 5. [ ] **Popup review + send.** Done when, in Edge against a local `next start`, a clip from a public listing appears on the Board and a bad token shows a clear error.
-6. [ ] **Bulk save from results pages** (`/api/clip/bulk`; jobs go to the Feed as "new", deduped, title/company/location/link only; reads only what's on screen). Done when tests on cleaned results-page fixtures pass, route tests cover auth, a cap of 100 per call and a repeat adding no duplicates, and a bulk clip shows in the Feed in Edge.
+6. [ ] **Bulk save from results pages** (`/api/clip/bulk`; jobs go to the Feed as "new", deduped, title/company/location/link only; reads only what's on screen). Done when tests on cleaned results-page fixtures pass, route tests cover auth, a cap of 100 per call and a repeat adding no duplicates, and a bulk clip shows in the Feed in Edge; `/code-review` once its tests pass (second token route).
 7. [ ] **Master IT Profile.** Done when the options page edits it and export/import round-trips the JSON in a test; `*.jobhub-profile.json` is in `.gitignore`.
 8. [ ] **Autofill.** Done when tests on fixture forms fill fields by autocomplete, name and label, highlight them, and show `submit`, `requestSubmit` and clicks are never called.
-9. [ ] **Local scraper trigger (investigate first).** First check whether JobStreet search pages can be read from the user's own browser. If so: extension reads the results and sends them to an inbox that ingest runs through filters, IDR, dedupe, Discord and `scrape_runs`. Done when that works, or the task is dropped with the reason in the decisions log.
+9. [ ] **Local scraper trigger (investigate first).** First check whether JobStreet search pages can be read from the user's own browser. If so: extension reads the results and sends them to an inbox that ingest runs through filters, IDR, dedupe, Discord and `scrape_runs`. Done when that works, or the task is dropped with the reason in the decisions log; any schema change gets `/code-review` once its tests pass.
 10. [ ] **Milestone close.** Done when all tests, lint and typecheck pass, `/code-review` ran on the whole M3 diff, and this file is updated.
 
 **User actions (flag when reached):** add `EXTENSION_TOKEN` (32+ random chars) on Vercel and in `web/.env.local`; load the unpacked extension and paste the token; clip by hand once on logged-in LinkedIn and JobStreet. No CI for `extension/` unless the user agrees (saves Actions minutes).
@@ -63,6 +63,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
+| 2026-12-21 | LinkedIn in M3: the extension may read the DOM of a LinkedIn page the user has open and clicked on (`docs/prd.md` risks: "manual browsing + extension clipping when logged in"); it never logs in, never reads cookies, never fetches LinkedIn in the background | That is the user's own browsing, not automation; CLAUDE.md's rule is about scraping and sessions | Guest pages only (cannot see logged-in listings) |
 | 2026-12-21 | M3: the extension signs in with its own `EXTENSION_TOKEN` (Bearer); the Master IT Profile lives only in the extension (`chrome.storage.local`, JSON export/import); bulk save from results pages goes to the Feed as "new", not the Board; Chrome/Edge desktop, loaded unpacked | A separate token is revocable on its own and needs no cookie workarounds; personal data stays off Neon and the public repo; bulk jobs have only thin details, so they need triage first | Reusing the web session cookie; profile in the database (revisit in M4 for match scores); Chrome Web Store ($5) |
 | 2026-12-21 | (Partly reversed in slice 2b: KitaLulus via a real browser, LinkedIn via Apify. JobStreet stays deferred: blocked even in a real browser and for the Apify Actor.) LinkedIn guest, JobStreet and KitaLulus first got no scraper in M2; they go to the M3 Chrome extension (clip while logged in or browsing) | Plain requests to the public pages got 429 (LinkedIn, even from a home IP), 403 (JobStreet) and no jobs in the HTML (KitaLulus); datacenter IPs on Actions would fare worse, so a scraper would only raise failure alerts | python-jobspy (pulls in pandas and curl_cffi browser impersonation to get past blocks, beyond logged-out guest pages); Playwright against the bot walls |
 | 2026-12-21 | Quick Add fetches on `GET /add?url=`, and checks the resolved address at connect time | A plain GET form needs no client code; with private addresses refused, a forged link can only fetch a public page | Fetching from a POST action; no DNS check |
