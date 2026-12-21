@@ -7,7 +7,7 @@ import { redirect, RedirectType } from "next/navigation";
 import { getDb } from "@/db";
 import { applications, pipelineStages, searchPreferences } from "@/db/schema";
 import { checkId } from "@/lib/application";
-import { CLOSED_STAGES, parsePreferences, parseStageName, swapped } from "@/lib/preferences";
+import { CLOSED_STAGES, parseMatchProfile, parsePreferences, parseStageName, swapped } from "@/lib/preferences";
 import { requireSession } from "@/lib/session";
 
 export async function savePreferences(id: number, data: FormData): Promise<void> {
@@ -19,6 +19,15 @@ export async function savePreferences(id: number, data: FormData): Promise<void>
     .set({ ...values, updatedAt: sql`now()` })
     .where(eq(searchPreferences.id, id));
   redirect("/settings?saved=1");
+}
+
+export async function saveMatchProfile(id: number, data: FormData): Promise<void> {
+  await requireSession();
+  checkId(id);
+  const values = parseMatchProfile(data);
+  // Not touching updatedAt: it keys the preferences form, which this doesn't change.
+  await getDb().update(searchPreferences).set(values).where(eq(searchPreferences.id, id));
+  redirect("/settings?profile=1");
 }
 
 export async function addStage(data: FormData): Promise<void> {

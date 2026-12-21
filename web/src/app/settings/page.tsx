@@ -3,10 +3,10 @@ import { Suspense } from "react";
 import { Nav } from "@/components/nav";
 import { Button } from "@/components/ui/button";
 import { LEVELS, REGIONS, SOURCE_NAMES, type SearchParams } from "@/lib/feed";
-import { CLOSED_STAGES, SALARY_PATTERN } from "@/lib/preferences";
+import { CLOSED_STAGES, MATCH_SUMMARY_MAX, SALARY_PATTERN } from "@/lib/preferences";
 import { getPreferences, listStagesWithCounts } from "@/lib/settings";
 
-import { addStage, deleteStage, moveStage, renameStage, savePreferences } from "./actions";
+import { addStage, deleteStage, moveStage, renameStage, saveMatchProfile, savePreferences } from "./actions";
 
 export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   return (
@@ -22,12 +22,12 @@ export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
 const field = "rounded-md border bg-background px-2 text-sm";
 
 async function Settings({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const { saved, error } = await searchParams;
+  const { saved, error, profile } = await searchParams;
   const [preferences, stages] = await Promise.all([getPreferences(), listStagesWithCounts()]);
 
   const openStages = stages.filter((stage) => !CLOSED_STAGES.includes(stage.name)).length;
 
-  const hasMessage = Boolean(saved || error);
+  const hasMessage = Boolean(saved || error || profile);
 
   return (
     <>
@@ -94,6 +94,43 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
           />
           <Button type="submit" className="self-start">
             Save preferences
+          </Button>
+        </form>
+      </section>
+
+      <section className="flex flex-col gap-3 text-sm">
+        <h2 className="font-semibold">Match profile</h2>
+        <p className="text-xs text-muted-foreground">
+          What the recommender scores jobs against. Skills and the work you want only: no name, email or
+          phone. It is stored in the database.
+        </p>
+        {profile && <p role="status">Saved. Jobs are scored against it on the next run.</p>}
+        <form
+          key={`${profile ?? ""}${(preferences.matchSkills ?? []).join(",")}${preferences.matchSummary ?? ""}`}
+          action={saveMatchProfile.bind(null, preferences.id)}
+          className="flex flex-col gap-3"
+        >
+          <Lines
+            name="matchSkills"
+            label="Skills and tools"
+            hint="One per line, for example Python, Django, PostgreSQL, Docker."
+            values={preferences.matchSkills ?? []}
+          />
+          <label className="flex flex-col gap-1">
+            The work you want
+            <textarea
+              name="matchSummary"
+              rows={5}
+              maxLength={MATCH_SUMMARY_MAX}
+              defaultValue={preferences.matchSummary ?? ""}
+              className={`${field} py-1`}
+            />
+            <span className="text-xs text-muted-foreground">
+              A few sentences: roles, kinds of products, what you want to avoid.
+            </span>
+          </label>
+          <Button type="submit" className="self-start">
+            Save match profile
           </Button>
         </form>
       </section>

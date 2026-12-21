@@ -34,6 +34,22 @@ export function parsePreferences(data: FormData) {
   };
 }
 
+export const MATCH_SUMMARY_MAX = 1000;
+
+/**
+ * What the recommender scores jobs against: skills and a short summary of the work you want.
+ * Deliberately no name, email or phone: this is stored in the database.
+ */
+export function parseMatchProfile(data: FormData) {
+  const skills = data.get("matchSkills");
+  const summary = data.get("matchSummary");
+  const lines = typeof skills === "string" ? skills.split("\n").map((line) => line.trim().slice(0, 50)) : [];
+  return {
+    matchSkills: [...new Set(lines.filter(Boolean))].slice(0, 50),
+    matchSummary: typeof summary === "string" ? summary.trim().slice(0, MATCH_SUMMARY_MAX) : "",
+  };
+}
+
 export function parseStageName(data: FormData): string {
   const value = data.get("name");
   const name = typeof value === "string" ? value.trim().slice(0, 50) : "";

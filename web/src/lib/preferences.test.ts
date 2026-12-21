@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parsePreferences, parseStageName, swapped } from "./preferences";
+import { MATCH_SUMMARY_MAX, parseMatchProfile, parsePreferences, parseStageName, swapped } from "./preferences";
 
 function form(entries: [string, string][]): FormData {
   const data = new FormData();
@@ -92,5 +92,42 @@ describe("swapped", () => {
     [9, 1],
   ] as const)("returns null when %i can't move %i", (id, step) => {
     expect(swapped([1, 2, 3], id, step)).toBeNull();
+  });
+});
+
+describe("parseMatchProfile", () => {
+  it("reads skills one per line and a summary", () => {
+    expect(
+      parseMatchProfile(
+        form([
+          ["matchSkills", " Python \n\nDjango\npython2\nDjango"],
+          ["matchSummary", "  Backend developer.  "],
+        ]),
+      ),
+    ).toEqual({ matchSkills: ["Python", "Django", "python2"], matchSummary: "Backend developer." });
+  });
+
+  it("allows an empty profile", () => {
+    expect(parseMatchProfile(form([]))).toEqual({ matchSkills: [], matchSummary: "" });
+  });
+
+  it("cuts skills, their length and the summary to a safe size", () => {
+    const skills = Array.from({ length: 80 }, (_, i) => `skill${i}`).join("\n");
+    const parsed = parseMatchProfile(
+      form([
+        ["matchSkills", `${"x".repeat(200)}\n${skills}`],
+        ["matchSummary", "y".repeat(5000)],
+      ]),
+    );
+    expect(parsed.matchSkills).toHaveLength(50);
+    expect(parsed.matchSkills[0]).toHaveLength(50);
+    expect(parsed.matchSummary).toHaveLength(MATCH_SUMMARY_MAX);
+  });
+
+  it("ignores any other field, such as contact details", () => {
+    expect(Object.keys(parseMatchProfile(form([["email", "me@example.com"], ["phone", "0812"]])))).toEqual([
+      "matchSkills",
+      "matchSummary",
+    ]);
   });
 });

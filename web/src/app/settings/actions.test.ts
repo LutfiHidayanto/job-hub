@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSession } from "@/lib/auth";
 import { getPreferences, listStagesWithCounts } from "@/lib/settings";
-import { addStage, deleteStage, moveStage, renameStage, savePreferences } from "./actions";
+import { addStage, deleteStage, moveStage, renameStage, saveMatchProfile, savePreferences } from "./actions";
 
 let token: string | undefined;
 const getDb = vi.fn(() => {
@@ -30,6 +30,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe("settings access", () => {
   it.each([
     ["savePreferences", () => savePreferences(1, new FormData())],
+    ["saveMatchProfile", () => saveMatchProfile(1, new FormData())],
     ["addStage", () => addStage(new FormData())],
     ["renameStage", () => renameStage(1, new FormData())],
     ["moveStage", () => moveStage(1, 1, false)],
@@ -44,6 +45,7 @@ describe("settings access", () => {
   it("rejects bad input", async () => {
     token = createSession();
     await expect(savePreferences(0, new FormData())).rejects.toThrow("Invalid id");
+    await expect(saveMatchProfile(0, new FormData())).rejects.toThrow("Invalid id");
     await expect(renameStage(1.5, new FormData())).rejects.toThrow("Invalid id");
     await expect(moveStage(-1, 1, false)).rejects.toThrow("Invalid id");
     await expect(deleteStage(Number.NaN, false)).rejects.toThrow("Invalid id");
