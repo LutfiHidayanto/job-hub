@@ -10,9 +10,9 @@ import { CLOSED_STAGES } from "./preferences";
 import { appliedStageId } from "./stages";
 import { addDays } from "./dates";
 import { requireSession } from "./session";
+import { todayJakarta } from "./apply";
 
 export { addDays, daysBetween, deadlineTone, relativeDays } from "./dates";
-import { todayJakarta } from "./apply";
 
 const LIMIT = 10;
 const DEADLINE_DAYS = 7;

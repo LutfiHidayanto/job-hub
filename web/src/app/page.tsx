@@ -79,7 +79,8 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
         <Card>
           <ul className="divide-y">
             {jobs.map((job) => {
-              const salary = formatSalary(job.salaryMonthlyIdr, job.salaryRaw);
+              const formatted = formatSalary(job.salaryMonthlyIdr, job.salaryRaw);
+              const salary = formatted === "—" ? null : formatted;
               const place = job.location || FEED_REGIONS[job.geoEligibility ?? ""];
               const level = LEVELS[job.seniority ?? ""];
               const source = SOURCE_NAMES[job.source] ?? job.source;
@@ -137,9 +138,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                     <JobWarnings job={job} />
                   </div>
                   <div className="flex items-center gap-3 md:w-64 md:justify-end">
-                    {salary !== "—" && (
-                      <span className="text-sm whitespace-nowrap tabular-nums md:text-right">{salary}</span>
-                    )}
+                    {salary && <span className="text-sm whitespace-nowrap tabular-nums md:text-right">{salary}</span>}
                     <MatchBadge score={job.matchScore} />
                   </div>
                   <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:justify-end">

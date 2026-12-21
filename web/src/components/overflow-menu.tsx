@@ -13,9 +13,15 @@ export function OverflowMenu({ label = "More actions", children }: { label?: str
     function close(event: Event) {
       const open = menu.current;
       if (!open?.open) return;
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !open.contains(event.target as Node)) {
+      if (event instanceof KeyboardEvent) {
+        if (event.key !== "Escape") return;
         open.open = false;
+        open.querySelector("summary")?.focus();
+        return;
       }
+      // A click outside closes it; so does choosing an item inside it.
+      const target = event.target as Element;
+      if (!open.contains(target) || target.closest("button, a")) open.open = false;
     }
     document.addEventListener("click", close);
     document.addEventListener("keydown", close);

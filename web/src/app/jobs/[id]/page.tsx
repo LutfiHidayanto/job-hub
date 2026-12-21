@@ -56,6 +56,8 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const draft = email ? draftLinks({ to: email, subject: `Application for ${job.title}`, body: letter }) : null;
 
   const source = SOURCE_NAMES[job.source] ?? job.source;
+  const formattedSalary = formatSalary(job.salaryMonthlyIdr, job.salaryRaw);
+  const salary = formattedSalary === "—" ? null : formattedSalary;
   const facts: [string, React.ReactNode][] = [
     ["Source", <OriginalLink key="s" href={job.applyUrl}>{source}</OriginalLink>],
     ["Track", TRACKS[job.track]],
@@ -63,7 +65,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     ["Open to", FEED_REGIONS[job.geoEligibility ?? ""]],
     ["Work mode", job.workMode],
     ["Level", LEVELS[job.seniority ?? ""]],
-    ["Salary", formatSalary(job.salaryMonthlyIdr, job.salaryRaw) === "—" ? null : formatSalary(job.salaryMonthlyIdr, job.salaryRaw)],
+    ["Salary", salary],
     ["Posted", job.postedAt ? formatDate(job.postedAt, true) : null],
     ["Deadline", job.deadlineAt ? formatDate(job.deadlineAt, true) : null],
   ];
@@ -108,6 +110,14 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               </Button>
             </form>
           )}
+          <a
+            href={job.applyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 items-center rounded-lg border bg-card px-4 text-sm hover:bg-muted"
+          >
+            Open original listing
+          </a>
           <form action={(job.blocked ? unblockCompany : blockCompany).bind(null, job.id)}>
             <Button type="submit" variant="ghost" className="h-11 px-4 text-muted-foreground">
               {job.blocked ? "Unblock company" : "Block company"}
