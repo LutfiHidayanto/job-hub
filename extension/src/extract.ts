@@ -5,9 +5,9 @@
  */
 
 import { parseJobPage, type JobDraft } from "../../web/src/lib/job-page";
-import { cleanUrl, readSite } from "./sites";
+import { cleanUrl, isKnownBoard, readSite } from "./sites";
 
-export type Clip = JobDraft & { url: string; track: "remote" | "" };
+export type Clip = JobDraft & { url: string; track: "remote" | "id_private" | "" };
 
 /** The page's JSON-LD blocks, meta tags and title, as one small piece of HTML. */
 export function snapshot(doc: Document): string {
@@ -18,6 +18,11 @@ export function snapshot(doc: Document): string {
 /** The draft the popup shows for review. The track stays open unless the page says remote. */
 export function extractClip(doc: Document, url: string): Clip {
   // A known site\'s own markup wins where it has a value; dates come only from JSON-LD.
-  const draft = { ...parseJobPage(snapshot(doc)), ...readSite(doc, url) };
-  return { ...draft, url: cleanUrl(url), track: draft.remote ? "remote" : "" };
+  const base = parseJobPage(snapshot(doc));
+  const site = readSite(doc, url);
+  // A date the page gives outright beats one worked out from "4 days ago".
+  const draft = { ...base, ...site, postedAt: base.postedAt || site.postedAt || "" };
+  // JobStreet and LinkedIn listings are the private (Indonesian) track unless the page says remote.
+  const track = draft.remote ? "remote" : isKnownBoard(url) ? "id_private" : "";
+  return { ...draft, url: cleanUrl(url), track };
 }

@@ -6,8 +6,8 @@
 
 import type { JobDraft } from "../../web/src/lib/job-page";
 
-type Fields = Partial<Pick<JobDraft, "title" | "company" | "location" | "salaryRaw" | "description">>;
-type Selectors = Record<keyof Fields, string[]>;
+type Fields = Partial<Pick<JobDraft, "title" | "company" | "location" | "salaryRaw" | "description" | "postedAt">>;
+type Selectors = Record<Exclude<keyof Fields, "postedAt">, string[]>;
 
 const JOBSTREET: Selectors = {
   title: ['[data-automation="job-detail-title"]', "h1"],
@@ -47,6 +47,35 @@ const textOf = (node: Element | null, name: string) =>
     ? (node?.innerHTML ?? "").replace(/<\/?(p|br|li|ul|ol|div|h\d)\b[^>]*>/gi, " ").replace(/<[^>]*>/g, "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e: string) => ENTITIES[e])
     : node?.textContent;
 
+const UNIT_DAYS: [RegExp, number][] = [
+  [/^(menit|minute|jam|hour)/i, 0],
+  [/^(hari|day)/i, 1],
+  [/^(minggu|week)/i, 7],
+  [/^(bulan|month)/i, 30],
+];
+
+/** "Diposting 18 hari yang lalu" or "2 days ago" as a YYYY-MM-DD date, or "" when it isn't such a text. */
+export function postedFromText(text: string, now = new Date()): string {
+  const match = /(\d+)\s*(menit|minute|jam|hour|hari|day|minggu|week|bulan|month)s?\s*(?:yang\s+lalu|ago)/i.exec(text);
+  if (!match) return "";
+  const days = Number(match[1]) * (UNIT_DAYS.find(([unit]) => unit.test(match[2]))?.[1] ?? 0);
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// The age line has no stable attribute on JobStreet, so it is found by its words.
+function postedOn(doc: Document, selector: string, now: Date): string {
+  for (const node of doc.querySelectorAll(selector)) {
+    const text = clean(node.textContent);
+    if (text.length < 80) {
+      const date = postedFromText(text, now);
+      if (date) return date;
+    }
+  }
+  return "";
+}
+
 function read(doc: Document, selectors: Selectors): Fields {
   const fields: Fields = {};
   for (const [name, list] of Object.entries(selectors) as [keyof Fields, string[]][]) {
@@ -63,6 +92,10 @@ function read(doc: Document, selectors: Selectors): Fields {
 
 const isJobStreet = (host: string) =>
   host === "jobstreet.com" || host.endsWith(".jobstreet.com") || host === "jobstreet.co.id" || host.endsWith(".jobstreet.co.id");
+export const isKnownBoard = (url: string) => {
+  const host = URL.parse(url)?.hostname.replace(/^www\./, "") ?? "";
+  return isJobStreet(host) || isLinkedIn(host);
+};
 const isLinkedIn = (host: string) => host === "linkedin.com" || host.endsWith(".linkedin.com");
 
 /** A known site's job address without its tracking parameters (they differ on every visit). */
@@ -72,6 +105,11 @@ export function cleanUrl(url: string): string {
   const host = parsed.hostname.replace(/^www\./, "");
   if (!isJobStreet(host) && !isLinkedIn(host)) return url;
   // LinkedIn's search page names the open job in `currentJobId`: keep that as the job's own address.
+  // JobStreet's split view names the open job in `jobId`, with the search page as the address.
+  const opened = parsed.searchParams.get("jobId");
+  if (isJobStreet(host) && opened && /^\d+$/.test(opened)) {
+    return `${parsed.origin}${parsed.pathname.startsWith("/id/") ? "/id" : ""}/job/${opened}`;
+  }
   const open = parsed.searchParams.get("currentJobId");
   if (isLinkedIn(host) && open && /^\d+$/.test(open)) return `${parsed.origin}/jobs/view/${open}/`;
   parsed.search = "";
@@ -79,11 +117,15 @@ export function cleanUrl(url: string): string {
   return parsed.href;
 }
 
+const withPosted = (fields: Fields, postedAt: string): Fields => (postedAt ? { ...fields, postedAt } : fields);
+
 /** What the page's own markup gives for a known site, or nothing for any other address. */
-export function readSite(doc: Document, url: string): Fields {
+export function readSite(doc: Document, url: string, now = new Date()): Fields {
   const host = URL.parse(url)?.hostname.replace(/^www\./, "") ?? "";
-  if (isJobStreet(host)) return read(doc, JOBSTREET);
-  if (isLinkedIn(host)) return read(doc, LINKEDIN);
+  if (isJobStreet(host)) return withPosted(read(doc, JOBSTREET), postedOn(doc, "span", now));
+  if (isLinkedIn(host)) {
+    return withPosted(read(doc, LINKEDIN), postedOn(doc, ".job-details-jobs-unified-top-card__primary-description-container span, .posted-time-ago__text", now));
+  }
   return {};
 }
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseJobPage } from "../../web/src/lib/job-page";
 import { extractClip, snapshot } from "./extract";
-import { cleanUrl, readList } from "./sites";
+import { cleanUrl, postedFromText, readList, readSite } from "./sites";
 
 const html = (name: string) => readFileSync(`src/fixtures/${name}.html`, "utf8");
 const doc = (name: string) => parseHTML(html(name)).document as unknown as Document;
@@ -52,7 +52,7 @@ describe("known sites", () => {
       location: "Jakarta Selatan, Jakarta Raya",
       salaryRaw: "Rp 6.000.000 – Rp 8.000.000 per month",
       description: "Build and maintain internal web apps. R&D tools React Node.js",
-      track: "",
+      track: "id_private",
     });
   });
 
@@ -68,7 +68,7 @@ describe("known sites", () => {
   it("falls back to the generic reading when the markup has changed", () => {
     const clip = extractClip(doc("jobstreet-job"), "https://id.jobstreet.com/job/123");
     const changed = parseHTML("<html><head><title>Old title</title></head><body><h2>x</h2></body></html>").document as unknown as Document;
-    expect(extractClip(changed, "https://id.jobstreet.com/job/123")).toMatchObject({ ...nothing, title: "Old title", url: "https://id.jobstreet.com/job/123", track: "" });
+    expect(extractClip(changed, "https://id.jobstreet.com/job/123")).toMatchObject({ ...nothing, title: "Old title", url: "https://id.jobstreet.com/job/123", track: "id_private" });
     expect(clip.title).toBe("Junior Web Developer");
   });
 
@@ -126,6 +126,9 @@ describe("cleanUrl", () => {
     ["https://www.linkedin.com/jobs/view/3000001/?trk=x", "https://www.linkedin.com/jobs/view/3000001/"],
     ["https://www.linkedin.com/jobs/search/?currentJobId=3000002&keywords=dev", "https://www.linkedin.com/jobs/view/3000002/"],
     ["https://jobs.example.com/1?utm=a#x", "https://jobs.example.com/1?utm=a#x"],
+    ["https://id.jobstreet.com/id/software-jobs?jobId=96521596&type=standard", "https://id.jobstreet.com/id/job/96521596"],
+    ["https://id.jobstreet.com/software-jobs?jobId=96521596", "https://id.jobstreet.com/job/96521596"],
+    ["https://id.jobstreet.com/id/software-jobs?jobId=evil&type=x", "https://id.jobstreet.com/id/software-jobs"],
     ["not a url", "not a url"],
   ])("turns %s into %s", (url, clean) => {
     expect(cleanUrl(url)).toBe(clean);
@@ -133,5 +136,38 @@ describe("cleanUrl", () => {
 
   it("is applied to a clip's address", () => {
     expect(extractClip(doc("jobstreet-job"), "https://id.jobstreet.com/id/job/1?ref=x#y").url).toBe("https://id.jobstreet.com/id/job/1");
+  });
+});
+
+describe("posted date from the page's age text", () => {
+  const now = new Date(2026, 11, 21, 15, 0);
+  it.each([
+    ["Diposting 18 hari yang lalu", "2026-12-03"],
+    ["Diposting 8 jam yang lalu", "2026-12-21"],
+    ["Diposting 2 minggu yang lalu", "2026-12-07"],
+    ["2 days ago", "2026-12-19"],
+    ["Reposted 1 week ago", "2026-12-14"],
+    ["Diposting 5 menit yang lalu", "2026-12-21"],
+    ["Diposting 1 bulan yang lalu", "2026-11-21"],
+    ["Aktif merespons lamaran", ""],
+    ["", ""],
+  ])("reads %j as %j", (text, date) => {
+    expect(postedFromText(text, now)).toBe(date);
+  });
+
+  it("fills the posted date on JobStreet and LinkedIn pages, and leaves it blank when the page has no age", () => {
+    expect(readSite(doc("jobstreet-job"), "https://id.jobstreet.com/id/job/1", now).postedAt).toBe("2026-12-17");
+    expect(readSite(doc("linkedin-job"), "https://www.linkedin.com/jobs/view/1", now).postedAt).toBe("2026-12-19");
+    expect(readSite(doc("bare"), "https://id.jobstreet.com/id/job/1", now).postedAt).toBeUndefined();
+  });
+
+  it("prefers a date the page gives outright over the age text", () => {
+    expect(extractClip(doc("json-ld"), "https://id.jobstreet.com/id/job/1").postedAt).toBe("2026-12-10");
+  });
+
+  it("defaults JobStreet and LinkedIn to the private track, unless the page says remote", () => {
+    expect(extractClip(doc("linkedin-job"), "https://www.linkedin.com/jobs/view/1").track).toBe("id_private");
+    expect(extractClip(doc("json-ld"), "https://id.jobstreet.com/id/job/1").track).toBe("remote");
+    expect(extractClip(doc("bare"), "https://jobs.example.com/1").track).toBe("");
   });
 });
