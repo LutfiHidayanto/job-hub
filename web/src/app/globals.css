@@ -128,3 +128,8 @@
     @apply font-sans;
   }
 }
+
+/* Native controls (date pickers, selects, scrollbars) follow the theme. */
+html.dark {
+  color-scheme: dark;
+}

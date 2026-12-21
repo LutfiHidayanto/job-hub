@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { BlockToggle, JobWarnings, SaveDismiss } from "@/components/job-bits";
 import { Nav } from "@/components/nav";
 import { JobLink } from "@/components/job-link";
 import { MatchBadge } from "@/components/match-badge";
@@ -21,7 +22,6 @@ import {
 } from "@/lib/feed";
 import { listJobs } from "@/lib/jobs";
 
-import { blockCompany, dismissJob, saveJob, unblockCompany } from "./actions";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -40,13 +40,13 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
 
   return (
     <>
-      <nav className="flex gap-1">
+      <nav className="flex gap-1 overflow-x-auto">
         {TABS.map((tab) => (
           <Link
             key={tab.value}
             href={feedHref({ ...filters, tab: tab.value })}
             aria-current={filters.tab === tab.value ? "page" : undefined}
-            className="rounded-md px-3 py-1 text-sm hover:bg-muted aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+            className="flex min-h-11 items-center rounded-md px-3 text-sm whitespace-nowrap hover:bg-muted aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground md:min-h-0 md:py-1"
           >
             {tab.label}
           </Link>
@@ -56,7 +56,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
       <p className="text-xs text-muted-foreground">
         {jobs.length === PAGE_LIMIT ? `Newest ${PAGE_LIMIT} jobs` : `${jobs.length} jobs`}
       </p>
-      <div className="overflow-x-auto">
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left text-sm">
           <thead className="border-b text-xs text-muted-foreground">
             <tr>
@@ -76,30 +76,8 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                     {job.title}
                   </Link>
                   <div className="text-xs text-muted-foreground">{job.company}</div>
-                  {job.blocked && (
-                    <div className="text-xs font-medium text-red-700 dark:text-red-400">
-                      ⛔ Blocked company
-                    </div>
-                  )}
-                  <form action={(job.blocked ? unblockCompany : blockCompany).bind(null, job.id)}>
-                    <button
-                      type="submit"
-                      className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-                      title={
-                        job.blocked
-                          ? "Removes the matching entries from the blocked list in Settings"
-                          : "Adds this company to the blocked list in Settings"
-                      }
-                    >
-                      {job.blocked ? "Unblock company" : "Block company"}
-                    </button>
-                  </form>
-                  {job.matchReasons && job.matchReasons.length > 0 && (
-                    <div className="text-xs text-muted-foreground">Matches: {job.matchReasons.join(", ")}</div>
-                  )}
-                  {job.restrictionNote && (
-                    <div className="text-xs text-amber-700 dark:text-amber-400">⚠ {job.restrictionNote}</div>
-                  )}
+                  <JobWarnings job={job} />
+                  <BlockToggle job={job} />
                 </td>
                 <td className="px-2 py-1 whitespace-nowrap">
                   <MatchBadge score={job.matchScore} />
@@ -118,34 +96,61 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                   </JobLink>
                 </td>
                 <td className="px-2 py-1 whitespace-nowrap">
-                  {job.feedStatus === "saved" ? (
-                    <span className="text-xs font-medium">Saved</span>
-                  ) : (
-                    <div className="flex gap-1">
-                      <form action={saveJob.bind(null, job.id)}>
-                        <Button type="submit" size="xs">
-                          Save
-                        </Button>
-                      </form>
-                      <form action={dismissJob.bind(null, job.id)}>
-                        <Button type="submit" size="xs" variant="ghost">
-                          Dismiss
-                        </Button>
-                      </form>
-                    </div>
-                  )}
+                  <div className="flex gap-1">
+                    <SaveDismiss job={job} />
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <ul className="flex flex-col gap-2 md:hidden">
+        {jobs.map((job) => (
+          <li key={job.id} className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
+            <div className="flex items-start justify-between gap-2">
+              <Link href={`/jobs/${job.id}`} className="-my-2 inline-block min-h-11 py-2 font-medium">
+                {job.title}
+              </Link>
+              <MatchBadge score={job.matchScore} />
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {job.company} · {SOURCE_NAMES[job.source] ?? job.source}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {[
+                FEED_REGIONS[job.geoEligibility ?? ""],
+                job.location,
+                LEVELS[job.seniority ?? ""],
+                formatSalary(job.salaryMonthlyIdr, job.salaryRaw) === "—"
+                  ? null
+                  : formatSalary(job.salaryMonthlyIdr, job.salaryRaw),
+                formatDate(job.postedAt) === "—" ? null : `Posted ${formatDate(job.postedAt)}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </div>
+            <JobWarnings job={job} />
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <SaveDismiss job={job} large />
+              <JobLink
+                href={job.applyUrl}
+                jobId={job.id}
+                className="inline-flex min-h-11 items-center px-2 text-xs underline underline-offset-2"
+              >
+                Open at {SOURCE_NAMES[job.source] ?? job.source}
+              </JobLink>
+              <BlockToggle job={job} large />
+            </div>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
 
 function Filters({ filters }: { filters: FeedFilters }) {
-  const field = "h-8 rounded-md border bg-background px-2 text-sm";
+  const field = "h-11 rounded-md border bg-background px-2 text-sm md:h-8";
   const selects = [
     { name: "sort", all: "Newest", options: { match: SORTS.match } },
     { name: "source", all: "All sources", options: SOURCE_NAMES },
