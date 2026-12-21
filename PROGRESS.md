@@ -4,47 +4,30 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-21 · **By session:** S05 – M1 deployed, waiting on the user's checks
-**Branch:** `main` · **Last commit:** `docs: record live checks` (`origin/main` is at `8e98897`, both CIs passed) · **Tree:** clean
+**Last updated:** 2026-12-21 · **By session:** S05 – M1 done and live
+**Branch:** `main` · **Last commit:** `docs: mark M1 done` (local; `origin/main` is at `8e98897`, both CIs passed) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-1. **Finish task 14 and close M1.** Live at https://job-hub-sigma-six.vercel.app (deployed by the user 2026-12-21).
-   - Checked live without the password: signed-out routes redirect, forged cookie refused, headers and http→https fine, login limit holds against faked `x-real-ip` / `x-forwarded-for`.
-   - Still to confirm with the user: sign-in works, feed shows the 31 ingested jobs, a "blocked" and a sign-in alert arrived in Discord, one Quick Add fetch works.
-   - The whole-M1 `/code-review` (`a3b8bd7..HEAD`) is done: nits only. Fixed the IPv6 ranges; the rest are accepted (see gotchas).
-   - Then mark task 14 and M1 ✅, move M1 to the archive, and plan M2 in plan mode.
-   - Pushed 2026-12-21 (IPv6 fix and eligible-countries in Quick Add are live).
+1. **Plan M2 in plan mode** (it has no task list yet). Goal and scope: roadmap table and `docs/prd.md` §3 and §6.
+   - Indonesian private boards (Glints, Dealls, JobStreet), LinkedIn guest pages (logged out only), CPNS/BUMN portals; a scraper health view and failure alerts.
+   - Start with research: which sources have a public feed or JSON-LD, which need Playwright, and which block automated fetches (Himalayas already returns 403 to plain requests). Python `ingest/` side; one module per source.
+   - Check python-jobspy and Playwright install on Python 3.15 first (versions in the decisions section).
+   - Plan only the first slice in detail; then write its tasks and "done when" into this file before coding.
+   - Open a real browser on the live site on a phone once (drag on the Board, layout): never checked on a touch screen.
 
 **Waiting on user:**
-- Vercel project setup (task 14): import the repo, Root Directory `web`, add the env vars, then tell me the live URL.
+- Nothing. Production env vars are set on Vercel (`DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `DISCORD_WEBHOOK_DEADLINES`).
 
 ---
 
-## Current milestone: M1 — Core web app, tracker & remote feeds
+## Current milestone: M2 — Indonesian, LinkedIn guest & CPNS/BUMN scrapers
 
-**Goal:** A working personal web app live on $0 infrastructure, with automated remote job discovery, full manual/semi-auto tracking and Discord alerts. Spec: `docs/prd.md` §3–6.
+**Status:** not planned yet. Plan it in plan mode (see "Next up"), then list its tasks here with a "done when" each.
 
-**Definition of done:** all tests + lint/tsc green, `/code-review` on the M1 diff with blockers fixed, app live, ingest running on a schedule.
-
-**Order:** 1→2→3, then ingest (4–7) and web (8–13) can interleave; 14 last. If Neon isn't ready at task 3, build 4 and 8–13 against local tests and run migrations later.
-
-- [x] 1. Toolchain: uv, Python 3.15, fnm + Node 26. Done: versions reported.
-- [x] 2. Scaffold `ingest/` (uv, ruff, pytest, alembic) and `web/` (create-next-app, TS 6.0.x, Tailwind, shadcn, Vitest); fix commands table in `CLAUDE.md`. Done: empty suites, lint and tsc pass.
-- [x] 3. Schema (risky → `/code-review`): Alembic migration for PRD §5 tables + `pipeline_stages` + `fx_rates`; seed preferences, stages, checklist docs. Done: `alembic upgrade head` on Neon, `drizzle-kit pull` works, migration test passes. Needs `DATABASE_URL`.
-- [x] 4. Ingest core: job model, normalization, dedupe hash + `source_job_id`, IDR conversion (annual→monthly; Frankfurter, fall back to last saved rates), preference filters, per-source try/except, `scrape_runs` row. Done: tests pass; a failing fake source doesn't stop others.
-- [x] 5. Five sources (Himalayas search endpoint, Jobicy unified, Remotive, Remote OK skipping legal row, WWR RSS splitting `Company: Title`), one commit each, tests on small fixtures. Done: tests + one real run writes to Neon.
-- [x] 6. Discord: new remote matches → `#remote-it`; daily digest → `#deadlines-and-health` (deadlines/next actions ≤3 days, doc expiry ≤30 days, failed sources). Done: mocked tests + a real message. Needs webhooks.
-- [x] 7. GitHub Actions (ask before adding): ingest every 6 h, digest daily 07:00 WIB, CI on push, monthly keepalive. Done: manual run succeeds.
-- [x] 8. Web auth (risky → `/code-review`): one password in env, signed httpOnly cookie, Next proxy guards every page. Done: wrong password refused, no cookie redirects. (`79d0431`)
-- [x] 9. Feed: dense table, track tabs, filters, Save / Dismiss / Open original, source name + link. Done: tests pass; works against Neon.
-- [x] 10. Kanban (dnd-kit) by stage; card detail: CV version, applied date, deadline, next action, notes. Done: move persists.
-- [x] 11. Settings: edit preferences and stages. Done: next ingest run uses them.
-- [x] 12. Document checklist: status, expiry, local-path note; metadata only. Done: CRUD + tests.
-- [x] 13. Quick Add by URL: pre-fill from JSON-LD `JobPosting` / og tags → edit → job + application. Done: fixture parser tests; a manual URL works.
-- [ ] 14. Deploy to Vercel (ask first). Done: live URL, login works, feed shows ingested jobs.
+**Goal:** the Indonesian private boards, LinkedIn guest pages and CPNS/BUMN portals feed the same deduplicated list, with a scraper health view and failure alerts. Spec: `docs/prd.md` §3 and §6.
 
 ---
 
@@ -54,8 +37,8 @@
 
 | # | Milestone | Status | Notes |
 |---|---|---|---|
-| M1 | Core web app, tracker & remote feeds | 🔨 in progress | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
-| M2 | Indonesian, LinkedIn guest & CPNS/BUMN scrapers | ⏳ planned | Scraper health dashboard + failure alerts |
+| M1 | Core web app, tracker & remote feeds | ✅ done 2026-12-21, live | Feed, Kanban, settings, document checklist, Quick Add by URL; 5 remote sources; dedupe, IDR conversion, Discord |
+| M2 | Indonesian, LinkedIn guest & CPNS/BUMN scrapers | 🔨 next, needs a plan | Scraper health dashboard + failure alerts |
 | M3 | Chrome extension | ⏳ planned | 1-click clipper, form autofill with human review |
 | M4 | AI assistant & email sync | ⏳ planned | Future |
 
@@ -140,7 +123,8 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 - **Verified:** 167 web tests, lint, typecheck, build; real listings in Edge against Neon; test rows removed.
 - **Then hardening:** login limit, sign out, security headers; `/code-review` found that an overall attempt cap let a stranger lock the owner out, so it was removed. 178 web and 99 ingest tests; lockout checked against Neon.
 - **Then alerts:** Discord message on sign-in and on lockout; `/code-review` found only nits, fixed except two accepted ones (a lockout alert can repeat under a burst of simultaneous guesses, and a second lockout within 15 minutes of the first alert sends none). 189 web tests; marker counts checked against Neon. No real Discord message sent.
-- **Left off:** task 14, not started.
+- **Then deploy:** the user set up Vercel; live checks passed (redirects, headers, login limit, Discord alerts, Quick Add) and the user confirmed sign-in and the feed. Quick Add now shows eligible countries for remote listings.
+- **Left off:** M1 done; M2 needs a plan.
 
 ### 2026-12-21 — S04 — M1 task 9
 - **Did:** feed page with track tabs, filters, Save / Dismiss and source links.
@@ -177,4 +161,9 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 
 ## Archive (completed milestones)
 
-None yet.
+### M1 — Core web app, tracker & remote feeds (done 2026-12-21)
+
+Live at https://job-hub-sigma-six.vercel.app. All 14 tasks done: toolchain, scaffold, schema, ingest core, five remote sources, Discord alerts, GitHub Actions, login, feed, Kanban, settings, document checklist, Quick Add by URL, Vercel deploy. Extras added at the end: sign-in limit (migration 0002), sign out, security headers, Discord sign-in alerts.
+
+Verified: 192 web and 99 ingest tests, lint, typecheck, build, both CIs; live checks on the deployed site; `/code-review` on every risky task and on the whole M1 diff (nits only, accepted ones in the gotchas).
+
