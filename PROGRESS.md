@@ -25,7 +25,7 @@
 **Status:** slice 1 planned 2026-12-21 (Glints, Kalibrr, Dealls + health). Each task is done when its tests + ruff / lint + typecheck pass.
 
 1. [x] **Pipeline for local jobs:** `RawJob` gets `track`/`work_mode`; `normalize()` passes them through (onsite → `geo_eligibility="onsite"`, dedupe place = city); `Preferences.locations` + `matches()` with an alias table; local-board remote → `geo="id"`. Done when: tests for onsite in/out of Jawa, hybrid, local remote; remote tests unchanged.
-2. [ ] **Glints module** (`__NEXT_DATA__` `initialJobs.jobsInPage`). Done when: parser tests on a trimmed fixture; real dry run returns >0 jobs.
+2. [x] **Glints module** (`__NEXT_DATA__` `initialJobs.jobsInPage`). Done when: parser tests on a trimmed fixture; real dry run returns >0 jobs.
 3. [ ] **Kalibrr module** (`pageProps.jobs`, `applicationEndDate` → deadline). Same done-when.
 4. [ ] **Dealls module** (dehydrated `/v1/explore-job/job`). Same done-when.
 5. [ ] **Register + enable:** `SOURCES`, Alembic migration adding the three to `enabled_sources`, `SOURCE_NAMES` (web + `discord.py`), `REGIONS` gets `onsite`. Done when: applied on Neon, `drizzle-kit pull` clean, Private tab shows jobs. `/code-review` (migration).

@@ -1,0 +1,178 @@
+{
+ "props": {
+  "pageProps": {
+   "initialJobs": {
+    "jobsInPage": [
+     {
+      "id": "b78541fb-0dd0-46b4-9c1d-5880afca5414",
+      "title": "Software Developer",
+      "workArrangementOption": "REMOTE",
+      "updatedAt": "2026-11-27T13:23:01.829441Z",
+      "type": "FULL_TIME",
+      "salaries": [
+       {
+        "salaryMode": "MONTH",
+        "minAmount": 3000000,
+        "maxAmount": 4300000,
+        "CurrencyCode": "IDR"
+       }
+      ],
+      "company": {
+       "name": "PT Kisun Kreasi Digital"
+      },
+      "location": {
+       "name": "Menteng",
+       "parents": [
+        {
+         "name": "Jakarta Pusat",
+         "level": 3
+        },
+        {
+         "name": "DKI Jakarta",
+         "level": 2
+        },
+        {
+         "name": "Indonesia",
+         "level": 1
+        }
+       ]
+      }
+     },
+     {
+      "id": "4ac9d214-5035-4ee9-af3e-d46e1a9794dd",
+      "title": "Software Engineer",
+      "workArrangementOption": "ONSITE",
+      "updatedAt": "2026-11-23T03:33:35.441415Z",
+      "type": "FULL_TIME",
+      "salaries": [
+       {
+        "salaryMode": "MONTH",
+        "minAmount": 7500000,
+        "maxAmount": 10000000,
+        "CurrencyCode": "IDR"
+       }
+      ],
+      "company": {
+       "name": "MSBU"
+      },
+      "location": {
+       "name": "Kebayoran Lama",
+       "parents": [
+        {
+         "name": "Jakarta Selatan",
+         "level": 3
+        },
+        {
+         "name": "DKI Jakarta",
+         "level": 2
+        },
+        {
+         "name": "Indonesia",
+         "level": 1
+        }
+       ]
+      }
+     },
+     {
+      "id": "9cf1ed75-9cab-40b5-99fa-2f8dbf25c00e",
+      "title": "software engineer",
+      "workArrangementOption": "HYBRID",
+      "updatedAt": "2026-11-23T02:45:21.75861Z",
+      "type": "PROJECT_BASED",
+      "salaries": [
+       {
+        "salaryMode": "MONTH",
+        "minAmount": 5000000,
+        "maxAmount": 6500000,
+        "CurrencyCode": "IDR"
+       }
+      ],
+      "company": {
+       "name": "PT. Solusi Kode Indonesia"
+      },
+      "location": {
+       "name": "Pondok Aren",
+       "parents": [
+        {
+         "name": "Tangerang Selatan",
+         "level": 3
+        },
+        {
+         "name": "Banten",
+         "level": 2
+        },
+        {
+         "name": "Indonesia",
+         "level": 1
+        }
+       ]
+      }
+     },
+     {
+      "id": "16caaad4-52ec-453b-8df5-e15791eef656",
+      "title": "Software engineer",
+      "workArrangementOption": "ONSITE",
+      "updatedAt": "2026-11-23T07:17:42.766264Z",
+      "type": "FULL_TIME",
+      "salaries": [],
+      "company": {
+       "name": "Xionco"
+      },
+      "location": {
+       "name": "Ciputat Timur",
+       "parents": [
+        {
+         "name": "Tangerang Selatan",
+         "level": 3
+        },
+        {
+         "name": "Banten",
+         "level": 2
+        },
+        {
+         "name": "Indonesia",
+         "level": 1
+        }
+       ]
+      }
+     },
+     {
+      "id": "9db3bfb1-b617-4ecf-af66-9de2a09633bf",
+      "title": "Software Developer Intership",
+      "workArrangementOption": "REMOTE",
+      "updatedAt": "2026-12-18T11:27:51.434583Z",
+      "type": "INTERNSHIP",
+      "salaries": [
+       {
+        "salaryMode": "MONTH",
+        "minAmount": 1000000,
+        "maxAmount": 1500000,
+        "CurrencyCode": "IDR"
+       }
+      ],
+      "company": {
+       "name": "PT Kisun Kreasi Digital"
+      },
+      "location": {
+       "name": "Menteng",
+       "parents": [
+        {
+         "name": "Jakarta Pusat",
+         "level": 3
+        },
+        {
+         "name": "DKI Jakarta",
+         "level": 2
+        },
+        {
+         "name": "Indonesia",
+         "level": 1
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ }
+}

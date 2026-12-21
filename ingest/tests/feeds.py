@@ -2,7 +2,7 @@ import httpx
 
 from jobhub_ingest.normalize import normalize
 
-RATES = {"USD": 16000.0}
+RATES = {"USD": 16000.0, "IDR": 1.0}
 
 
 def client(handler) -> httpx.Client:
