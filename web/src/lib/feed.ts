@@ -35,6 +35,16 @@ export const LEVELS: Record<string, string> = {
   senior: "Senior",
 };
 
+/** "" is newest first; "match" puts the recommender's best jobs first. */
+export const SORTS: Record<string, string> = { "": "Newest", match: "Best match" };
+
+/** A match score is a 0-1 percentile across all jobs (see recsys/). */
+export function matchLabel(score: number | null): "Strong" | "Maybe" | "Weak" | null {
+  if (score === null) return null;
+  if (score >= 0.75) return "Strong";
+  return score >= 0.4 ? "Maybe" : "Weak";
+}
+
 export const PAGE_LIMIT = 200;
 
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -45,6 +55,7 @@ export type FeedFilters = {
   source: string;
   region: string;
   level: string;
+  sort: string;
 };
 
 /** Unknown values become "", which means no filter. */
@@ -64,6 +75,7 @@ export function parseFilters(params: SearchParams): FeedFilters {
     source: known("source", SOURCE_NAMES),
     region: known("region", FEED_REGIONS),
     level: known("level", LEVELS),
+    sort: known("sort", SORTS),
   };
 }
 

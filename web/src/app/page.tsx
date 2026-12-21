@@ -8,9 +8,11 @@ import {
   feedHref,
   formatSalary,
   LEVELS,
+  matchLabel,
   PAGE_LIMIT,
   parseFilters,
   FEED_REGIONS,
+  SORTS,
   SOURCE_NAMES,
   TABS,
   type FeedFilters,
@@ -57,7 +59,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
         <table className="w-full text-left text-sm">
           <thead className="border-b text-xs text-muted-foreground">
             <tr>
-              {["Posted", "Job", "Location", "Level", "Salary", "Source", "Actions"].map((name) => (
+              {["Posted", "Job", "Match", "Location", "Level", "Salary", "Source", "Actions"].map((name) => (
                 <th key={name} className="px-2 py-1 font-medium">
                   {name}
                 </th>
@@ -73,6 +75,15 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                     {job.title}
                   </JobLink>
                   <div className="text-xs text-muted-foreground">{job.company}</div>
+                  {job.matchReasons && job.matchReasons.length > 0 && (
+                    <div className="text-xs text-muted-foreground">Matches: {job.matchReasons.join(", ")}</div>
+                  )}
+                  {job.restrictionNote && (
+                    <div className="text-xs text-amber-700 dark:text-amber-400">⚠ {job.restrictionNote}</div>
+                  )}
+                </td>
+                <td className="px-2 py-1 whitespace-nowrap">
+                  <MatchBadge score={job.matchScore} />
                 </td>
                 <td className="max-w-64 px-2 py-1">
                   {FEED_REGIONS[job.geoEligibility ?? ""] ?? "—"}
@@ -114,9 +125,29 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
   );
 }
 
+const BADGE = {
+  Strong: "bg-primary text-primary-foreground",
+  Maybe: "border",
+  Weak: "border border-dashed text-muted-foreground",
+};
+
+function MatchBadge({ score }: { score: number | null }) {
+  const label = matchLabel(score);
+  if (!label) return <span className="text-muted-foreground">—</span>;
+  return (
+    <span
+      className={`rounded px-1.5 py-0.5 text-xs ${BADGE[label]}`}
+      title={`Better than ${Math.round((score ?? 0) * 100)}% of jobs`}
+    >
+      {label}
+    </span>
+  );
+}
+
 function Filters({ filters }: { filters: FeedFilters }) {
   const field = "h-8 rounded-md border bg-background px-2 text-sm";
   const selects = [
+    { name: "sort", all: "Newest", options: { match: SORTS.match } },
     { name: "source", all: "All sources", options: SOURCE_NAMES },
     { name: "region", all: "All regions", options: FEED_REGIONS },
     { name: "level", all: "All levels", options: LEVELS },

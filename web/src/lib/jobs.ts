@@ -1,4 +1,5 @@
 import { and, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
+import type { NeonHttpDatabase } from "drizzle-orm/neon-http";
 
 import { getDb } from "@/db";
 import { jobs } from "@/db/schema";
@@ -6,11 +7,30 @@ import { jobs } from "@/db/schema";
 import { escapeLike, PAGE_LIMIT, type FeedFilters } from "./feed";
 import { requireSession } from "./session";
 
-export async function listJobs({ tab, q, source, region, level }: FeedFilters) {
-  await requireSession();
+// Not select(): that would fetch every job's 384-number embedding too.
+const COLUMNS = {
+  id: jobs.id,
+  title: jobs.title,
+  company: jobs.company,
+  location: jobs.location,
+  geoEligibility: jobs.geoEligibility,
+  seniority: jobs.seniority,
+  salaryMonthlyIdr: jobs.salaryMonthlyIdr,
+  salaryRaw: jobs.salaryRaw,
+  source: jobs.source,
+  applyUrl: jobs.applyUrl,
+  postedAt: jobs.postedAt,
+  feedStatus: jobs.feedStatus,
+  matchScore: jobs.matchScore,
+  matchReasons: jobs.matchReasons,
+  restrictionNote: jobs.restrictionNote,
+};
+
+export function jobsQuery(db: NeonHttpDatabase, { tab, q, source, region, level, sort }: FeedFilters) {
   const pattern = `%${escapeLike(q)}%`;
-  return getDb()
-    .select()
+  const newest = [sql`${jobs.postedAt} desc nulls last`, desc(jobs.createdAt), desc(jobs.id)];
+  return db
+    .select(COLUMNS)
     .from(jobs)
     .where(
       and(
@@ -22,6 +42,11 @@ export async function listJobs({ tab, q, source, region, level }: FeedFilters) {
         q ? or(ilike(jobs.title, pattern), ilike(jobs.company, pattern)) : undefined,
       ),
     )
-    .orderBy(sql`${jobs.postedAt} desc nulls last`, desc(jobs.createdAt), desc(jobs.id))
+    .orderBy(...(sort === "match" ? [sql`${jobs.matchScore} desc nulls last`, ...newest] : newest))
     .limit(PAGE_LIMIT);
+}
+
+export async function listJobs(filters: FeedFilters) {
+  await requireSession();
+  return jobsQuery(getDb(), filters);
 }
