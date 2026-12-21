@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { Nav } from "@/components/nav";
+import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import type { SearchParams } from "@/lib/feed";
 import { fetchPage } from "@/lib/fetch-page";
@@ -13,12 +13,11 @@ import { addJob } from "./actions";
 
 export default function AddPage({ searchParams }: PageProps<"/add">) {
   return (
-    <main className="flex w-full max-w-2xl flex-col gap-4 p-4">
-      <Nav />
+    <PageShell width="narrow">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Reading the page…</p>}>
         <QuickAdd searchParams={searchParams} />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 

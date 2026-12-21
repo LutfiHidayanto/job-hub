@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { Nav } from "@/components/nav";
+import { PageShell } from "@/components/page-shell";
 import { MatchBadge } from "@/components/match-badge";
 import { OriginalLink } from "@/components/original-link";
 import { ApplyButton } from "@/components/triage";
@@ -17,12 +17,11 @@ import { blockCompany, dismissJob, saveJob, setApplyEmail, unblockCompany } from
 
 export default function JobPage({ params }: PageProps<"/jobs/[id]">) {
   return (
-    <main className="flex w-full max-w-2xl flex-col gap-3 p-4">
-      <Nav />
+    <PageShell width="narrow">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading job…</p>}>
         <Detail params={params} />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 
@@ -109,7 +108,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex flex-wrap gap-2">
         <ApplyButton job={job} cvVersions={cvVersions} large />
         {draft && (
-          <ApplyButton job={job} cvVersions={cvVersions} large openUrl={draft.gmail} label="Email application" />
+          <ApplyButton job={job} cvVersions={cvVersions} large openUrl={draft.gmail} label="Email application" variant="outline" />
         )}
         {job.feedStatus === "saved" ? (
           <span className="self-center text-sm font-medium">Saved</span>

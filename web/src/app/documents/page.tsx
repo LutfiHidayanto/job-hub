@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { Nav } from "@/components/nav";
+import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { listDocuments } from "@/lib/checklist";
 import { CATEGORIES, isExpired, STATUSES } from "@/lib/documents";
@@ -10,15 +10,14 @@ import { addDocument, deleteDocument, updateDocument } from "./actions";
 
 export default function DocumentsPage() {
   return (
-    <main className="flex w-full max-w-6xl flex-col gap-4 p-4">
-      <Nav />
+    <PageShell width="wide">
       <p className="text-xs text-muted-foreground">
         Track status only. Keep the files on your own computer and note the folder here.
       </p>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading documents…</p>}>
         <Checklist />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 

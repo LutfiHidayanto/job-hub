@@ -12,6 +12,7 @@ import {
   undoSave,
   type ApplyResult,
 } from "@/app/actions";
+import { Pill } from "@/components/pill";
 import { Button } from "@/components/ui/button";
 import { safeListingUrl } from "@/lib/apply";
 import { keyAction, moveIndex, type KeyAction } from "@/lib/triage-keys";
@@ -35,9 +36,9 @@ export function SaveDismiss({
   job: { id: number; title: string; feedStatus: string };
   large?: boolean;
 }) {
-  if (job.feedStatus === "saved") return <span className="self-center text-xs font-medium">Saved</span>;
-  const size = large ? "default" : "xs";
-  const look = large ? "h-11 px-4 text-sm" : undefined;
+  if (job.feedStatus === "saved") return <Pill tone="accent">Saved</Pill>;
+  const size = "default";
+  const look = large ? "h-11 px-4 text-sm" : "h-11 px-3 text-sm md:h-8";
   return (
     <>
       <form
@@ -46,7 +47,7 @@ export function SaveDismiss({
           announce({ kind: "save", jobId: job.id, title: job.title });
         }}
       >
-        <Button type="submit" size={size} className={look} data-act="save">
+        <Button type="submit" size={size} variant="outline" className={look} data-act="save">
           Save
         </Button>
       </form>
@@ -74,6 +75,7 @@ export function ApplyButton({
   large = false,
   openUrl,
   label = "Apply",
+  variant = "default",
 }: {
   job: { id: number; title: string; applyUrl: string };
   cvVersions?: string[];
@@ -81,8 +83,9 @@ export function ApplyButton({
   /** Opened instead of the listing, for example a ready email draft. */
   openUrl?: string;
   label?: string;
+  variant?: "default" | "outline";
 }) {
-  const look = large ? "h-11 px-4 text-sm" : undefined;
+  const look = large ? "h-11 px-4 text-sm" : "h-11 px-3 text-sm md:h-8";
   const busy = useRef(false);
   return (
     <form
@@ -104,8 +107,8 @@ export function ApplyButton({
     >
       <Button
         type="submit"
-        size={large ? "default" : "xs"}
-        variant="outline"
+        size="default"
+        variant={variant}
         className={look}
         data-act="apply"
         title={

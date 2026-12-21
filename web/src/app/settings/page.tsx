@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
-import { Nav } from "@/components/nav";
+import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { LEVELS, REGIONS, SOURCE_NAMES, type SearchParams } from "@/lib/feed";
 import { CLOSED_STAGES, MATCH_SUMMARY_MAX, SALARY_PATTERN } from "@/lib/preferences";
@@ -12,12 +13,11 @@ import { addAnswer, addStage, deleteAnswer, deleteStage, saveCoverLetterTemplate
 
 export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   return (
-    <main className="flex w-full max-w-2xl flex-col gap-6 p-4">
-      <Nav />
+    <PageShell width="narrow">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading settings…</p>}>
         <Settings searchParams={searchParams} />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 
@@ -283,6 +283,13 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
           </Button>
         </form>
       </section>
+      <p className="text-xs text-muted-foreground">
+        Looking for ingest status?{" "}
+        <Link href="/health" className="underline underline-offset-2">
+          Open the health page
+        </Link>
+        .
+      </p>
     </>
   );
 }

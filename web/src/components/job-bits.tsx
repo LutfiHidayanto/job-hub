@@ -1,38 +1,35 @@
 import { blockCompany, unblockCompany } from "@/app/actions";
 
-/** What the Feed row and the mobile card both need from a job. */
+/** What a Feed row needs from a job. */
 type JobBits = {
   id: number;
-  feedStatus: string;
   blocked: boolean;
   matchReasons: string[] | null;
   restrictionNote: string | null;
 };
 
-/** The blocked tag, the matched skills and any country or timezone limit. */
-export function JobWarnings({ job }: { job: JobBits }) {
+/** The matched skills and any country or timezone limit. */
+export function JobWarnings({ job }: { job: Pick<JobBits, "matchReasons" | "restrictionNote"> }) {
   return (
     <>
-      {job.blocked && (
-        <div className="text-xs font-medium text-red-700 dark:text-red-400">⛔ Blocked company</div>
-      )}
       {job.matchReasons && job.matchReasons.length > 0 && (
-        <div className="text-xs text-muted-foreground">Matches: {job.matchReasons.join(", ")}</div>
+        <p className="text-xs text-muted-foreground">Matches: {job.matchReasons.join(", ")}</p>
       )}
       {job.restrictionNote && (
-        <div className="text-xs text-amber-700 dark:text-amber-400">⚠ {job.restrictionNote}</div>
+        <p className="text-xs text-amber-700 dark:text-amber-400">⚠ {job.restrictionNote}</p>
       )}
     </>
   );
 }
 
-export function BlockToggle({ job, large = false }: { job: Pick<JobBits, "id" | "blocked">; large?: boolean }) {
+/** A menu item that blocks (or unblocks) the job's company. Keep `data-act="block"`: the `b` key clicks it. */
+export function BlockToggle({ job }: { job: Pick<JobBits, "id" | "blocked"> }) {
   return (
     <form action={(job.blocked ? unblockCompany : blockCompany).bind(null, job.id)}>
       <button
         type="submit"
         data-act="block"
-        className={`text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground ${large ? "h-11 px-2" : ""}`}
+        className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm hover:bg-muted md:min-h-9"
         title={
           job.blocked
             ? "Removes the matching entries from the blocked list in Settings"

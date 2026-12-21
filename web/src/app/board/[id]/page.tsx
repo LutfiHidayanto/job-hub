@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { CoverLetterBox } from "@/components/cover-letter-box";
-import { Nav } from "@/components/nav";
+import { PageShell } from "@/components/page-shell";
 import { OriginalLink } from "@/components/original-link";
 import { Button } from "@/components/ui/button";
 import { getPendingDocuments } from "@/lib/apply-db";
@@ -18,12 +18,11 @@ import { updateApplication } from "../actions";
 
 export default function ApplicationPage({ params }: PageProps<"/board/[id]">) {
   return (
-    <main className="flex w-full max-w-2xl flex-col gap-3 p-4">
-      <Nav />
+    <PageShell width="narrow">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading application…</p>}>
         <Detail params={params} />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 

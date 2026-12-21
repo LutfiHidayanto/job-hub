@@ -1,14 +1,13 @@
 import { Suspense } from "react";
 
-import { Nav } from "@/components/nav";
+import { PageShell } from "@/components/page-shell";
 import { loadHealth, sourceName, type Run } from "@/lib/health";
 
 export const metadata = { title: "Source health · Job Hub" };
 
 export default function HealthPage() {
   return (
-    <main className="flex w-full max-w-6xl flex-col gap-4 p-4">
-      <Nav />
+    <PageShell width="wide">
       <p className="text-xs text-muted-foreground">
         Most sources run every 6 hours (KitaLulus and LinkedIn once a day). A source with no run in
         24 hours (36 for the daily ones) is flagged.
@@ -16,7 +15,7 @@ export default function HealthPage() {
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading runs…</p>}>
         <Health />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 

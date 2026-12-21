@@ -2,18 +2,17 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { MatchBadge } from "@/components/match-badge";
-import { Nav } from "@/components/nav";
+import { PageShell } from "@/components/page-shell";
 import { formatDate } from "@/lib/feed";
 import { daysBetween, getToday, relativeDays } from "@/lib/today";
 
 export default function TodayPage() {
   return (
-    <main className="flex w-full max-w-3xl flex-col gap-4 p-4">
-      <Nav />
+    <PageShell width="narrow">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading today…</p>}>
         <Dashboard />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
 
