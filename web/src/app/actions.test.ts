@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/auth";
 import { getJob, listJobs } from "@/lib/jobs";
 import { parseFilters } from "@/lib/feed";
-import { blockCompany, dismissJob, saveJob, undoDismiss, undoSave, unblockCompany } from "./actions";
+import { applyToJob, blockCompany, dismissJob, saveJob, setCvVersion, undoApply, undoDismiss, undoSave, unblockCompany } from "./actions";
 
 let token: string | undefined;
+const readApplyState = vi.fn();
+vi.mock("@/lib/apply-db", () => ({ readApplyState: (...args: unknown[]) => readApplyState(...args) }));
 const getDb = vi.fn(() => {
   throw new Error("database reached");
 });
@@ -118,11 +120,133 @@ describe("undo", () => {
   });
 });
 
+const STAGES = [
+  { id: 1, name: "Saved", position: 1 },
+  { id: 2, name: "Applied", position: 2 },
+  { id: 3, name: "Interview", position: 5 },
+  { id: 4, name: "Rejected", position: 8 },
+];
+
+describe("applyToJob", () => {
+  it("saves, moves to Applied and dates a job that was never saved, with save and stage events", async () => {
+    token = createSession();
+    readApplyState.mockResolvedValueOnce({ stages: STAGES, feedStatus: "new", application: null });
+    const statements = mockBatch();
+    const result = await applyToJob(7);
+    expect(result).toMatchObject({ changed: true, stage: "Applied", movedTo: 2 });
+    expect(result.previous).toEqual({ feedStatus: "new", stageId: null, appliedAt: null });
+    expect(statements[0].sql).toContain('update "jobs"');
+    expect(statements[1].sql).toContain('insert into "applications"');
+    expect(statements[1].sql).toContain("on conflict");
+    expect(statements[1].params).toEqual(expect.arrayContaining([7, 2]));
+    expect(statements.slice(2).map((s) => s.params)).toEqual([[7, "save"], [7, "stage", "Applied"]]);
+  });
+
+  it("writes only a stage event when the job was already saved", async () => {
+    token = createSession();
+    readApplyState.mockResolvedValueOnce({
+      stages: STAGES,
+      feedStatus: "saved",
+      application: { stageId: 1, appliedAt: null },
+    });
+    const statements = mockBatch();
+    await applyToJob(7);
+    expect(statements.slice(2).map((s) => s.params)).toEqual([[7, "stage", "Applied"]]);
+  });
+
+  it("writes nothing when the application is already further along", async () => {
+    token = createSession();
+    readApplyState.mockResolvedValueOnce({
+      stages: STAGES,
+      feedStatus: "saved",
+      application: { stageId: 3, appliedAt: "2026-12-01" },
+    });
+    const statements = mockBatch();
+    const result = await applyToJob(7);
+    expect(result.changed).toBe(false);
+    expect(statements).toHaveLength(0);
+  });
+
+  it("fails for a job that does not exist", async () => {
+    token = createSession();
+    readApplyState.mockResolvedValueOnce({ stages: STAGES, feedStatus: null, application: null });
+    getDb.mockReturnValueOnce(drizzle.mock() as never);
+    await expect(applyToJob(7)).rejects.toThrow("Job not found");
+  });
+});
+
+describe("undoApply", () => {
+  it("for a job that had no application: drops both events, the application and the saved status", async () => {
+    token = createSession();
+    const statements = mockBatch();
+    await undoApply(7, 2, { feedStatus: "new", stageId: null, appliedAt: null });
+    expect(statements).toHaveLength(4);
+    expect(statements[0].sql).toContain("'stage'");
+    expect(statements[1].sql).toContain("'save'");
+    // Both event deletes need the application to still be in the stage Apply chose.
+    expect(statements[0].sql).toContain("exists");
+    expect(statements[2].sql).toContain('delete from "applications"');
+    expect(statements[2].params).toEqual(expect.arrayContaining([7, 2]));
+    expect(statements[3].sql).toContain('update "jobs"');
+    expect(statements[3].params).toEqual(expect.arrayContaining(["new", "saved"]));
+  });
+
+  it("for a saved application: puts the old stage and date back, only if still in the Applied stage", async () => {
+    token = createSession();
+    const statements = mockBatch();
+    await undoApply(7, 2, { feedStatus: "saved", stageId: 1, appliedAt: null });
+    expect(statements).toHaveLength(2);
+    expect(statements[0].sql).toContain("'stage'");
+    expect(statements[1].sql).toContain('update "applications"');
+    expect(statements[1].params).toEqual(expect.arrayContaining([1, null, 7, 2]));
+  });
+
+  it.each([
+    [{ feedStatus: "x", stageId: null, appliedAt: null }],
+    [{ feedStatus: "new", stageId: "1", appliedAt: null }],
+    [null],
+  ])("rejects a bad undo token", async (previous) => {
+    token = createSession();
+    await expect(undoApply(7, 2, previous as never)).rejects.toThrow("Invalid undo");
+    expect(getDb).not.toHaveBeenCalled();
+  });
+});
+
+describe("setCvVersion", () => {
+  it("trims, caps at 200 characters, and stores an empty value as null", async () => {
+    token = createSession();
+    const db = drizzle.mock();
+    const queries: { sql: string; params: unknown[] }[] = [];
+    Object.assign(db, {
+      update: (table: unknown) => {
+        const real = drizzle.mock().update(table as never);
+        return {
+          set: (values: unknown) => ({
+            where: async (cond: unknown) => {
+              queries.push((real.set(values as never).where(cond as never) as never as { toSQL: () => (typeof queries)[number] }).toSQL());
+            },
+          }),
+        };
+      },
+    });
+    getDb.mockReturnValueOnce(db as never).mockReturnValueOnce(db as never).mockReturnValueOnce(db as never);
+    await setCvVersion(7, "  v3 backend  ");
+    await setCvVersion(7, "   ");
+    await setCvVersion(7, "x".repeat(500));
+    expect(queries[0].params[0]).toBe("v3 backend");
+    expect(queries[1].params[0]).toBeNull();
+    expect(String(queries[2].params[0])).toHaveLength(200);
+  });
+});
+
 describe("feed access", () => {
   it.each([
     ["saveJob", () => saveJob(1)],
     ["dismissJob", () => dismissJob(1)],
     ["undoSave", () => undoSave(1)],
+    ["applyToJob", () => applyToJob(1)],
+    ["undoApply", () => undoApply(1, 2, { feedStatus: "new", stageId: null, appliedAt: null })],
+    ["setCvVersion", () => setCvVersion(1, "v1")],
     ["undoDismiss", () => undoDismiss(1)],
     ["blockCompany", () => blockCompany(1)],
     ["unblockCompany", () => unblockCompany(1)],

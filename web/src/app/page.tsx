@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { BlockToggle, JobWarnings } from "@/components/job-bits";
 import { Nav } from "@/components/nav";
-import { FeedKeys, SaveDismiss } from "@/components/triage";
+import { ApplyButton, FeedKeys, SaveDismiss } from "@/components/triage";
 import { JobLink } from "@/components/job-link";
 import { MatchBadge } from "@/components/match-badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import {
   type FeedFilters,
   type SearchParams,
 } from "@/lib/feed";
+import { getCvVersions } from "@/lib/apply-db";
 import { listJobs } from "@/lib/jobs";
 
 
@@ -37,7 +38,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
 async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const filters = parseFilters(await searchParams);
-  const jobs = await listJobs(filters);
+  const [jobs, cvVersions] = await Promise.all([listJobs(filters), getCvVersions()]);
 
   return (
     <>
@@ -105,6 +106,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                 <td className="px-2 py-1 whitespace-nowrap">
                   <div className="flex gap-1">
                     <SaveDismiss job={job} />
+                    <ApplyButton job={job} cvVersions={cvVersions} />
                   </div>
                 </td>
               </tr>
@@ -145,6 +147,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
             <JobWarnings job={job} />
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <SaveDismiss job={job} large />
+              <ApplyButton job={job} cvVersions={cvVersions} large />
               <JobLink
                 href={job.applyUrl}
                 jobId={job.id}

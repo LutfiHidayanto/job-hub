@@ -2,12 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { dismissJob, saveJob, undoDismiss, undoSave } from "@/app/actions";
+import {
+  applyToJob,
+  dismissJob,
+  saveJob,
+  setCvVersion,
+  undoApply,
+  undoDismiss,
+  undoSave,
+  type ApplyResult,
+} from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { keyAction, moveIndex, type KeyAction } from "@/lib/triage-keys";
 
-type Done = { kind: "save" | "dismiss"; jobId: number; title: string };
+type Done =
+  | { kind: "save" | "dismiss"; jobId: number; title: string }
+  | { kind: "apply"; jobId: number; title: string; result: ApplyResult; cvVersions: string[] };
 const UNDO_SECONDS = 8;
+const APPLY_SECONDS = 25;
 
 function announce(done: Done): void {
   window.dispatchEvent(new CustomEvent<Done>("triage", { detail: done }));
@@ -50,6 +62,42 @@ export function SaveDismiss({
   );
 }
 
+/**
+ * Opens the original listing and marks the job Applied. The tab opens first, inside the click, so
+ * the browser's popup blocker allows it; nothing is submitted or sent for you.
+ */
+export function ApplyButton({
+  job,
+  cvVersions = [],
+  large = false,
+}: {
+  job: { id: number; title: string; applyUrl: string };
+  cvVersions?: string[];
+  large?: boolean;
+}) {
+  const look = large ? "h-11 px-4 text-sm" : undefined;
+  return (
+    <form
+      action={async () => {
+        window.open(job.applyUrl, "_blank", "noopener,noreferrer");
+        const result = await applyToJob(job.id);
+        announce({ kind: "apply", jobId: job.id, title: job.title, result, cvVersions });
+      }}
+    >
+      <Button
+        type="submit"
+        size={large ? "default" : "xs"}
+        variant="outline"
+        className={look}
+        data-act="apply"
+        title="Opens the listing and marks it Applied. You still submit it yourself."
+      >
+        Apply
+      </Button>
+    </form>
+  );
+}
+
 /** "Saved. Undo" for a few seconds after a Save or Dismiss. Lives in the layout. */
 export function UndoToast() {
   const [done, setDone] = useState<Done | null>(null);
@@ -58,10 +106,11 @@ export function UndoToast() {
 
   useEffect(() => {
     function onTriage(event: Event) {
+      const next = (event as CustomEvent<Done>).detail;
       clearTimeout(timer.current);
       setFailed(false);
-      setDone((event as CustomEvent<Done>).detail);
-      timer.current = setTimeout(() => setDone(null), UNDO_SECONDS * 1000);
+      setDone(next);
+      timer.current = setTimeout(() => setDone(null), (next.kind === "apply" ? APPLY_SECONDS : UNDO_SECONDS) * 1000);
     }
     window.addEventListener("triage", onTriage);
     return () => {
@@ -71,39 +120,99 @@ export function UndoToast() {
   }, []);
 
   if (!done) return null;
-  const verb = done.kind === "save" ? "Saved" : "Dismissed";
+
+  async function undo() {
+    if (!done) return;
+    clearTimeout(timer.current);
+    try {
+      if (done.kind === "apply") await undoApply(done.jobId, done.result.movedTo, done.result.previous);
+      else if (done.kind === "save") await undoSave(done.jobId);
+      else await undoDismiss(done.jobId);
+      setDone(null);
+    } catch {
+      setFailed(true);
+      timer.current = setTimeout(() => setFailed(false), UNDO_SECONDS * 1000);
+    }
+  }
+
+  const message =
+    done.kind === "apply"
+      ? done.result.changed
+        ? `Marked ${done.result.stage}: ${done.title}`
+        : `Already past ${done.result.stage}: ${done.title}`
+      : `${done.kind === "save" ? "Saved" : "Dismissed"}: ${done.title}`;
   return (
     <div
       role="status"
-      className="fixed bottom-20 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-lg border bg-background px-4 py-2 text-sm shadow-lg md:bottom-4"
+      className="fixed bottom-20 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col gap-2 rounded-lg border bg-background px-4 py-2 text-sm shadow-lg md:bottom-4"
     >
-      <span className="truncate">
-        {failed ? "Undo failed, try again" : `${verb}: ${done.title}`}
-      </span>
-      <button
-        type="button"
-        data-act="undo"
-        className="min-h-11 font-medium underline underline-offset-2 md:min-h-0"
-        onClick={async () => {
-          clearTimeout(timer.current);
-          try {
-            await (done.kind === "save" ? undoSave : undoDismiss)(done.jobId);
-            setDone(null);
-          } catch {
-            setFailed(true);
-            timer.current = setTimeout(() => setFailed(false), UNDO_SECONDS * 1000);
-          }
-        }}
-      >
-        Undo
-      </button>
+      <div className="flex items-center gap-3">
+        <span className="truncate">{failed ? "Undo failed, try again" : message}</span>
+        {(done.kind !== "apply" || done.result.changed) && (
+          <button
+            type="button"
+            data-act="undo"
+            className="min-h-11 font-medium underline underline-offset-2 md:min-h-0"
+            onClick={undo}
+          >
+            Undo
+          </button>
+        )}
+      </div>
+      {done.kind === "apply" && (
+        <CvField
+          key={done.jobId}
+          jobId={done.jobId}
+          versions={done.cvVersions}
+          onFocus={() => clearTimeout(timer.current)}
+        />
+      )}
     </div>
+  );
+}
+
+/** Which CV you sent; optional, and it fills in the Board card's CV version. */
+function CvField({ jobId, versions, onFocus }: { jobId: number; versions: string[]; onFocus: () => void }) {
+  const [value, setValue] = useState("");
+  const [saved, setSaved] = useState(false);
+  const list = `cv-versions-${jobId}`;
+  return (
+    <form
+      className="flex items-center gap-2"
+      action={async () => {
+        await setCvVersion(jobId, value);
+        setSaved(true);
+      }}
+    >
+      <input
+        list={list}
+        value={value}
+        maxLength={200}
+        placeholder="CV version sent (optional)"
+        aria-label="CV version sent"
+        onFocus={onFocus}
+        onChange={(event) => {
+          setValue(event.target.value);
+          setSaved(false);
+        }}
+        className="h-11 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm md:h-8"
+      />
+      <datalist id={list}>
+        {versions.map((version) => (
+          <option key={version} value={version} />
+        ))}
+      </datalist>
+      <Button type="submit" size="xs" variant="outline" className="h-11 md:h-6" disabled={!value.trim()}>
+        {saved ? "Saved" : "Save"}
+      </Button>
+    </form>
   );
 }
 
 const HELP: [string, string][] = [
   ["j / k", "next / previous job"],
   ["s", "save"],
+  ["a", "open the listing and mark it Applied"],
   ["d", "dismiss"],
   ["b", "block or unblock the company"],
   ["o", "open the original listing"],

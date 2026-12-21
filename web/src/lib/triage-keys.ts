@@ -4,6 +4,7 @@ export type KeyAction =
   | "next"
   | "prev"
   | "save"
+  | "apply"
   | "dismiss"
   | "block"
   | "open"
@@ -16,6 +17,7 @@ const KEYS: Record<string, KeyAction> = {
   j: "next",
   k: "prev",
   s: "save",
+  a: "apply",
   d: "dismiss",
   b: "block",
   o: "open",

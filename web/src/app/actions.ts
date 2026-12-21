@@ -5,6 +5,8 @@ import { refresh } from "next/cache";
 
 import { getDb } from "@/db";
 import { applications, jobEvents, jobs, searchPreferences } from "@/db/schema";
+import { checkPrevious, planApply, todayJakarta, type Previous } from "@/lib/apply";
+import { readApplyState } from "@/lib/apply-db";
 import { checkId } from "@/lib/application";
 import { addBlockedCompany, entriesToDrop } from "@/lib/block";
 import { requireSession } from "@/lib/session";
@@ -129,5 +131,100 @@ export async function unblockCompany(jobId: number): Promise<void> {
         .where(eq(searchPreferences.id, preferences.id));
     }
   }
+  refresh();
+}
+
+export type ApplyResult = {
+  /** False when the job was already applied to (or further along): nothing was written. */
+  changed: boolean;
+  stage: string;
+  movedTo: number;
+  previous: Previous;
+};
+
+/**
+ * One click apply: saves the job if needed, moves it to "Applied" and dates it today (Jakarta).
+ * An application that is already at or past Applied is left alone. Nothing is sent anywhere.
+ */
+export async function applyToJob(jobId: number): Promise<ApplyResult> {
+  await requireSession();
+  checkId(jobId);
+  const db = getDb();
+  const state = await readApplyState(db, jobId);
+  if (state.feedStatus === null) throw new Error("Job not found");
+  const plan = planApply({ ...state, feedStatus: state.feedStatus, today: todayJakarta() });
+  const stage = state.stages.find((s) => s.id === plan.stageId)?.name ?? "Applied";
+  const result: ApplyResult = { changed: plan.changed, stage, movedTo: plan.stageId, previous: plan.previous };
+  if (!plan.changed) return result;
+
+  await db.batch([
+    db.update(jobs).set({ feedStatus: "saved" }).where(eq(jobs.id, jobId)),
+    db
+      .insert(applications)
+      .values({ jobId, stageId: plan.stageId, appliedAt: plan.appliedAt })
+      .onConflictDoUpdate({
+        target: applications.jobId,
+        set: { stageId: plan.stageId, appliedAt: plan.appliedAt, updatedAt: sql`now()` },
+      }),
+    ...(plan.writeSave ? [db.insert(jobEvents).values({ jobId, kind: "save" })] : []),
+    db.insert(jobEvents).values({ jobId, kind: "stage", detail: stage }),
+  ]);
+  refresh();
+  return result;
+}
+
+/**
+ * Takes an Apply back. Only acts while the application is still in the stage Apply put it in,
+ * so a stale undo, or one after you moved the card, changes nothing.
+ */
+export async function undoApply(jobId: number, movedTo: number, previous: Previous): Promise<void> {
+  await requireSession();
+  checkId(jobId);
+  checkId(movedTo);
+  if (!checkPrevious(previous, movedTo)) throw new Error("Invalid undo");
+  const db = getDb();
+  const stillApplied = exists(
+    db
+      .select()
+      .from(applications)
+      .where(and(eq(applications.jobId, jobId), eq(applications.stageId, movedTo))),
+  );
+  const hadApplication = previous.stageId !== null;
+  const noApplication = notExists(db.select().from(applications).where(eq(applications.jobId, jobId)));
+  await db.batch([
+    // The events go first, while the application is still where Apply put it.
+    db.execute(
+      sql`delete from ${jobEvents} where ${jobEvents.id} = (select max(id) from job_events where job_id = ${jobId} and kind = 'stage') and ${stillApplied}`,
+    ),
+    ...(hadApplication
+      ? [
+          db
+            .update(applications)
+            .set({ stageId: previous.stageId!, appliedAt: previous.appliedAt, updatedAt: sql`now()` })
+            .where(and(eq(applications.jobId, jobId), eq(applications.stageId, movedTo))),
+        ]
+      : [
+          db.execute(
+            sql`delete from ${jobEvents} where ${jobEvents.id} = (select max(id) from job_events where job_id = ${jobId} and kind = 'save') and ${stillApplied}`,
+          ),
+          db.delete(applications).where(and(eq(applications.jobId, jobId), eq(applications.stageId, movedTo))),
+          db
+            .update(jobs)
+            .set({ feedStatus: previous.feedStatus })
+            .where(and(eq(jobs.id, jobId), eq(jobs.feedStatus, "saved"), noApplication)),
+        ]),
+  ]);
+  refresh();
+}
+
+/** The CV version sent with an application, from the Apply toast. */
+export async function setCvVersion(jobId: number, value: string): Promise<void> {
+  await requireSession();
+  checkId(jobId);
+  const cvVersion = typeof value === "string" ? value.trim().slice(0, 200) : "";
+  await getDb()
+    .update(applications)
+    .set({ cvVersion: cvVersion || null, updatedAt: sql`now()` })
+    .where(eq(applications.jobId, jobId));
   refresh();
 }

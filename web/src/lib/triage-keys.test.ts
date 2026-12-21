@@ -9,6 +9,7 @@ describe("keyAction", () => {
     expect(press("j")).toBe("next");
     expect(press("k")).toBe("prev");
     expect(press("s")).toBe("save");
+    expect(press("a")).toBe("apply");
     expect(press("d")).toBe("dismiss");
     expect(press("b")).toBe("block");
     expect(press("o")).toBe("open");

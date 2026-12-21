@@ -5,8 +5,10 @@ import { Suspense } from "react";
 import { Nav } from "@/components/nav";
 import { MatchBadge } from "@/components/match-badge";
 import { OriginalLink } from "@/components/original-link";
+import { ApplyButton } from "@/components/triage";
 import { Button } from "@/components/ui/button";
 import { FEED_REGIONS, formatDate, formatSalary, LEVELS, SOURCE_NAMES } from "@/lib/feed";
+import { getCvVersions, getPendingDocuments } from "@/lib/apply-db";
 import { getJob } from "@/lib/jobs";
 
 import { blockCompany, dismissJob, saveJob, unblockCompany } from "../../actions";
@@ -33,6 +35,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   if (!Number.isInteger(id) || id < 1 || id > 2 ** 31 - 1) notFound();
   const job = await getJob(id);
   if (!job) notFound();
+  const [cvVersions, pending] = await Promise.all([getCvVersions(), getPendingDocuments(job.track)]);
 
   const source = SOURCE_NAMES[job.source] ?? job.source;
   const facts: [string, React.ReactNode][] = [
@@ -69,7 +72,26 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </div>
 
+      {pending.length > 0 && (
+        <div className="rounded-md border border-amber-600/40 p-3 text-sm">
+          <p className="font-medium text-amber-700 dark:text-amber-400">
+            ⚠ Check these documents before you apply
+          </p>
+          <ul className="mt-1 list-disc pl-5">
+            {pending.map((doc) => (
+              <li key={doc.docName}>
+                {doc.docName} <span className="text-muted-foreground">({doc.reason})</span>
+              </li>
+            ))}
+          </ul>
+          <Link href="/documents" className="text-xs underline underline-offset-2">
+            Open the checklist
+          </Link>
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2">
+        <ApplyButton job={job} cvVersions={cvVersions} large />
         {job.feedStatus === "saved" ? (
           <span className="self-center text-sm font-medium">Saved</span>
         ) : (
