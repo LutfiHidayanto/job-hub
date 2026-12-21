@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { escapeLike, feedHref, formatSalary, matchLabel, parseFilters, SORTS } from "./feed";
+import { escapeLike, feedHref, formatDate, formatSalary, matchLabel, parseFilters, SORTS } from "./feed";
 
 describe("parseFilters", () => {
   it("keeps known values and takes the first of repeated ones", () => {
@@ -52,4 +52,10 @@ it("matchLabel buckets a percentile score and says nothing for an unscored job",
   expect(matchLabel(0.4)).toBe("Maybe");
   expect(matchLabel(0.39)).toBe("Weak");
   expect(matchLabel(0)).toBe("Weak");
+});
+
+it("formatDate shows the day in Jakarta and a dash for nothing", () => {
+  expect(formatDate(null)).toBe("—");
+  expect(formatDate("2026-12-21T20:00:00+00:00")).toBe("22 Dec");
+  expect(formatDate("2026-12-21T20:00:00+00:00", true)).toBe("22 Dec 2026");
 });

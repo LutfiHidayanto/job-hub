@@ -93,3 +93,14 @@ export function formatSalary(monthlyIdr: number | null, raw: string | null): str
   if (monthlyIdr) return `Rp ${monthlyIdr.toLocaleString("id-ID")} / month`;
   return raw || "—";
 }
+
+/** A date as the user reads it, in Jakarta time ("22 Dec", or "22 Dec 2026" with the year). */
+export function formatDate(value: string | null, withYear = false): string {
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    ...(withYear ? { year: "numeric" } : {}),
+    timeZone: "Asia/Jakarta",
+  });
+}

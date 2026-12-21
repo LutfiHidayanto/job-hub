@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { describe, expect, it } from "vitest";
 
 import { parseFilters } from "./feed";
-import { jobsQuery } from "./jobs";
+import { jobDetailQuery, jobsQuery } from "./jobs";
 
 const sqlFor = (params: Record<string, string>) =>
   jobsQuery(drizzle.mock(), parseFilters(params)).toSQL().sql;
@@ -32,5 +32,21 @@ describe("jobsQuery", () => {
 
   it("still hides dismissed jobs", () => {
     expect(sqlFor({ sort: "match" })).toContain('"feed_status" <>');
+  });
+});
+
+describe("jobDetailQuery", () => {
+  const { sql, params } = jobDetailQuery(drizzle.mock(), 42).toSQL();
+
+  it("selects the detail fields but never the embedding", () => {
+    expect(sql).not.toContain("embedding");
+    for (const column of ["description_snippet", "deadline_at", "work_mode", "track", "match_reasons"]) {
+      expect(sql).toContain(column);
+    }
+  });
+
+  it("finds one job by id", () => {
+    expect(sql).toContain('"jobs"."id" = $1');
+    expect(params).toEqual([42]);
   });
 });

@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSession } from "@/lib/auth";
-import { listJobs } from "@/lib/jobs";
+import { getJob, listJobs } from "@/lib/jobs";
 import { parseFilters } from "@/lib/feed";
 import { blockCompany, dismissJob, saveJob, unblockCompany } from "./actions";
 
@@ -88,6 +88,7 @@ describe("feed access", () => {
     ["blockCompany", () => blockCompany(1)],
     ["unblockCompany", () => unblockCompany(1)],
     ["listJobs", () => listJobs(parseFilters({}))],
+    ["getJob", () => getJob(1)],
   ])("%s redirects without a session", async (_name, call) => {
     await expect(call()).rejects.toThrow("redirect /login");
     expect(getDb).not.toHaveBeenCalled();
@@ -99,6 +100,7 @@ describe("feed access", () => {
     await expect(dismissJob(id)).rejects.toThrow("Invalid id");
     await expect(blockCompany(id)).rejects.toThrow("Invalid id");
     await expect(unblockCompany(id)).rejects.toThrow("Invalid id");
+    await expect(getJob(id)).rejects.toThrow("Invalid id");
     expect(getDb).not.toHaveBeenCalled();
   });
 });

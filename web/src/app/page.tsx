@@ -3,12 +3,13 @@ import { Suspense } from "react";
 
 import { Nav } from "@/components/nav";
 import { JobLink } from "@/components/job-link";
+import { MatchBadge } from "@/components/match-badge";
 import { Button } from "@/components/ui/button";
 import {
   feedHref,
+  formatDate,
   formatSalary,
   LEVELS,
-  matchLabel,
   PAGE_LIMIT,
   parseFilters,
   FEED_REGIONS,
@@ -71,9 +72,9 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
               <tr key={job.id} className="border-b align-top hover:bg-muted/50">
                 <td className="px-2 py-1 whitespace-nowrap">{formatDate(job.postedAt)}</td>
                 <td className="px-2 py-1">
-                  <JobLink href={job.applyUrl} jobId={job.id}>
+                  <Link href={`/jobs/${job.id}`} className="underline-offset-2 hover:underline">
                     {job.title}
-                  </JobLink>
+                  </Link>
                   <div className="text-xs text-muted-foreground">{job.company}</div>
                   {job.blocked && (
                     <div className="text-xs font-medium text-red-700 dark:text-red-400">
@@ -143,25 +144,6 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
   );
 }
 
-const BADGE = {
-  Strong: "bg-primary text-primary-foreground",
-  Maybe: "border",
-  Weak: "border border-dashed text-muted-foreground",
-};
-
-function MatchBadge({ score }: { score: number | null }) {
-  const label = matchLabel(score);
-  if (!label) return <span className="text-muted-foreground">—</span>;
-  return (
-    <span
-      className={`rounded px-1.5 py-0.5 text-xs ${BADGE[label]}`}
-      title={`Better than ${Math.round((score ?? 0) * 100)}% of jobs`}
-    >
-      {label}
-    </span>
-  );
-}
-
 function Filters({ filters }: { filters: FeedFilters }) {
   const field = "h-8 rounded-md border bg-background px-2 text-sm";
   const selects = [
@@ -207,13 +189,4 @@ function Filters({ filters }: { filters: FeedFilters }) {
       </Link>
     </form>
   );
-}
-
-function formatDate(value: string | null): string {
-  if (!value) return "—";
-  return new Date(value).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Jakarta",
-  });
 }

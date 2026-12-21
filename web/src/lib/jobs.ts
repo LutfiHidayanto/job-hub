@@ -4,7 +4,8 @@ import type { NeonHttpDatabase } from "drizzle-orm/neon-http";
 import { getDb } from "@/db";
 import { jobs, searchPreferences } from "@/db/schema";
 
-import { markBlocked } from "./blocked";
+import { checkId } from "./application";
+import { isBlockedCompany, markBlocked } from "./blocked";
 import { escapeLike, PAGE_LIMIT, type FeedFilters } from "./feed";
 import { requireSession } from "./session";
 
@@ -55,4 +56,30 @@ export async function listJobs(filters: FeedFilters) {
     db.select({ blocked: searchPreferences.blockedCompanies }).from(searchPreferences).limit(1),
   ]);
   return markBlocked(rows, preferences?.blocked ?? [], filters.sort);
+}
+
+const DETAIL_COLUMNS = {
+  ...COLUMNS,
+  track: jobs.track,
+  workMode: jobs.workMode,
+  hiringType: jobs.hiringType,
+  deadlineAt: jobs.deadlineAt,
+  descriptionSnippet: jobs.descriptionSnippet,
+};
+
+export function jobDetailQuery(db: NeonHttpDatabase, id: number) {
+  return db.select(DETAIL_COLUMNS).from(jobs).where(eq(jobs.id, id));
+}
+
+/** One job with everything the detail page shows, or undefined. */
+export async function getJob(id: number) {
+  await requireSession();
+  checkId(id);
+  const db = getDb();
+  const [[job], [preferences]] = await Promise.all([
+    jobDetailQuery(db, id),
+    db.select({ blocked: searchPreferences.blockedCompanies }).from(searchPreferences).limit(1),
+  ]);
+  if (!job) return undefined;
+  return { ...job, blocked: isBlockedCompany(job.company, preferences?.blocked ?? []) };
 }
