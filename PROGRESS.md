@@ -118,6 +118,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 ## Gotchas & known issues
 
+- Page watcher: a changed page is stored only after its #cpns-bumn alert went out (`watch.commit`), so a missing webhook or a refused post keeps the change pending and it is reported later. A page whose text passes 100,000 characters fails loudly rather than being cut. Remote jobs from Glints, Kalibrr and Dealls share the hash bucket "remote" with the remote boards on purpose (same company + title is the same job).
+
 - A search source (Glints, Kalibrr, Dealls, KitaLulus, LinkedIn) now skips a failed search (e.g. a 503) and keeps reading the others, then raises the first error at the end, so the run is recorded `partial`/`failed` with the cause.
 
 - Indonesian boards (M2): Glints and Kalibrr give only the newest 30 / 15 results per search term (no pagination without their logged-in API), so the keyword list in `sources/nextdata.py` matters. Dealls is read through its public API (`api.sejutacita.id`, max 55 per page). Kalibrr hides some salaries (`salaryShown`) and uses year-ahead placeholder deadlines; both are dropped. Location-less onsite jobs never match when Settings has locations. Onsite dedupe hash is keyed by city, so the same job on two boards dedupes only when both name the same city.

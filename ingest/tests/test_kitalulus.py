@@ -45,6 +45,16 @@ def test_reads_the_job_cards_and_skips_banners():
     }
 
 
+def test_a_card_without_the_education_line_is_still_read_right():
+    page = (
+        '<a href="/lowongan/detail/x-1"><h3>QA Engineer</h3><p>Acme</p>'
+        "<p>Kota Bandung, Jawa Barat</p><p>Rp 6.000.000</p><p>kemarin</p></a>"
+    )
+    [card] = parse_cards(page)
+    assert (card["salary"], card["posted"]) == ("Rp 6.000.000", "kemarin")
+    assert parse_posted("kemarin", NOW).date().isoformat() == "2026-12-20"
+
+
 def test_builds_local_jobs():
     paid, remote = (normalize(parse(c, NOW), {"IDR": 1.0}) for c in parse_cards(PAGE))
     assert (paid.track, paid.work_mode, paid.geo_eligibility) == ("id_private", "onsite", "onsite")

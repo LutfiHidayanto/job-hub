@@ -38,9 +38,11 @@ def parse_cards(html: str) -> list[dict]:
         title = link.css_first("h3")
         # Promotions and banners reuse the link without the job layout.
         details = [p.text(strip=True) for p in link.css("p")]
-        if title is None or len(details) < 5:
+        if title is None or len(details) < 4:
             continue
-        company, location, _education, salary, posted = details[:5]
+        # Company and place come first, salary and date last; the education line between them
+        # is optional.
+        company, location, salary, posted = details[0], details[1], details[-2], details[-1]
         cards.append({
             "href": link.attributes["href"],
             "title": title.text(strip=True),
@@ -57,6 +59,8 @@ def parse_posted(text: str, now: datetime) -> datetime | None:
     text = text.strip().lower()
     if text == "hari ini":
         return now
+    if text == "kemarin":
+        return now - timedelta(days=1)
     if match := re.fullmatch(r"(\d+) (menit|jam|hari|minggu|bulan) lalu", text):
         unit = {"menit": "minutes", "jam": "hours", "hari": "days", "minggu": "weeks"}
         count = int(match[1])

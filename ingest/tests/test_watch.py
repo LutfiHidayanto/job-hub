@@ -3,7 +3,7 @@ import pytest
 from feeds import client
 
 from jobhub_ingest import watch
-from jobhub_ingest.watch import Watch, changed_lines, extract_text, messages, run_watches
+from jobhub_ingest.watch import Watch, changed_lines, commit, extract_text, messages, run_watches
 
 PAGE = Watch("sscasn", "https://sscasn.test/", None)
 
@@ -49,9 +49,11 @@ def test_extract_text_can_use_a_part_of_the_page():
         extract_text(page, "section.gone")
 
 
-def test_extract_text_is_capped(monkeypatch):
+def test_a_page_too_long_to_compare_fails_loudly(monkeypatch):
+    # Cutting it would hide new lines at the bottom.
     monkeypatch.setattr(watch, "MAX_TEXT", 10)
-    assert len(extract_text(html("x" * 100))) == 10
+    with pytest.raises(ValueError, match="too long"):
+        extract_text(html("x" * 100))
 
 
 def test_changed_lines_are_the_new_ones_only():
@@ -66,7 +68,11 @@ def test_first_look_is_silent_then_a_new_line_is_reported():
     assert run_watches(http, store, [PAGE]) == []  # same text
     [change] = run_watches(http, store, [PAGE])
     assert change.new_lines == ["Formasi 2027 dibuka"]
+    # A change is stored only once its alert went out (commit), so it is still pending here.
+    assert store.saved == [False, False]
+    commit(store, [change])
     assert store.saved == [False, False, True]
+    assert store.snapshots[PAGE.url][1].endswith("Formasi 2027 dibuka")
     assert [r.status for r in store.runs] == ["success"] * 3
     assert [r.new_jobs_added for r in store.runs] == [0, 0, 1]
     assert store.runs[0].source == "watch-sscasn"
@@ -112,7 +118,7 @@ def test_messages_name_the_page_link_and_new_lines():
     assert "…and 2 more" in text
 
 
-def test_changes_go_to_the_channel_and_a_missing_webhook_is_skipped(caplog):
+def test_changes_go_to_the_channel_and_a_missing_webhook_keeps_them_pending(caplog):
     from jobhub_ingest import alert_changes
 
     change = watch.Change(PAGE, ["Formasi 2027 dibuka"])
@@ -125,7 +131,8 @@ def test_changes_go_to_the_channel_and_a_missing_webhook_is_skipped(caplog):
     assert alert_changes(client(handler), "https://discord.test/cpns", [change]) is True
     assert posted == ["https://discord.test/cpns"]
 
-    assert alert_changes(client(lambda r: httpx.Response(500)), None, [change]) is True
+    # Nothing went out, so the caller keeps the change pending.
+    assert alert_changes(client(lambda r: httpx.Response(500)), None, [change]) is False
     assert "DISCORD_WEBHOOK_CPNS_BUMN is not set" in caplog.text
     assert alert_changes(client(lambda r: httpx.Response(500)), "https://x.test/", []) is True
 
@@ -136,3 +143,14 @@ def test_a_refused_alert_is_reported():
     change = watch.Change(PAGE, ["x"])
     refused = client(lambda r: httpx.Response(400))
     assert alert_changes(refused, "https://x.test/", [change]) is False
+
+
+def test_a_change_that_could_not_be_sent_is_found_again_next_run():
+    store = Store()
+    http = site(html("a"), html("a", "new"), html("a", "new"))
+    run_watches(http, store, [PAGE])
+    [change] = run_watches(http, store, [PAGE])  # the alert fails, so no commit
+    [again] = run_watches(http, store, [PAGE])
+    assert again.new_lines == change.new_lines == ["new"]
+    commit(store, [again])
+    assert run_watches(site(html("a", "new")), store, [PAGE]) == []

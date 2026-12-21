@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 
 import { Nav } from "@/components/nav";
-import { SOURCE_NAMES } from "@/lib/feed";
-import { loadHealth, type Run } from "@/lib/health";
+import { loadHealth, sourceName, type Run } from "@/lib/health";
 
 export const metadata = { title: "Source health · Job Hub" };
 
@@ -11,7 +10,8 @@ export default function HealthPage() {
     <main className="flex w-full max-w-6xl flex-col gap-4 p-4">
       <Nav />
       <p className="text-xs text-muted-foreground">
-        Ingest runs every 6 hours. A source with no run in 24 hours is flagged.
+        Most sources run every 6 hours (KitaLulus and LinkedIn once a day). A source with no run in
+        24 hours (36 for the daily ones) is flagged.
       </p>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading runs…</p>}>
         <Health />
@@ -70,7 +70,7 @@ async function Health() {
           {recent.map((run: Run) => (
             <li key={run.id} className="flex flex-wrap gap-x-3 border-b pb-1">
               <span className="whitespace-nowrap">{formatTime(run.startedAt)}</span>
-              <span>{SOURCE_NAMES[run.source] ?? run.source}</span>
+              <span>{sourceName(run.source)}</span>
               <span className={STATUS_STYLE[run.status]}>{run.status}</span>
               <span className="text-muted-foreground">
                 {run.jobsFound} found, {run.newJobsAdded} new

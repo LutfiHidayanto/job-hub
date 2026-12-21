@@ -45,6 +45,16 @@ describe("summarize", () => {
     expect(rows.map((row) => row.source)).toEqual(["glints", "jobicy"]);
   });
 
+  it("gives the daily sources 36 hours before they are flagged", () => {
+    const startedAt = "2026-12-20 04:00:00+00"; // 32 hours before NOW
+    const [daily, regular] = summarize([run("linkedin", { startedAt }), run("glints", { startedAt })], [], NOW);
+    expect([daily.stale, regular.stale]).toEqual([false, true]);
+  });
+
+  it("names the page watchers", () => {
+    expect(summarize([run("watch-sscasn")], [], NOW)[0].name).toBe("Page watch: sscasn");
+  });
+
   it("falls back to the source id for an unknown name", () => {
     expect(summarize([run("newboard")], [], NOW)[0].name).toBe("newboard");
   });

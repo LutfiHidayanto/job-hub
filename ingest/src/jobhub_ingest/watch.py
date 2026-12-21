@@ -19,7 +19,7 @@ from .runner import Run
 
 log = logging.getLogger(__name__)
 
-MAX_TEXT = 20_000  # characters kept per page
+MAX_TEXT = 100_000  # characters per page; a longer page is an error, not a silent cut
 MAX_SHOWN = 8  # new lines named in one alert
 LINE_LENGTH = 200
 
@@ -36,6 +36,9 @@ class Watch:
 class Change:
     watch: Watch
     new_lines: list[str]
+    # What to store once the alert has gone out.
+    content_hash: str = ""
+    text: str = ""
 
 
 # Public pages that announce CPNS/BUMN rounds (checked 2026-12-21).
@@ -64,7 +67,11 @@ def extract_text(html: str, selector: str | None = None) -> str:
     if root is None:
         raise ValueError(f"nothing matches {selector!r} (the page layout changed)")
     lines = (" ".join(line.split()) for line in root.text(separator="\n").splitlines())
-    return "\n".join(line for line in lines if line)[:MAX_TEXT]
+    text = "\n".join(line for line in lines if line)
+    if len(text) > MAX_TEXT:
+        # Cutting it would hide new lines at the bottom.
+        raise ValueError(f"page text is too long to compare ({len(text)} characters)")
+    return text
 
 
 def changed_lines(old: str, new: str) -> list[str]:
@@ -73,8 +80,12 @@ def changed_lines(old: str, new: str) -> list[str]:
     return [line for line in new.splitlines() if line not in known]
 
 
-def check(client: httpx.Client, store: Store, watch: Watch) -> list[str]:
-    """New lines on the page since the last run; empty for a first look or no news."""
+def check(client: httpx.Client, store: Store, watch: Watch) -> Change | None:
+    """The page's news since the last run, or None.
+
+    A first look and a page that only lost text are stored at once. A page with new lines is
+    not: commit() stores it after the alert went out, so a failed alert is tried again next run.
+    """
     response = client.get(watch.url)
     response.raise_for_status()
     text = extract_text(response.text, watch.selector)
@@ -82,10 +93,18 @@ def check(client: httpx.Client, store: Store, watch: Watch) -> list[str]:
     before = store.get_snapshot(watch.url)
     if before and before[0] == content_hash:
         store.save_snapshot(watch, content_hash, text, changed=False)
-        return []
+        return None
     new_lines = changed_lines(before[1], text) if before else []
-    store.save_snapshot(watch, content_hash, text, changed=bool(new_lines))
-    return new_lines
+    if not new_lines:
+        store.save_snapshot(watch, content_hash, text, changed=False)
+        return None
+    return Change(watch, new_lines, content_hash, text)
+
+
+def commit(store: Store, changes: list[Change]) -> None:
+    """Stores the new text of pages whose change has been reported."""
+    for change in changes:
+        store.save_snapshot(change.watch, change.content_hash, change.text, changed=True)
 
 
 def run_watches(client: httpx.Client, store: Store, watches: list[Watch]) -> list[Change]:
@@ -93,17 +112,17 @@ def run_watches(client: httpx.Client, store: Store, watches: list[Watch]) -> lis
     changes = []
     for watch in watches:
         started = datetime.now(UTC)
-        new_lines, error = [], None
+        change, error = None, None
         try:
-            new_lines = check(client, store, watch)
+            change = check(client, store, watch)
         except Exception as exc:
             log.exception("watch %s failed", watch.name)
             error = f"{type(exc).__name__}: {exc}"[:500]
-        if new_lines:
-            changes.append(Change(watch, new_lines))
+        if change:
+            changes.append(change)
         run = Run(
             f"watch-{watch.name}", started, datetime.now(UTC),
-            "failed" if error else "success", 0 if error else 1, 1 if new_lines else 0, error,
+            "failed" if error else "success", 0 if error else 1, 1 if change else 0, error,
         )
         try:
             store.record_run(run)

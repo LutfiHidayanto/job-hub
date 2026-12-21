@@ -8,8 +8,19 @@ import { requireSession } from "./session";
 import { getPreferences } from "./settings";
 
 export const RECENT_RUNS = 10;
-/** Ingest runs every 6 hours, so a day without a run means something is stuck. */
-export const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+/** Most sources run every 6 hours; these run once a day, so a day's delay is normal. */
+export const DAILY_SOURCES = ["kitalulus", "linkedin"];
+const HOUR = 60 * 60 * 1000;
+export const STALE_AFTER_MS = 24 * HOUR;
+export const DAILY_STALE_AFTER_MS = 36 * HOUR;
+
+export function isWatch(source: string): boolean {
+  return source.startsWith("watch-");
+}
+
+export function sourceName(source: string): string {
+  return isWatch(source) ? `Page watch: ${source.slice("watch-".length)}` : (SOURCE_NAMES[source] ?? source);
+}
 
 export type Run = typeof scrapeRuns.$inferSelect;
 
@@ -31,9 +42,12 @@ export function summarize(runs: Run[], enabled: string[], now: Date): SourceHeal
     const run = latest.get(source) ?? null;
     return {
       source,
-      name: SOURCE_NAMES[source] ?? source,
+      name: sourceName(source),
       status: run?.status ?? "never",
-      stale: !run || now.getTime() - new Date(run.startedAt).getTime() > STALE_AFTER_MS,
+      stale:
+        !run ||
+        now.getTime() - new Date(run.startedAt).getTime() >
+          (DAILY_SOURCES.includes(source) ? DAILY_STALE_AFTER_MS : STALE_AFTER_MS),
       run,
     };
   });
@@ -47,6 +61,7 @@ export async function loadHealth() {
   ]);
   return {
     sources: summarize(runs, preferences.enabledSources, new Date()),
-    recent: runs.slice(0, RECENT_RUNS),
+    // The page watchers would crowd the job sources out of the list.
+    recent: runs.filter((run) => !isWatch(run.source)).slice(0, RECENT_RUNS),
   };
 }

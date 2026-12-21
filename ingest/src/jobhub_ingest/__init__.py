@@ -83,12 +83,12 @@ def alert_by_track(client: httpx.Client, environ: Mapping[str, str], jobs: list[
 
 
 def alert_changes(client: httpx.Client, webhook: str | None, changes: list[watch.Change]) -> bool:
-    """Posts changed CPNS/BUMN pages; False when Discord refused (they won't be sent again)."""
+    """Posts changed CPNS/BUMN pages; True only when they were delivered (or there were none)."""
     if not changes:
         return True
     if not webhook:
         log.warning("DISCORD_WEBHOOK_CPNS_BUMN is not set, %d change(s) unreported", len(changes))
-        return True
+        return False
     try:
         for message in watch.messages(changes):
             post(client, webhook, message)
@@ -130,7 +130,11 @@ def main() -> None:
         sent = alert_by_track(client, os.environ, added)
         if not daily:
             changes = watch.run_watches(client, store, watch.WATCHES)
-            sent &= alert_changes(client, os.environ.get("DISCORD_WEBHOOK_CPNS_BUMN"), changes)
+            webhook = os.environ.get("DISCORD_WEBHOOK_CPNS_BUMN")
+            if alert_changes(client, webhook, changes):
+                watch.commit(store, changes)
+            elif webhook:
+                sent = False  # Discord refused; the changes stay pending for the next run
         report_problems(client, os.environ.get("DISCORD_WEBHOOK_DEADLINES"), store)
     if not sent:
         raise SystemExit(1)
