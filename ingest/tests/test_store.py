@@ -47,7 +47,8 @@ def test_fill_requirements_only_updates_and_never_blanks_what_is_known():
     assert "INSERT" not in sql
     # What the live listing states wins over an earlier guess; silence keeps the old value.
     assert "min_years = COALESCE(CAST(" in sql
-    assert "fresh_grad = COALESCE(CAST(" in sql
+    assert "THEN COALESCE(CAST(" in sql
+    assert "ELSE COALESCE(fresh_grad, CAST(" in sql
     # A vague category is never traded for "other".
     assert "<> 'other'" in sql
     assert "embedding = CASE WHEN" in sql
