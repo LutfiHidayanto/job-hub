@@ -5,13 +5,13 @@
 > Write for someone with zero context. Newest info at the top of each section.
 
 **Last updated:** 2026-12-23 · **By session:** S10 – M8 built and reviewed
-**Branch:** `main` · **Pushed:** no, M8 is local only (migration 0010 is already on Neon) · **Tree:** clean
+**Branch:** `main` · **Pushed:** yes, 2026-12-23 (M8) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-**M8 is built and reviewed but not pushed.** Ask the user to approve `git push` (CI and Vercel follow). Until then the scheduled Actions runs use the old code, so new jobs get no requirements and the old `jobhub-rank` rewrites `match_score` / `match_reasons` without the skills and years logic (both recover on the first run after the push). Also ask before adding `web/src/lib/skills.json` to the path filters of `ci-ingest.yml` and `ci-recsys.yml` (review nit; CI files need approval). Then: user fills "Your years of experience" in Settings and tries the Feed filters and `/insights`.
+**M8 is built, reviewed and pushed.** User: fill "Your years of experience" in Settings, try the Feed filters and `/insights`, and judge the new "Best match" order (data and AI rose, mobile and React fell; tune if wanted). Check the next scheduled `Ingest` run's duration.
 
 0. (After M8) **Plan M7 in plan mode (see Planning in CLAUDE.md).** Goal: AI assistant and email sync (Gmail stage parser, CV and cover-letter tailoring); must stay $0 (no card-based service), so first settle the model/API question with the user via AskUserQuestion. Write the task list into the M7 section below before coding. *Done when:* the user approved the plan and the tasks plus a definition of done are in `PROGRESS.md`.
 
@@ -28,7 +28,7 @@
 
 ## Current milestone: M8 — Job requirements and Insights (built before M7)
 
-**Status:** ✅ built 2026-12-23, `/code-review` findings fixed, waiting for push (plan: `~/.claude2/plans/memoized-booping-squirrel-of-25d7b4be-*.md`).
+**Status:** ✅ built 2026-12-23, `/code-review` findings fixed, pushed (plan: `~/.claude2/plans/memoized-booping-squirrel-of-25d7b4be-*.md`).
 
 **Goal:** show each job's years of experience, fresh graduate status, category and skills, and add an Insights page. No AI, $0: source data first, then word rules (English and Indonesian). Details must be read during ingest, before the 500-character snippet cut.
 
@@ -92,7 +92,7 @@
 | M4 | Job recommender | 🔨 tasks 1-8 of 9 done | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
 | M6 | UI refresh | ✅ done and live 2026-12-22 | Indigo accent, sticky nav with active state, one responsive Feed list with a Block menu, restyled Today, Board, job page, Settings, Login |
 | M5 | Faster triage and applying | ✅ done and live 2026-12-22 | Job detail page, responsive Feed and nav, keyboard triage with undo, one-click Apply (tracks itself, prepares an email draft or opens the form), Today dashboard, apply kit (cover letter, answers) |
-| M8 | Job requirements and Insights | ✅ built 2026-12-23, not pushed | Years, fresh graduate, category, skills per job; Insights page; better match score |
+| M8 | Job requirements and Insights | ✅ built and pushed 2026-12-23 | Years, fresh graduate, category, skills per job; Insights page; better match score |
 | M7 | AI assistant & email sync | ⏳ after M8 | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
 
 ---
@@ -214,9 +214,9 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 
 ### 2026-12-23 — S10 — M8 (job requirements and Insights), planned, built and reviewed
 - **Did:** the user asked for years, fresh graduate, category and skills per job plus statistics, before M7. Migration 0010, extractor, source fields, fill of the 305 stored jobs (Glints years for 167 of 171), recommender uses skills and years, Feed filters, job page, Settings years field, `/insights`, a fix for Settings stage rows overflowing on phones.
-- **Verified:** ingest, recsys and web tests, ruff, lint, typecheck, build; real Neon runs; Edge desktop and phone, light and dark; totals compared with SQL. `/code-review` of the whole diff: nine important findings fixed with tests, one CI nit left.
+- **Verified:** ingest, recsys and web tests, ruff, lint, typecheck, build; real Neon runs; Edge desktop and phone, light and dark; totals compared with SQL. `/code-review` of the whole diff: nine important findings fixed with tests; the CI nit fixed (user approved).
 - **Last checks:** a real `jobhub-ingest` from this PC added 2 jobs (only those alerted), 212 s. It showed the detail update cost one round trip per listing; now one statement per source (555 listings in 0.16 s, checked on Neon).
-- **Left off:** nothing pushed; the user still has to judge the new "Best match" top 10 (mobile and React jobs fell, data and AI rose).
+- **Left off:** pushed; the user still has to judge the new "Best match" top 10 (mobile and React jobs fell, data and AI rose).
 
 ### 2026-12-22 — S09b — M6 (UI refresh), built, reviewed and pushed
 - **Did:** the user found the UI ugly, so the advisor (Opus) reviewed screenshots and the plan was shell and tokens, Feed, a taste checkpoint, then the rest. New tokens (indigo), sticky nav, `PageShell`/`Pill`/`Alert`/`Card`, Feed as one responsive list with a Block menu, restyled Today (tiles), Board (urgency chips), job page, Settings, Documents, Add, Health, Login. Also pushed M5 earlier in this session (`39c0d97..2d1df4a`).
