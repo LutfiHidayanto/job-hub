@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, Columns3, FileText, ListFilter, Plus, Settings } from "lucide-react";
+import { CalendarCheck, ChartBar, Columns3, FileText, ListFilter, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -13,6 +13,8 @@ const LINKS = [
   { href: "/today", label: "Today", Icon: CalendarCheck },
   { href: "/", label: "Feed", Icon: ListFilter },
   { href: "/board", label: "Board", Icon: Columns3 },
+  // The phone bar is full; Today links here instead.
+  { href: "/insights", label: "Insights", Icon: ChartBar, desktopOnly: true },
   { href: "/add", label: "Add", Icon: Plus },
   { href: "/documents", label: "Documents", Icon: FileText },
   { href: "/settings", label: "Settings", Icon: Settings },
@@ -62,7 +64,7 @@ export function Nav() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-background/95 backdrop-blur md:hidden"
       >
-        {LINKS.map(({ href, label, Icon }) => (
+        {LINKS.filter((link) => !link.desktopOnly).map(({ href, label, Icon }) => (
           <Link
             key={href}
             href={href}

@@ -239,7 +239,7 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
             const fixed = CLOSED_STAGES.includes(stage.name);
             return (
               <li key={stage.id} className="flex items-center gap-1">
-                <form action={renameStage.bind(null, stage.id)} className="flex flex-1 gap-1">
+                <form action={renameStage.bind(null, stage.id)} className="flex min-w-0 flex-1 gap-1">
                   <input
                     key={stage.name}
                     name="name"
@@ -248,7 +248,7 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
                     readOnly={fixed}
                     required
                     maxLength={50}
-                    className={`${field} flex-1 read-only:text-muted-foreground`}
+                    className={`${field} min-w-0 flex-1 read-only:text-muted-foreground`}
                   />
                   <Button type="submit" variant="outline" disabled={fixed}>
                     Rename

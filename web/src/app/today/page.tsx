@@ -12,6 +12,12 @@ import { getToday } from "@/lib/today";
 export default function TodayPage() {
   return (
     <PageShell title="Today" subtitle="What needs you now, and what is new.">
+      <Link
+        href="/insights"
+        className="inline-flex min-h-11 w-fit items-center text-sm text-primary underline underline-offset-2 md:min-h-0"
+      >
+        See what your jobs ask for →
+      </Link>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading today…</p>}>
         <Dashboard />
       </Suspense>
