@@ -85,6 +85,7 @@ it("formatExperience reads the way a person would say it", () => {
   expect(formatExperience(0, 1)).toBe("0–1 years");
   expect(formatExperience(1, null)).toBe("1+ year");
   expect(formatExperience(3, 3)).toBe("3 years");
+  expect(formatExperience(1, 1)).toBe("1 year");
   expect(formatExperience(3, 5)).toBe("3–5 years");
   expect(formatExperience(10, null)).toBe("10+ years");
 });

@@ -38,13 +38,17 @@ def test_add_new_jobs_with_nothing_to_add_skips_the_database():
     assert DbStore(None).add_new_jobs([]) == []
 
 
-def test_fill_requirements_only_updates_and_never_replaces_what_is_known():
+def test_fill_requirements_only_updates_and_never_blanks_what_is_known():
     engine = FakeEngine(inserted=[])
     DbStore(engine).fill_requirements([normalize(raw_job(description="3+ years of Python"), {})])
     sql = " ".join(engine.sql[0].split())
     assert sql.startswith("UPDATE jobs SET")
     assert "INSERT" not in sql
-    assert "min_years = COALESCE(min_years," in sql
+    # What the live listing states wins over an earlier guess; silence keeps the old value.
+    assert "min_years = COALESCE(CAST(" in sql
+    assert "fresh_grad = COALESCE(CAST(" in sql
+    # A vague category is never traded for "other".
+    assert "<> 'other'" in sql
     assert "embedding = CASE WHEN" in sql
 
 

@@ -76,3 +76,15 @@ def test_listings_seen_again_get_their_details_filled_but_are_not_new():
     # Nothing to announce on Discord, yet the stored row still learns the details.
     assert added == []
     assert len(store.filled) == 1
+
+
+def test_a_failed_detail_update_does_not_fail_the_source():
+    class BrokenFill(FakeStore):
+        def fill_requirements(self, jobs):
+            raise RuntimeError("database hiccup")
+
+    store = BrokenFill()
+    prefs = Preferences(remote_regions=["global"], enabled_sources=["good"])
+    added = run_all([Source("good", good)], httpx.Client(), store, prefs, {})
+    assert len(added) == 1
+    assert store.runs[0].status == "success"

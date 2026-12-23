@@ -152,3 +152,53 @@ def test_source_skills_with_brackets_are_recognised():
     names = ["Go (Golang)", "Amazon Web Services (AWS)", "Natural Language Processing (NLP)"]
     found = extract("Developer", None, source_skills=names)
     assert found["skills"] == ["Go", "AWS", "Natural Language Processing (NLP)"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # Words about a company or a contract elsewhere in the sentence are not about the number.
+        ("We are looking for a developer with 3+ years of experience.", (3, None)),
+        ("Kami mencari kandidat dengan pengalaman minimal 2 tahun.", (2, None)),
+        ("Minimum 2 years of experience in a contract role", (2, None)),
+        ("Usia 25 tahun, pengalaman 2 tahun", (2, None)),
+        ("Our team has 10 years of experience", (None, None)),
+        # An upper limit is not a minimum.
+        ("Max 2 years of experience", (0, 2)),
+        ("Up to 2 years experience", (0, 2)),
+        ("less than 1 year experience", (0, 1)),
+        ("Pengalaman maksimal 3 tahun", (0, 3)),
+        # A decimal is not its last digit.
+        ("1.5 years experience", (1, None)),
+        ("Pengalaman 2,5 tahun", (2, None)),
+    ],
+)
+def test_years_mistakes_found_in_review(text, expected):
+    assert find_years(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("description", "expected"),
+    [
+        ("No experience needed - fresh graduates welcome", True),
+        ("Tidak menutup kemungkinan bagi fresh graduate", True),
+        ("Not only seniors but also fresh graduates may apply", True),
+        ("Fresh graduates are not eligible", False),
+        ("We do not accept fresh graduates", False),
+        ("No fresh graduates", False),
+    ],
+)
+def test_fresh_graduate_negations(description, expected):
+    assert extract("Developer", description)["fresh_grad"] is expected
+
+
+@pytest.mark.parametrize("title", ["AI Developer", "Machine Learning Software Engineer"])
+def test_ai_developers_are_ai_jobs(title):
+    assert category(title) == "ai_ml"
+
+
+@pytest.mark.parametrize(
+    "text", ["React quickly to incidents", "Swift response to tickets", "Excellent. Go, see"]
+)
+def test_capitalised_english_words_are_not_skills(text):
+    assert find_skills(text) == []

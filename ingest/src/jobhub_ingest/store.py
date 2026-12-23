@@ -10,7 +10,7 @@ from .filters import Preferences
 from .models import Job
 from .runner import Run
 
-# Fills what a stored row does not know yet. SET expressions all see the old values.
+# Adds what a listing states to its stored row. SET expressions all see the old values.
 _MORE_SKILLS = (
     "COALESCE(cardinality(skills), 0) < COALESCE(cardinality(CAST(:skills AS text[])), 0)"
 )
@@ -19,12 +19,15 @@ _FILL = text(f"""
         -- New skills change what the job is embedded from, so the recommender redoes it.
         embedding = CASE WHEN {_MORE_SKILLS} THEN NULL ELSE embedding END,
         skills = CASE WHEN {_MORE_SKILLS} THEN CAST(:skills AS text[]) ELSE skills END,
-        category = CASE WHEN category IS NULL OR category IN ('other', 'software')
+        category = CASE WHEN category IS NULL
+                          OR (category IN ('other', 'software') AND :category <> 'other')
                         THEN :category ELSE category END,
-        min_years = COALESCE(min_years, CAST(:min_years AS integer)),
-        max_years = CASE WHEN min_years IS NULL THEN CAST(:max_years AS integer)
-                         ELSE max_years END,
-        fresh_grad = COALESCE(fresh_grad, CAST(:fresh_grad AS boolean))
+        -- The live listing has the full text: what it states beats an earlier guess from the
+        -- stored snippet, and its silence changes nothing.
+        min_years = COALESCE(CAST(:min_years AS integer), min_years),
+        max_years = CASE WHEN CAST(:min_years AS integer) IS NULL THEN max_years
+                         ELSE CAST(:max_years AS integer) END,
+        fresh_grad = COALESCE(CAST(:fresh_grad AS boolean), fresh_grad)
     WHERE id = :id OR dedupe_hash = :dedupe_hash
        OR (source = :source AND source_job_id = :source_job_id)
 """)

@@ -59,7 +59,7 @@ export const FRESH_FILTER: Record<string, string> = { yes: "Fresh graduates OK" 
 /** "3–5 years", or null when the listing did not say. */
 export function formatExperience(min: number | null, max: number | null): string | null {
   if (min === null) return null;
-  if (max !== null) return max === min ? `${min} years` : `${min}–${max} years`;
+  if (max !== null) return max === min ? `${min} ${min === 1 ? "year" : "years"}` : `${min}–${max} years`;
   if (min === 0) return "No experience needed";
   return `${min}+ ${min === 1 ? "year" : "years"}`;
 }

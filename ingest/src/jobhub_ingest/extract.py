@@ -37,17 +37,29 @@ _NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
                  "satu": 1, "dua": 2, "tiga": 3, "empat": 4, "lima": 5}
 _NUMBER = r"(?:\d{1,2}|" + "|".join(_NUMBER_WORDS) + r")"
 _YEARS = re.compile(
-    rf"\b(?P<low>{_NUMBER})\s*(?:\(\d{{1,2}}\)\s*)?"
-    rf"(?:(?P<plus>\+)|(?:-|–|—|to|sampai|hingga|s/d)\s*(?P<high>\d{{1,2}})\s*\+?)?\s*"
+    # "1.5 years" is read as 1, never as 5.
+    rf"(?<!\d[.,])\b(?P<low>{_NUMBER})(?:[.,]\d)?\s*(?:\(\d{{1,2}}\)\s*)?"
+    rf"(?:(?P<plus>\+)|(?:-|–|—|to|sampai|hingga|s/d)\s*(?P<high>\d{{1,2}})(?:[.,]\d)?\s*\+?)?\s*"
     r"(?:years?|yrs?|tahun|thn)\b",
     re.IGNORECASE,
 )
 _EXPERIENCE = re.compile(r"experience|\bexp\b|pengalaman", re.IGNORECASE)
 _AT_LEAST = re.compile(r"\b(?:minimum|minimal|min|at least|setidaknya)\b\.?", re.IGNORECASE)
-_AGE = re.compile(r"\b(?:usia|berusia|umur|berumur|age|aged)\b|years? old", re.IGNORECASE)
-_COMPANY = re.compile(
-    r"\b(?:we have|we've|our company|company has|we are|we've been|established|founded"
-    r"|in business|kami|perusahaan|berdiri|kontrak|contract)\b",
+# These look only at the words right around a number, not at the whole sentence.
+_AGE_BEFORE = re.compile(
+    r"\b(?:usia|berusia|umur|berumur|aged?)\b(?:[^,;\d]|\d+\s*(?:and|dan)\s*){0,30}$",
+    re.IGNORECASE,
+)
+_AGE_AFTER = re.compile(r"^\s*(?:old\b|of age\b)", re.IGNORECASE)
+_HISTORY_BEFORE = re.compile(
+    r"\b(?:we have|we've|we bring|company has|our team has|established|founded|berdiri"
+    r"|kami (?:telah|sudah|memiliki)|kontrak|contract)\b[^,]{0,25}$",
+    re.IGNORECASE,
+)
+_HISTORY_AFTER = re.compile(r"^\s*in business\b", re.IGNORECASE)
+_UP_TO = re.compile(
+    r"(?:\bmax(?:imum|imal)?\b|\bmaks(?:imal|imum)?\b|\bup to|\bless than|\bno more than|\bunder"
+    r"|\bkurang dari)\.?\s*$",
     re.IGNORECASE,
 )
 _NO_EXPERIENCE = re.compile(
@@ -57,7 +69,14 @@ _NO_EXPERIENCE = re.compile(
 )
 _FRESH = r"(?:fresh[\s-]?grad\w*|lulusan baru|new grad\w*)"
 _FRESH_YES = re.compile(rf"\b{_FRESH}|\bentry[\s-]level\b", re.IGNORECASE)
-_FRESH_NO = re.compile(rf"\b(?:not|no|bukan|tidak)\b[^.\n,]{{0,30}}\b{_FRESH}", re.IGNORECASE)
+# Only wording that turns them away: "not only seniors but also fresh graduates" does not.
+_FRESH_NO = re.compile(
+    rf"(?:\bnot (?:open|suitable|accepting|accept|hiring|considering|for)\b[^.\n,]{{0,20}}"
+    rf"|\bno |\bbukan (?:untuk )?|\btidak (?:menerima|untuk|terbuka (?:untuk|bagi)) ){_FRESH}"
+    rf"|{_FRESH}[^.\n,]{{0,20}}\b(?:not (?:eligible|accepted|considered|allowed)"
+    r"|tidak (?:diterima|diperkenankan))",
+    re.IGNORECASE,
+)
 # A sentence end, but not the dot of "min." or "max.".
 _BREAK = re.compile(r"[\n•;]|(?<!min\.)(?<!max\.)(?<!maks\.)(?<=[.!?])\s", re.IGNORECASE)
 
@@ -75,9 +94,10 @@ def category(title: str, source_category: str | None = None) -> str:
     plain_title = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", title)
     # "Developer (WordPress & AI)" is not an AI job: a developer's bracket notes can't make it one.
     developer = re.search(rf"\b(?:{_GENERIC})\b", plain_title, re.IGNORECASE)
-    for text in (plain_title, source_category or "", title):
+    passes = ((plain_title, False), (source_category or "", False), (title, True))
+    for text, bracket_notes in passes:
         for name, pattern in _CATEGORIES:
-            if text == title and developer and name == "ai_ml":
+            if bracket_notes and developer and name == "ai_ml":
                 continue
             if re.search(rf"(?<![\w])(?:{pattern})(?![\w])", text, re.IGNORECASE):
                 return name
@@ -91,16 +111,23 @@ def find_years(text: str) -> tuple[int | None, int | None]:
     """(minimum, maximum) years of experience asked for."""
     found: list[tuple[int, int | None]] = []
     for part in _BREAK.split(text):
-        if _AGE.search(part) or _COMPANY.search(part):
-            continue
         for match in _YEARS.finditer(part):
+            before, after = part[: match.start()], part[match.end() :]
+            if _AGE_BEFORE.search(before) or _AGE_AFTER.search(after):
+                continue
+            if _HISTORY_BEFORE.search(before) or _HISTORY_AFTER.search(after):
+                continue
+            up_to = _UP_TO.search(before)
             stated = match["plus"] or _EXPERIENCE.search(part) or _AT_LEAST.search(part)
-            if not stated:
+            if not (stated or up_to):
                 continue
             raw = match["low"].lower()
             low = _NUMBER_WORDS.get(raw) if raw in _NUMBER_WORDS else int(raw)
             high = int(match["high"]) if match["high"] else None
-            if low <= MAX_YEARS:
+            if up_to:
+                if _EXPERIENCE.search(part) and low <= MAX_YEARS:
+                    found.append((0, low))
+            elif low <= MAX_YEARS:
                 found.append((low, high if high and low <= high <= MAX_YEARS else None))
     if found:
         # The overall requirement is the largest; smaller ones are usually for a single tool.
@@ -122,6 +149,13 @@ _BY_NAME = {
 }
 
 
+# A capital letter at the start of a sentence does not make these a technology.
+_ALSO_ENGLISH = {
+    "React": "to|quickly|swiftly|fast|promptly|positively|well",
+    "Swift": "response|action|resolution|and",
+}
+
+
 def _patterns() -> list[tuple[re.Pattern, str]]:
     terms = []
     for skill in _SKILLS:
@@ -131,11 +165,16 @@ def _patterns() -> list[tuple[re.Pattern, str]]:
         flags = 0 if skill.get("caseSensitive") else re.IGNORECASE
         for term in names:
             pattern = rf"(?<![\w+#]){re.escape(term)}(?![\w+#])"
+            if term in _ALSO_ENGLISH:
+                pattern += rf"(?!\s+(?:{_ALSO_ENGLISH[term]})\b)"
             terms.append((len(term), re.compile(pattern, flags), skill["name"]))
         if skill.get("inList"):
             # "Go" is a skill only next to list punctuation: "Go, Rust" or "PHP/Go".
             name = re.escape(skill["name"])
-            pattern = rf"(?:(?<=, )|(?<=/)|(?<=\())(?:{name})(?![\w+#])|(?<![\w+#]){name}(?=[,/)])"
+            pattern = (
+                rf"(?:(?<=, )|(?<=/)|(?<=\())(?:{name})(?![\w+#])"
+                rf"|(?<![\w+#]){name}(?=\s?/|\)|,\s*[A-Z.|])"
+            )
             terms.append((len(skill["name"]), re.compile(pattern), skill["name"]))
     # Longest first, so "React Native" is taken before "React" can see it.
     return [(pattern, name) for _, pattern, name in sorted(terms, key=lambda t: -t[0])]

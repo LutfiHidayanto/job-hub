@@ -73,7 +73,11 @@ def run_source(
         # Rows already stored may lack details this listing states. Never part of `added`,
         # which is what gets announced.
         new = {job.dedupe_hash for job in added}
-        store.fill_requirements([job for job in jobs if job.dedupe_hash not in new])
+        try:
+            store.fill_requirements([job for job in jobs if job.dedupe_hash not in new])
+        except Exception:
+            # The new jobs are stored; missing details are no reason to call the source broken.
+            log.exception("could not update job details from %s", source.name)
         status = "success" if not errors else "partial" if jobs else "failed"
     except Exception as error:
         log.exception("source %s failed", source.name)
