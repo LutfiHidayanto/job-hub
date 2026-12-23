@@ -4,14 +4,14 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-23 · **By session:** S10 – M8 planned
-**Branch:** `main` · **Last commit:** `33c0a15 docs: fix escaped backticks in the M6 handoff` · **Pushed:** yes, `origin/main` is at `33c0a15`, CI web green · **Tree:** clean (this handoff edit is the only change until committed)
+**Last updated:** 2026-12-23 · **By session:** S10 – M8 built and reviewed
+**Branch:** `main` · **Pushed:** no, M8 is local only (migration 0010 is already on Neon) · **Tree:** clean
 
 ---
 
 ## ▶ Next up (start here)
 
-**Now: build M8 (job requirements and Insights), task 1 first.** The task list is under "Current milestone" below.
+**M8 is built and reviewed but not pushed.** Ask the user to approve `git push` (CI and Vercel follow). Until then the scheduled Actions runs use the old code, so new jobs get no requirements (the next run after the push reads them). Also ask before adding `web/src/lib/skills.json` to the path filters of `ci-ingest.yml` and `ci-recsys.yml` (review nit; CI files need approval). Then: user fills "Your years of experience" in Settings and tries the Feed filters and `/insights`.
 
 0. (After M8) **Plan M7 in plan mode (see Planning in CLAUDE.md).** Goal: AI assistant and email sync (Gmail stage parser, CV and cover-letter tailoring); must stay $0 (no card-based service), so first settle the model/API question with the user via AskUserQuestion. Write the task list into the M7 section below before coding. *Done when:* the user approved the plan and the tasks plus a definition of done are in `PROGRESS.md`.
 
@@ -28,21 +28,21 @@
 
 ## Current milestone: M8 — Job requirements and Insights (built before M7)
 
-**Status:** planned 2026-12-23, approved (plan: `~/.claude2/plans/memoized-booping-squirrel-of-25d7b4be-*.md`).
+**Status:** ✅ built 2026-12-23, `/code-review` findings fixed, waiting for push (plan: `~/.claude2/plans/memoized-booping-squirrel-of-25d7b4be-*.md`).
 
 **Goal:** show each job's years of experience, fresh graduate status, category and skills, and add an Insights page. No AI, $0: source data first, then word rules (English and Indonesian). Details must be read during ingest, before the 500-character snippet cut.
 
 **Choices:** new `/insights` page with a link from Today; "Fresh graduates OK" = the listing says so, intern/trainee job, or minimum 0 years; extras: Feed filters, skills you're missing, salary by category, better match score.
 
 **Tasks** (each ends with tests, ruff, lint, typecheck green):
-1. **Migration 0010 (risky, `/code-review`).** `jobs`: `category`, `min_years`, `max_years`, `fresh_grad`, `skills text[]` (all nullable = not stated, no array default); `search_preferences.experience_years`; `db.py`, `models.py`, `test_schema`, `drizzle-kit pull`. *Done when:* up/down/up passes on Neon, pull committed.
-2. **Extractor** `ingest/src/jobhub_ingest/extract.py`, called from `normalize()` on the full text. Categories: Full-stack, Backend, Frontend, Mobile, Data, AI/ML, DevOps/Cloud, QA, IT support/Network, Security, Analyst/Product, Other. One skill list with aliases in `web/src/lib/skills.json` shared by ingest, recsys, web; office and soft skills tagged and left out of charts. *Done when:* tests in both languages pass, including "usia maksimal 30 tahun", "10 years in business", "go" as a word.
-3. **Source fields** in `glints.py` (search JSON has years, skills, category; max 50 = no maximum), `kalibrr.py` (`isOpenToFreshGrads: false` = not stated; `workExperience` codes ignored), `dealls.py` (skills, `jobRoleCategorySlug`; no years). *Done when:* fixtures with the real fields pass.
-4. **Fill existing jobs** (`store.py`): a job seen again gets only empty fields filled, in a separate UPDATE (never `add_new_jobs` as upsert: its return drives Discord alerts; test it). Each run also processes unread rows from title + snippet (covers Quick Add, clips); store `Other` so rows aren't reprocessed. One-off throwaway script reads Glints pages of still-blank jobs, 2 s apart. *Done when:* real Neon run done and about 30 mixed rows read and fixed. No charts before this.
-5. **Match score** (`recsys/`): skills into `job_text` right after the title, `matched_skills` counts `jobs.skills`, clear embeddings on rows whose skills were filled; a job asking more years than the user has scores lower on the content side (learned weight is near 0). *Done when:* tests pass and the user saw the top 10 before and after.
-6. **Feed and job page:** category, years ("1–3 years", "10+ years"), fresh grad label, skills; filters category / fresh grad / skill; years field in Settings; extend explicit `COLUMNS` in `lib/jobs.ts`. *Done when:* web tests pass, Edge at desktop and phone.
-7. **`/insights`** (load the `dataviz` skill; plain HTML bars): top skills, skills you're missing (same aliases for Settings skills), jobs per category, years asked, fresh grad share, median salary by category (remote and local apart, groups under 3 hidden); filter by track and category; bars link to the Feed; every chart says "n of N state this" and that it is the filtered feed, not the market. Link in desktop nav and on Today (phone bar is full). *Done when:* query tests pass, Edge light/dark, desktop/phone.
-8. **Finish:** `/code-review` on the whole M8 diff, fix, `PROGRESS.md`.
+1. ✅ **Migration 0010 (risky, `/code-review`).** `jobs`: `category`, `min_years`, `max_years`, `fresh_grad`, `skills text[]` (all nullable = not stated, no array default); `search_preferences.experience_years`; `db.py`, `models.py`, `test_schema`, `drizzle-kit pull`. *Done when:* up/down/up passes on Neon, pull committed.
+2. ✅ **Extractor** `ingest/src/jobhub_ingest/extract.py`, called from `normalize()` on the full text. Categories: Full-stack, Backend, Frontend, Mobile, Data, AI/ML, DevOps/Cloud, QA, IT support/Network, Security, Analyst/Product, Other. One skill list with aliases in `web/src/lib/skills.json` shared by ingest, recsys, web; office and soft skills tagged and left out of charts. *Done when:* tests in both languages pass, including "usia maksimal 30 tahun", "10 years in business", "go" as a word.
+3. ✅ **Source fields** in `glints.py` (search JSON has years, skills, category; max 50 = no maximum), `kalibrr.py` (`isOpenToFreshGrads: false` = not stated; `workExperience` codes ignored), `dealls.py` (skills, `jobRoleCategorySlug`; no years). *Done when:* fixtures with the real fields pass.
+4. ✅ **Fill existing jobs** (`store.py`): a job seen again gets only empty fields filled, in a separate UPDATE (never `add_new_jobs` as upsert: its return drives Discord alerts; test it). Each run also processes unread rows from title + snippet (covers Quick Add, clips); store `Other` so rows aren't reprocessed. One-off throwaway script reads Glints pages of still-blank jobs, 2 s apart. *Done when:* real Neon run done and about 30 mixed rows read and fixed. No charts before this.
+5. ✅ **Match score** (`recsys/`): skills into `job_text` right after the title, `matched_skills` counts `jobs.skills`, clear embeddings on rows whose skills were filled; a job asking more years than the user has scores lower on the content side (learned weight is near 0). *Done when:* tests pass and the user saw the top 10 before and after.
+6. ✅ **Feed and job page:** category, years ("1–3 years", "10+ years"), fresh grad label, skills; filters category / fresh grad / skill; years field in Settings; extend explicit `COLUMNS` in `lib/jobs.ts`. *Done when:* web tests pass, Edge at desktop and phone.
+7. ✅ **`/insights`** (load the `dataviz` skill; plain HTML bars): top skills, skills you're missing (same aliases for Settings skills), jobs per category, years asked, fresh grad share, median salary by category (remote and local apart, groups under 3 hidden); filter by track and category; bars link to the Feed; every chart says "n of N state this" and that it is the filtered feed, not the market. Link in desktop nav and on Today (phone bar is full). *Done when:* query tests pass, Edge light/dark, desktop/phone.
+8. ✅ **Finish:** `/code-review` on the whole M8 diff, fix, `PROGRESS.md`.
 
 **Coverage limit:** LinkedIn, JobStreet and KitaLulus (74 of 305 jobs) give only a title, so years and skills are mostly "Not stated".
 **Order:** migration on Neon before the ingest code is pushed; first fill run soon (Glints search only returns the past week).
@@ -92,7 +92,7 @@
 | M4 | Job recommender | 🔨 tasks 1-8 of 9 done | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
 | M6 | UI refresh | ✅ done and live 2026-12-22 | Indigo accent, sticky nav with active state, one responsive Feed list with a Block menu, restyled Today, Board, job page, Settings, Login |
 | M5 | Faster triage and applying | ✅ done and live 2026-12-22 | Job detail page, responsive Feed and nav, keyboard triage with undo, one-click Apply (tracks itself, prepares an email draft or opens the form), Today dashboard, apply kit (cover letter, answers) |
-| M8 | Job requirements and Insights | 🔨 current | Years, fresh graduate, category, skills per job; Insights page; better match score |
+| M8 | Job requirements and Insights | ✅ built 2026-12-23, not pushed | Years, fresh graduate, category, skills per job; Insights page; better match score |
 | M7 | AI assistant & email sync | ⏳ after M8 | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
 
 ---
@@ -140,6 +140,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ---
 
 ## Gotchas & known issues
+
+- Job requirements (M8): `ingest/.../extract.py` holds the word rules; `web/src/lib/skills.json` is the one skill list (ingest, recsys and web read it). `category IS NULL` means "row not read yet" (`backfill.read_unread`, every ingest run). A live listing's years and fresh-graduate answer override the stored guess; its silence changes nothing. `fill_requirements` must stay an UPDATE: `add_new_jobs`'s return value is what Discord announces. After changing extraction rules, stored rows are not re-read by themselves: null the columns of text-only sources and re-read (Glints and Dealls state their own). Glints search returns only the past week; older rows were filled once from their listing pages. LinkedIn, JobStreet and KitaLulus give titles only. New categories must be added in both `extract.py` and `CATEGORIES` in `web/src/lib/feed.ts`.
 
 - UI system (M6): tokens in `web/src/app/globals.css` (indigo `--primary`, tinted background); shared pieces `PageShell` (wraps `Nav` in Suspense because `usePathname` needs it), `Pill`, `Alert`, `Card`, `OverflowMenu` in `web/src/components/`. Pure date helpers live in `web/src/lib/dates.ts` (client-safe; `today.ts` re-exports them): a client component must never import `today.ts` (it pulls `next/headers`). The Feed is one `<ul>` for all widths; Block lives in a native `<details>` menu and keeps `data-act="block"` so the `b` key works when it is closed. Inline text links (the "via Source" link) are exempt from the 44px rule (they have 28px); the title link and buttons are 44px on phones. Browser check scripts are in the session scratchpad only (`shots2.mjs`, `check.mjs`, `keys.mjs`, `undo.mjs`, `blk.mjs`); recreate them from the recipe in the M5 Apply note if needed.
 
@@ -209,6 +211,11 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Session log
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
+
+### 2026-12-23 — S10 — M8 (job requirements and Insights), planned, built and reviewed
+- **Did:** the user asked for years, fresh graduate, category and skills per job plus statistics, before M7. Migration 0010, extractor, source fields, fill of the 305 stored jobs (Glints years for 167 of 171), recommender uses skills and years, Feed filters, job page, Settings years field, `/insights`, a fix for Settings stage rows overflowing on phones.
+- **Verified:** ingest, recsys and web tests, ruff, lint, typecheck, build; real Neon runs; Edge desktop and phone, light and dark; totals compared with SQL. `/code-review` of the whole diff: nine important findings fixed with tests, one CI nit left.
+- **Left off:** nothing pushed.
 
 ### 2026-12-22 — S09b — M6 (UI refresh), built, reviewed and pushed
 - **Did:** the user found the UI ugly, so the advisor (Opus) reviewed screenshots and the plan was shell and tokens, Feed, a taste checkpoint, then the rest. New tokens (indigo), sticky nav, `PageShell`/`Pill`/`Alert`/`Card`, Feed as one responsive list with a Block menu, restyled Today (tiles), Board (urgency chips), job page, Settings, Documents, Add, Health, Login. Also pushed M5 earlier in this session (`39c0d97..2d1df4a`).
