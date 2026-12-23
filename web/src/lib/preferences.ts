@@ -36,6 +36,7 @@ export function parsePreferences(data: FormData) {
 }
 
 export const MATCH_SUMMARY_MAX = 1000;
+export const MAX_EXPERIENCE = 50;
 
 /**
  * What the recommender scores jobs against: skills and a short summary of the work you want.
@@ -45,9 +46,14 @@ export function parseMatchProfile(data: FormData) {
   const skills = data.get("matchSkills");
   const summary = data.get("matchSummary");
   const lines = typeof skills === "string" ? skills.split("\n").map((line) => line.trim().slice(0, 50)) : [];
+  const years = String(data.get("experienceYears") ?? "").trim();
+  if (years && !(/^\d{1,2}$/.test(years) && Number(years) <= MAX_EXPERIENCE)) {
+    throw new Error("Invalid experience");
+  }
   return {
     matchSkills: [...new Set(lines.filter(Boolean))].slice(0, 50),
     matchSummary: typeof summary === "string" ? summary.trim().slice(0, MATCH_SUMMARY_MAX) : "",
+    experienceYears: years ? Number(years) : null,
   };
 }
 

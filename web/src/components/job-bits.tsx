@@ -1,4 +1,5 @@
 import { blockCompany, unblockCompany } from "@/app/actions";
+import { isSoftSkill } from "@/lib/skills";
 
 /** What a Feed row needs from a job. */
 type JobBits = {
@@ -39,5 +40,20 @@ export function BlockToggle({ job }: { job: Pick<JobBits, "id" | "blocked"> }) {
         {job.blocked ? "Unblock company" : "Block company"}
       </button>
     </form>
+  );
+}
+
+const SHOWN_SKILLS = 6;
+
+/** The technical skills a listing asks for, shortened. */
+export function JobSkills({ skills }: { skills: string[] | null }) {
+  const technical = (skills ?? []).filter((skill) => !isSoftSkill(skill));
+  if (technical.length === 0) return null;
+  const more = technical.length - SHOWN_SKILLS;
+  return (
+    <p className="text-xs text-muted-foreground">
+      Asks for: {technical.slice(0, SHOWN_SKILLS).join(", ")}
+      {more > 0 && ` +${more}`}
+    </p>
   );
 }

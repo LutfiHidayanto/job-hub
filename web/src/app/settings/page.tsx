@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { LEVELS, REGIONS, SOURCE_NAMES, type SearchParams } from "@/lib/feed";
-import { CLOSED_STAGES, MATCH_SUMMARY_MAX, SALARY_PATTERN } from "@/lib/preferences";
+import { CLOSED_STAGES, MATCH_SUMMARY_MAX, MAX_EXPERIENCE, SALARY_PATTERN } from "@/lib/preferences";
 import { TEMPLATE_MAX, ANSWER_MAX, QUESTION_MAX } from "@/lib/cover-letter";
 import { getKit } from "@/lib/kit";
 import { getPreferences, listStagesWithCounts } from "@/lib/settings";
@@ -114,7 +114,7 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
         </p>
         {profile && <p role="status">Saved. Jobs are scored against it on the next run.</p>}
         <form
-          key={`${profile ?? ""}${(preferences.matchSkills ?? []).join(",")}${preferences.matchSummary ?? ""}`}
+          key={`${profile ?? ""}${(preferences.matchSkills ?? []).join(",")}${preferences.matchSummary ?? ""}${preferences.experienceYears ?? ""}`}
           action={saveMatchProfile.bind(null, preferences.id)}
           className="flex flex-col gap-3"
         >
@@ -137,6 +137,23 @@ async function Settings({ searchParams }: { searchParams: Promise<SearchParams> 
               One line per kind of work you want, for example &quot;Machine learning engineer: NLP, PyTorch&quot;.
               Each line is scored on its own and a job keeps its best match. Leave out what you don&apos;t want:
               a line like &quot;not accounting&quot; would attract accounting jobs, so use the exclude keywords above.
+            </span>
+          </label>
+          <label className="flex flex-col gap-1">
+            Your years of experience
+            <input
+              name="experienceYears"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={MAX_EXPERIENCE}
+              step={1}
+              defaultValue={preferences.experienceYears ?? ""}
+              className={`${field} h-8 w-32`}
+            />
+            <span className="text-xs text-muted-foreground">
+              Jobs asking for more than this score lower. Put 0 if you are a fresh graduate; leave empty to
+              ignore experience.
             </span>
           </label>
           <Button type="submit" className="self-start">

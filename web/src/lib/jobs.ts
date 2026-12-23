@@ -26,9 +26,15 @@ const COLUMNS = {
   matchScore: jobs.matchScore,
   matchReasons: jobs.matchReasons,
   restrictionNote: jobs.restrictionNote,
+  category: jobs.category,
+  minYears: jobs.minYears,
+  maxYears: jobs.maxYears,
+  freshGrad: jobs.freshGrad,
+  skills: jobs.skills,
 };
 
-export function jobsQuery(db: NeonHttpDatabase, { tab, q, source, region, level, sort }: FeedFilters) {
+export function jobsQuery(db: NeonHttpDatabase, filters: FeedFilters) {
+  const { tab, q, source, region, level, sort, category, fresh, skill } = filters;
   const pattern = `%${escapeLike(q)}%`;
   const newest = [sql`${jobs.postedAt} desc nulls last`, desc(jobs.createdAt), desc(jobs.id)];
   return db
@@ -41,6 +47,9 @@ export function jobsQuery(db: NeonHttpDatabase, { tab, q, source, region, level,
         source ? eq(jobs.source, source) : undefined,
         region ? eq(jobs.geoEligibility, region) : undefined,
         level ? eq(jobs.seniority, level) : undefined,
+        category ? eq(jobs.category, category) : undefined,
+        fresh ? eq(jobs.freshGrad, true) : undefined,
+        skill ? sql`exists (select 1 from unnest(${jobs.skills}) s where lower(s) = ${skill.toLowerCase()})` : undefined,
         q ? or(ilike(jobs.title, pattern), ilike(jobs.company, pattern)) : undefined,
       ),
     )

@@ -107,11 +107,15 @@ describe("parseMatchProfile", () => {
           ["matchSummary", "  Backend developer.  "],
         ]),
       ),
-    ).toEqual({ matchSkills: ["Python", "Django", "python2"], matchSummary: "Backend developer." });
+    ).toEqual({
+      matchSkills: ["Python", "Django", "python2"],
+      matchSummary: "Backend developer.",
+      experienceYears: null,
+    });
   });
 
   it("allows an empty profile", () => {
-    expect(parseMatchProfile(form([]))).toEqual({ matchSkills: [], matchSummary: "" });
+    expect(parseMatchProfile(form([]))).toEqual({ matchSkills: [], matchSummary: "", experienceYears: null });
   });
 
   it("cuts skills, their length and the summary to a safe size", () => {
@@ -131,6 +135,15 @@ describe("parseMatchProfile", () => {
     expect(Object.keys(parseMatchProfile(form([["email", "me@example.com"], ["phone", "0812"]])))).toEqual([
       "matchSkills",
       "matchSummary",
+      "experienceYears",
     ]);
   });
+});
+
+it("parseMatchProfile reads whole years of experience and refuses anything else", () => {
+  const years = (value: string) => parseMatchProfile(form([["experienceYears", value]])).experienceYears;
+  expect(years("0")).toBe(0);
+  expect(years(" 3 ")).toBe(3);
+  expect(years("")).toBeNull();
+  for (const bad of ["-1", "2.5", "99", "two"]) expect(() => years(bad)).toThrow("Invalid experience");
 });

@@ -50,3 +50,24 @@ describe("jobDetailQuery", () => {
     expect(params).toEqual([42]);
   });
 });
+
+describe("job requirement filters in SQL", () => {
+  it("selects what the rows show", () => {
+    const sql = sqlFor({});
+    for (const column of ["category", "min_years", "max_years", "fresh_grad", "skills"]) {
+      expect(sql).toContain(column);
+    }
+  });
+
+  it("filters only when asked", () => {
+    expect(sqlFor({})).not.toContain("unnest");
+    const { sql, params } = jobsQuery(
+      drizzle.mock(),
+      parseFilters({ category: "mobile", fresh: "yes", skill: "golang" }),
+    ).toSQL();
+    expect(sql).toContain('"category" = ');
+    expect(sql).toContain('"fresh_grad" = ');
+    expect(sql).toContain("unnest");
+    expect(params).toEqual(expect.arrayContaining(["mobile", true, "go"]));
+  });
+});

@@ -1,5 +1,7 @@
 /** Feed filters read from the URL, and the labels the table shows. */
 
+import { canonicalSkill } from "./skills";
+
 export const TABS = [
   { value: "", label: "All" },
   { value: "remote", label: "Remote" },
@@ -35,6 +37,33 @@ export const LEVELS: Record<string, string> = {
   senior: "Senior",
 };
 
+/** Keep in step with the categories in ingest/src/jobhub_ingest/extract.py. */
+export const CATEGORIES: Record<string, string> = {
+  fullstack: "Full-stack",
+  backend: "Backend",
+  frontend: "Frontend",
+  mobile: "Mobile",
+  data: "Data",
+  ai_ml: "AI / ML",
+  devops: "DevOps / Cloud",
+  qa: "QA",
+  it_support: "IT support / Network",
+  security: "Security",
+  analyst_product: "Analyst / Product",
+  software: "Software (general)",
+  other: "Other",
+};
+
+export const FRESH_FILTER: Record<string, string> = { yes: "Fresh graduates OK" };
+
+/** "3–5 years", or null when the listing did not say. */
+export function formatExperience(min: number | null, max: number | null): string | null {
+  if (min === null) return null;
+  if (max !== null) return max === min ? `${min} years` : `${min}–${max} years`;
+  if (min === 0) return "No experience needed";
+  return `${min}+ ${min === 1 ? "year" : "years"}`;
+}
+
 /** "" is newest first; "match" puts the recommender's best jobs first. */
 export const SORTS: Record<string, string> = { "": "Newest", match: "Best match" };
 
@@ -58,6 +87,9 @@ export type FeedFilters = {
   region: string;
   level: string;
   sort: string;
+  category: string;
+  fresh: string;
+  skill: string;
 };
 
 /** Unknown values become "", which means no filter. */
@@ -78,6 +110,9 @@ export function parseFilters(params: SearchParams): FeedFilters {
     region: known("region", FEED_REGIONS),
     level: known("level", LEVELS),
     sort: known("sort", SORTS),
+    category: known("category", CATEGORIES),
+    fresh: known("fresh", FRESH_FILTER),
+    skill: canonicalSkill(read("skill").slice(0, 50)),
   };
 }
 

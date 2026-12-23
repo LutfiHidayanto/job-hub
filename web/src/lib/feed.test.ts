@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { escapeLike, feedHref, formatDate, formatSalary, matchLabel, parseFilters, SORTS } from "./feed";
+import { escapeLike, feedHref, formatDate, formatExperience, formatSalary, matchLabel, parseFilters, SORTS } from "./feed";
 
 describe("parseFilters", () => {
   it("keeps known values and takes the first of repeated ones", () => {
     expect(
       parseFilters({ tab: "remote", q: " react ", source: ["jobicy", "x"], region: "apac", level: "junior" }),
-    ).toEqual({ tab: "remote", q: "react", source: "jobicy", region: "apac", level: "junior", sort: "" });
+    ).toEqual({ tab: "remote", q: "react", source: "jobicy", region: "apac", level: "junior", sort: "", category: "", fresh: "", skill: "" });
   });
 
   it("drops unknown values", () => {
@@ -17,6 +17,9 @@ describe("parseFilters", () => {
       region: "",
       level: "",
       sort: "",
+      category: "",
+      fresh: "",
+      skill: "",
     });
   });
 
@@ -58,4 +61,30 @@ it("formatDate shows the day in Jakarta and a dash for nothing", () => {
   expect(formatDate(null)).toBe("—");
   expect(formatDate("2026-12-21T20:00:00+00:00")).toBe("22 Dec");
   expect(formatDate("2026-12-21T20:00:00+00:00", true)).toBe("22 Dec 2026");
+});
+
+describe("job requirement filters", () => {
+  it("reads category, fresh graduate and skill, spelling the skill our way", () => {
+    const filters = parseFilters({ category: "mobile", fresh: "yes", skill: " reactjs " });
+    expect([filters.category, filters.fresh, filters.skill]).toEqual(["mobile", "yes", "React"]);
+  });
+
+  it("drops unknown choices and keeps an unlisted skill as typed, within a limit", () => {
+    const filters = parseFilters({ category: "chef", fresh: "no", skill: "w".repeat(200) });
+    expect([filters.category, filters.fresh, filters.skill.length]).toEqual(["", "", 50]);
+  });
+
+  it("keeps them in feed links", () => {
+    expect(feedHref(parseFilters({ category: "data", skill: "SQL" }))).toBe("/?category=data&skill=SQL");
+  });
+});
+
+it("formatExperience reads the way a person would say it", () => {
+  expect(formatExperience(null, null)).toBeNull();
+  expect(formatExperience(0, null)).toBe("No experience needed");
+  expect(formatExperience(0, 1)).toBe("0–1 years");
+  expect(formatExperience(1, null)).toBe("1+ year");
+  expect(formatExperience(3, 3)).toBe("3 years");
+  expect(formatExperience(3, 5)).toBe("3–5 years");
+  expect(formatExperience(10, null)).toBe("10+ years");
 });

@@ -10,7 +10,7 @@ import { MatchBadge } from "@/components/match-badge";
 import { OriginalLink } from "@/components/original-link";
 import { ApplyButton } from "@/components/triage";
 import { Button } from "@/components/ui/button";
-import { FEED_REGIONS, formatDate, formatSalary, LEVELS, SOURCE_NAMES } from "@/lib/feed";
+import { CATEGORIES, feedHref, FEED_REGIONS, formatDate, formatExperience, formatSalary, LEVELS, parseFilters, SOURCE_NAMES } from "@/lib/feed";
 import { getCvVersions, getPendingDocuments } from "@/lib/apply-db";
 import { draftLinks, fillTemplate, findEmail } from "@/lib/cover-letter";
 import { getJob } from "@/lib/jobs";
@@ -65,6 +65,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     ["Open to", FEED_REGIONS[job.geoEligibility ?? ""]],
     ["Work mode", job.workMode],
     ["Level", LEVELS[job.seniority ?? ""]],
+    ["Category", CATEGORIES[job.category ?? ""]],
+    ["Experience", formatExperience(job.minYears, job.maxYears) ?? "Not stated"],
+    ["Fresh graduates", job.freshGrad === null ? "Not stated" : job.freshGrad ? "OK" : "No"],
     ["Salary", salary],
     ["Posted", job.postedAt ? formatDate(job.postedAt, true) : null],
     ["Deadline", job.deadlineAt ? formatDate(job.deadlineAt, true) : null],
@@ -181,6 +184,24 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           ))}
         </dl>
       </Card>
+
+      {job.skills && job.skills.length > 0 && (
+        <Card className="p-5">
+          <h2 className="mb-2 text-sm font-semibold">Skills asked for</h2>
+          <ul className="flex flex-wrap gap-2">
+            {job.skills.map((skill) => (
+              <li key={skill}>
+                <Link
+                  href={feedHref({ ...parseFilters({}), skill })}
+                  className="inline-flex min-h-11 items-center rounded-full bg-muted px-3 text-xs hover:bg-primary/10 hover:text-primary md:min-h-7"
+                >
+                  {skill}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card className="p-5">
         <h2 className="mb-2 text-sm font-semibold">Description</h2>

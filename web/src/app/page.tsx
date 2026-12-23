@@ -1,9 +1,9 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 
 import { Card } from "@/components/card";
-import { BlockToggle, JobWarnings } from "@/components/job-bits";
+import { BlockToggle, JobSkills, JobWarnings } from "@/components/job-bits";
 import { JobLink } from "@/components/job-link";
 import { MatchBadge } from "@/components/match-badge";
 import { OverflowMenu } from "@/components/overflow-menu";
@@ -13,8 +13,11 @@ import { ApplyButton, FeedKeys, SaveDismiss } from "@/components/triage";
 import { Button } from "@/components/ui/button";
 import { getCvVersions } from "@/lib/apply-db";
 import {
+  CATEGORIES,
   feedHref,
   formatDate,
+  formatExperience,
+  FRESH_FILTER,
   formatSalary,
   LEVELS,
   PAGE_LIMIT,
@@ -27,6 +30,7 @@ import {
   type SearchParams,
 } from "@/lib/feed";
 import { listJobs } from "@/lib/jobs";
+import { TECH_SKILLS } from "@/lib/skills";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -83,6 +87,8 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
               const salary = formatted === "—" ? null : formatted;
               const place = job.location || FEED_REGIONS[job.geoEligibility ?? ""];
               const level = LEVELS[job.seniority ?? ""];
+              const category = job.category === "other" ? null : CATEGORIES[job.category ?? ""];
+              const experience = formatExperience(job.minYears, job.maxYears);
               const source = SOURCE_NAMES[job.source] ?? job.source;
               return (
                 <li
@@ -101,6 +107,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                         {job.title}
                       </Link>
                       {job.blocked && <Pill tone="danger">Blocked company</Pill>}
+                      {job.freshGrad && <Pill tone="success">Fresh grads OK</Pill>}
                     </div>
                     <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
                       <span className="text-foreground/80">{job.company}</span>
@@ -112,11 +119,14 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                           </span>
                         </>
                       )}
-                      {level && (
-                        <>
-                          <span aria-hidden>·</span>
-                          <span>{level}</span>
-                        </>
+                      {[level, category, experience].map(
+                        (part) =>
+                          part && (
+                            <Fragment key={part}>
+                              <span aria-hidden>·</span>
+                              <span>{part}</span>
+                            </Fragment>
+                          ),
                       )}
                     </p>
                     <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
@@ -135,6 +145,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
                         </>
                       )}
                     </p>
+                    <JobSkills skills={job.skills} />
                     <JobWarnings job={job} />
                   </div>
                   <div className="flex items-center gap-3 md:w-64 md:justify-end">
@@ -165,6 +176,8 @@ function Filters({ filters }: { filters: FeedFilters }) {
     { name: "source", all: "All sources", options: SOURCE_NAMES },
     { name: "region", all: "All regions", options: FEED_REGIONS },
     { name: "level", all: "All levels", options: LEVELS },
+    { name: "category", all: "All categories", options: CATEGORIES },
+    { name: "fresh", all: "Any experience", options: FRESH_FILTER },
   ] as const;
 
   return (
@@ -195,6 +208,20 @@ function Filters({ filters }: { filters: FeedFilters }) {
           ))}
         </select>
       ))}
+      <input
+        name="skill"
+        aria-label="Skill"
+        placeholder="Skill, e.g. React"
+        list="skill-names"
+        maxLength={50}
+        defaultValue={filters.skill}
+        className={`${field} w-40`}
+      />
+      <datalist id="skill-names">
+        {TECH_SKILLS.map((skill) => (
+          <option key={skill} value={skill} />
+        ))}
+      </datalist>
       <Button type="submit" className="h-11 md:h-9">
         Filter
       </Button>
