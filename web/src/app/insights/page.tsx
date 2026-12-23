@@ -5,7 +5,8 @@ import { BarList } from "@/components/bar-list";
 import { Card } from "@/components/card";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
-import { CATEGORIES, feedHref, parseFilters, TABS, type SearchParams } from "@/lib/feed";
+import { CITIES } from "@/lib/cities";
+import { CATEGORIES, feedHref, formatDate, parseFilters, TABS, WORK_MODES, type SearchParams } from "@/lib/feed";
 import { getInsights, parseInsightFilters, type Insights } from "@/lib/insights";
 
 export const metadata = { title: "Insights · Job Hub" };
@@ -35,7 +36,7 @@ async function Content({ searchParams }: { searchParams: Promise<SearchParams> }
 
   return (
     <>
-      <form key={`${filters.tab}-${filters.category}`} action="/insights" className="flex flex-wrap items-center gap-2">
+      <form key={`${filters.tab}-${filters.category}-${filters.city}`} action="/insights" className="flex flex-wrap items-center gap-2">
         <select name="tab" aria-label="Track" defaultValue={filters.tab} className={field}>
           {TABS.map((tab) => (
             <option key={tab.value} value={tab.value}>
@@ -48,6 +49,14 @@ async function Content({ searchParams }: { searchParams: Promise<SearchParams> }
           {Object.entries(CATEGORIES).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
+            </option>
+          ))}
+        </select>
+        <select name="city" aria-label="City" defaultValue={filters.city} className={field}>
+          <option value="">All cities</option>
+          {CITIES.map((city) => (
+            <option key={city} value={city}>
+              {city}
             </option>
           ))}
         </select>
@@ -110,6 +119,53 @@ async function Content({ searchParams }: { searchParams: Promise<SearchParams> }
                 { label: "Experience needed", value: data.fresh.no, shown: String(data.fresh.no) },
                 { label: "Not stated", value: data.fresh.unstated, shown: String(data.fresh.unstated) },
               ]}
+            />
+          </Chart>
+
+          <Chart title="Jobs per city" note={`${data.cities.stated} of ${data.total} jobs name a city. Districts are grouped.`}>
+            <BarList
+              label="Jobs per city"
+              bars={data.cities.top.map(({ name, count }) => ({
+                label: name,
+                value: count,
+                shown: String(count),
+                href: feed({ city: name }),
+              }))}
+            />
+          </Chart>
+
+          <Chart title="Work mode" note={stated(data.total - data.modes.unstated)}>
+            <BarList
+              label="Work mode"
+              bars={(["onsite", "hybrid", "remote"] as const).map((mode) => ({
+                label: WORK_MODES[mode],
+                value: data.modes[mode],
+                shown: `${data.modes[mode]} · ${share(data.modes[mode], data.total - data.modes.unstated)}`,
+                href: feed({ mode }),
+              }))}
+            />
+          </Chart>
+
+          <Chart title="Hiring the most" note="Companies with the most jobs in your Feed.">
+            <BarList
+              label="Hiring the most"
+              bars={data.companies.map(({ name, count }) => ({
+                label: name,
+                value: count,
+                shown: String(count),
+                href: feed({ q: name }),
+              }))}
+            />
+          </Chart>
+
+          <Chart title="New jobs per week" note="By the date posted. This week is not over yet.">
+            <BarList
+              label="New jobs per week"
+              bars={data.weeks.map(({ start, count }) => ({
+                label: `Week of ${formatDate(`${start}T12:00:00+07:00`)}`,
+                value: count,
+                shown: String(count),
+              }))}
             />
           </Chart>
 

@@ -1,11 +1,14 @@
 /** The numbers behind /insights: what the jobs in the Feed ask for. */
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import type { NeonHttpDatabase } from "drizzle-orm/neon-http";
 
 import { getDb } from "@/db";
 import { jobs, searchPreferences } from "@/db/schema";
 
+import { todayJakarta } from "./apply";
 import { isBlockedCompany } from "./blocked";
+import { CITIES, cityOf, cityPattern } from "./cities";
+import { addDays } from "./dates";
 import { CATEGORIES, TABS, type SearchParams } from "./feed";
 import { requireSession } from "./session";
 import { canonicalSkill, isSoftSkill } from "./skills";
@@ -13,6 +16,9 @@ import { canonicalSkill, isSoftSkill } from "./skills";
 const TOP_SKILLS = 15;
 const TOP_MISSING = 10;
 const MIN_SALARIES = 3;
+const TOP_CITIES = 12;
+const TOP_COMPANIES = 10;
+const WEEKS = 6;
 
 const YEAR_BUCKETS = [
   { name: "No experience", from: 0 },
@@ -22,7 +28,7 @@ const YEAR_BUCKETS = [
   { name: "5+ years", from: 5 },
 ];
 
-export type InsightFilters = { tab: string; category: string };
+export type InsightFilters = { tab: string; category: string; city: string };
 
 export function parseInsightFilters(params: SearchParams): InsightFilters {
   const read = (key: string) => {
@@ -31,13 +37,15 @@ export function parseInsightFilters(params: SearchParams): InsightFilters {
   };
   const tab = read("tab");
   const category = read("category");
+  const city = read("city");
   return {
     tab: TABS.some((t) => t.value === tab) ? tab : "",
     category: Object.hasOwn(CATEGORIES, category) ? category : "",
+    city: CITIES.includes(city) ? city : "",
   };
 }
 
-export function insightsQuery(db: NeonHttpDatabase, { tab, category }: InsightFilters) {
+export function insightsQuery(db: NeonHttpDatabase, { tab, category, city }: InsightFilters) {
   return db
     .select({
       company: jobs.company,
@@ -47,6 +55,10 @@ export function insightsQuery(db: NeonHttpDatabase, { tab, category }: InsightFi
       minYears: jobs.minYears,
       freshGrad: jobs.freshGrad,
       salaryMonthlyIdr: jobs.salaryMonthlyIdr,
+      location: jobs.location,
+      workMode: jobs.workMode,
+      postedAt: jobs.postedAt,
+      createdAt: jobs.createdAt,
     })
     .from(jobs)
     .where(
@@ -54,6 +66,7 @@ export function insightsQuery(db: NeonHttpDatabase, { tab, category }: InsightFi
         ne(jobs.feedStatus, "dismissed"),
         tab ? eq(jobs.track, tab) : undefined,
         category ? eq(jobs.category, category) : undefined,
+        city ? sql`${jobs.location} ~* ${cityPattern(city)}` : undefined,
       ),
     );
 }
@@ -77,7 +90,34 @@ function ranked(counts: Map<string, number>): Count[] {
 
 const add = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
 
-export function summarize(rows: InsightRow[], mySkills: string[]) {
+/** The Monday of a date's week, both as YYYY-MM-DD. */
+function monday(day: string): string {
+  return addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+}
+
+/** Jobs by the week they were posted (or first seen), in Jakarta time, oldest week first. */
+function byWeek(rows: InsightRow[], now: Date) {
+  const thisWeek = monday(todayJakarta(now));
+  const weeks = Array.from({ length: WEEKS }, (_, i) => ({ start: addDays(thisWeek, (i - WEEKS + 1) * 7), count: 0 }));
+  for (const row of rows) {
+    const start = monday(todayJakarta(new Date(row.postedAt ?? row.createdAt)));
+    const week = weeks.find((w) => w.start === start);
+    if (week) week.count += 1;
+  }
+  return weeks;
+}
+
+export function summarize(rows: InsightRow[], mySkills: string[], now: Date = new Date()) {
+  const cities = new Map<string, number>();
+  const companies = new Map<string, number>();
+  const modes = { remote: 0, hybrid: 0, onsite: 0, unstated: 0 };
+  for (const row of rows) {
+    const city = cityOf(row.location);
+    if (city) add(cities, city);
+    add(companies, row.company);
+    const mode = row.workMode;
+    modes[mode === "remote" || mode === "hybrid" || mode === "onsite" ? mode : "unstated"] += 1;
+  }
   // Spellings that differ only in case count as one skill, shown as first seen.
   const spelled = new Map<string, string>();
   const skills = new Map<string, number>();
@@ -126,6 +166,10 @@ export function summarize(rows: InsightRow[], mySkills: string[]) {
     years: { stated: buckets.reduce((sum, bucket) => sum + bucket.count, 0), buckets },
     fresh,
     salary: { local: pay(salaries.local), remote: pay(salaries.remote) },
+    cities: { stated: [...cities.values()].reduce((sum, n) => sum + n, 0), top: ranked(cities).slice(0, TOP_CITIES) },
+    companies: ranked(companies).slice(0, TOP_COMPANIES),
+    modes,
+    weeks: byWeek(rows, now),
   };
 }
 

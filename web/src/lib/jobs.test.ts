@@ -71,3 +71,25 @@ describe("job requirement filters in SQL", () => {
     expect(params).toEqual(expect.arrayContaining(["mobile", true, "go"]));
   });
 });
+
+describe("place, pay and date filters in SQL", () => {
+  const query = (params: Record<string, string>) => jobsQuery(drizzle.mock(), parseFilters(params)).toSQL();
+
+  it("adds nothing until asked", () => {
+    expect(query({}).sql).not.toContain("~*");
+    expect(query({}).sql).not.toContain("interval");
+  });
+
+  it("searches the location for the city, and filters work mode, pay and age", () => {
+    const { sql, params } = query({ city: "Bandung", mode: "remote", minpay: "8", days: "3" });
+    expect(sql).toContain('"location" ~* ');
+    expect(sql).toContain('"work_mode" = ');
+    expect(sql).toContain('"salary_monthly_idr" >= ');
+    expect(sql).toContain("interval");
+    expect(params).toEqual(expect.arrayContaining(["\\m(bandung|cimahi)\\M", "remote", 8_000_000, 3]));
+  });
+
+  it("can ask for a stated salary without an amount", () => {
+    expect(query({ pay: "yes" }).sql).toContain('"salary_monthly_idr" is not null');
+  });
+});

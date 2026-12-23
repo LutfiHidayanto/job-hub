@@ -12,6 +12,10 @@ function row(over: Partial<InsightRow> = {}): InsightRow {
     minYears: null,
     freshGrad: null,
     salaryMonthlyIdr: null,
+    location: null,
+    workMode: null,
+    postedAt: null,
+    createdAt: "2026-12-23T00:00:00+00:00",
     ...over,
   };
 }
@@ -76,6 +80,45 @@ it("median takes the middle, or the mean of the two middles", () => {
 it("insightsQuery skips dismissed jobs and applies only the chosen filters", () => {
   const all = insightsQuery(drizzle.mock(), parseInsightFilters({ tab: "nope", category: "chef" })).toSQL();
   expect(all.params).toEqual(["dismissed"]);
+  const city = insightsQuery(drizzle.mock(), parseInsightFilters({ city: "Bogor" })).toSQL();
+  expect(city.params).toEqual(["dismissed", "\\m(bogor)\\M"]);
   const some = insightsQuery(drizzle.mock(), parseInsightFilters({ tab: "remote", category: "data" })).toSQL();
   expect(some.params).toEqual(["dismissed", "remote", "data"]);
+});
+
+describe("place, company and date numbers", () => {
+  const now = new Date("2026-12-23T05:00:00Z"); // a Wednesday
+
+  it("groups districts into cities and counts onsite places it does not know", () => {
+    const rows = [
+      row({ location: "Menteng, Jakarta Pusat", workMode: "onsite" }),
+      row({ location: "South Jakarta", workMode: "hybrid" }),
+      row({ location: "Jawa Tengah", workMode: "onsite" }),
+      row({ location: "Anywhere in the World", workMode: "remote" }),
+    ];
+    const found = summarize(rows, [], now);
+    expect(found.cities).toEqual({ stated: 2, top: [{ name: "Jakarta", count: 2 }] });
+    expect(found.modes).toEqual({ remote: 1, hybrid: 1, onsite: 2, unstated: 0 });
+  });
+
+  it("ranks the companies hiring most", () => {
+    const found = summarize([row({ company: "B" }), row({ company: "A" }), row({ company: "B" })], [], now);
+    expect(found.companies).toEqual([{ name: "B", count: 2 }, { name: "A", count: 1 }]);
+  });
+
+  it("counts jobs by the week they were posted, Monday first, in Jakarta time", () => {
+    const rows = [
+      row({ postedAt: "2026-12-21T01:00:00+00:00" }),
+      // Sunday evening UTC is already Monday in Jakarta.
+      row({ postedAt: "2026-12-20T20:00:00+00:00" }),
+      row({ postedAt: "2026-12-16T00:00:00+00:00" }),
+      // No posted date: the day it was first seen stands in.
+      row({ postedAt: null, createdAt: "2026-12-22T00:00:00+00:00" }),
+      row({ postedAt: "2026-01-01T00:00:00+00:00" }),
+    ];
+    const weeks = summarize(rows, [], now).weeks;
+    expect(weeks).toHaveLength(6);
+    expect(weeks.at(-1)).toEqual({ start: "2026-12-21", count: 3 });
+    expect(weeks.at(-2)).toEqual({ start: "2026-12-14", count: 1 });
+  });
 });

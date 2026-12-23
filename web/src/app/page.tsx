@@ -13,7 +13,10 @@ import { ApplyButton, FeedKeys, SaveDismiss } from "@/components/triage";
 import { Button } from "@/components/ui/button";
 import { getCvVersions } from "@/lib/apply-db";
 import {
+  AGE_FILTER,
   CATEGORIES,
+  PAY_FILTER,
+  WORK_MODES,
   feedHref,
   formatDate,
   formatExperience,
@@ -29,6 +32,7 @@ import {
   type FeedFilters,
   type SearchParams,
 } from "@/lib/feed";
+import { CITIES } from "@/lib/cities";
 import { listJobs } from "@/lib/jobs";
 import { TECH_SKILLS } from "@/lib/skills";
 
@@ -178,7 +182,15 @@ function Filters({ filters }: { filters: FeedFilters }) {
     { name: "level", all: "All levels", options: LEVELS },
     { name: "category", all: "All categories", options: CATEGORIES },
     { name: "fresh", all: "Any experience", options: FRESH_FILTER },
+    { name: "city", all: "All cities", options: Object.fromEntries(CITIES.map((city) => [city, city])) },
   ] as const;
+  // Less used ones fold away, so a phone still shows jobs without much scrolling.
+  const extras = [
+    { name: "mode", all: "Any work mode", options: WORK_MODES },
+    { name: "pay", all: "Any salary", options: PAY_FILTER },
+    { name: "days", all: "Any date", options: AGE_FILTER },
+  ] as const;
+  const extraOn = Boolean(filters.mode || filters.pay || filters.days || filters.minpay);
 
   return (
     // The key resets the fields when a tab or Clear link changes the URL.
@@ -222,6 +234,32 @@ function Filters({ filters }: { filters: FeedFilters }) {
           <option key={skill} value={skill} />
         ))}
       </datalist>
+      <details open={extraOn} className="w-full">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center px-2 text-sm text-muted-foreground hover:text-foreground md:min-h-9">
+          More filters
+        </summary>
+        <div className="flex flex-wrap items-center gap-2 pt-2">
+          {extras.map(({ name, all, options }) => (
+            <select key={name} name={name} aria-label={all} defaultValue={filters[name]} className={field}>
+              <option value="">{all}</option>
+              {Object.entries(options).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          ))}
+          <input
+            name="minpay"
+            inputMode="decimal"
+            aria-label="Minimum salary in millions of rupiah"
+            placeholder="Min Rp juta"
+            maxLength={5}
+            defaultValue={filters.minpay}
+            className={`${field} w-32`}
+          />
+        </div>
+      </details>
       <Button type="submit" className="h-11 md:h-9">
         Filter
       </Button>

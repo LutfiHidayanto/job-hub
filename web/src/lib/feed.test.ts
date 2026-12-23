@@ -6,7 +6,8 @@ describe("parseFilters", () => {
   it("keeps known values and takes the first of repeated ones", () => {
     expect(
       parseFilters({ tab: "remote", q: " react ", source: ["jobicy", "x"], region: "apac", level: "junior" }),
-    ).toEqual({ tab: "remote", q: "react", source: "jobicy", region: "apac", level: "junior", sort: "", category: "", fresh: "", skill: "" });
+    ).toEqual({ tab: "remote", q: "react", source: "jobicy", region: "apac", level: "junior", sort: "", category: "", fresh: "", skill: "",
+      city: "", mode: "", pay: "", minpay: "", days: "" });
   });
 
   it("drops unknown values", () => {
@@ -20,6 +21,11 @@ describe("parseFilters", () => {
       category: "",
       fresh: "",
       skill: "",
+      city: "",
+      mode: "",
+      pay: "",
+      minpay: "",
+      days: "",
     });
   });
 
@@ -88,4 +94,15 @@ it("formatExperience reads the way a person would say it", () => {
   expect(formatExperience(1, 1)).toBe("1 year");
   expect(formatExperience(3, 5)).toBe("3–5 years");
   expect(formatExperience(10, null)).toBe("10+ years");
+});
+
+describe("place, pay and date filters", () => {
+  it("reads known values only", () => {
+    const filters = parseFilters({ city: "Bandung", mode: "hybrid", pay: "yes", minpay: "7,5", days: "7" });
+    expect([filters.city, filters.mode, filters.pay, filters.minpay, filters.days]).toEqual([
+      "Bandung", "hybrid", "yes", "7.5", "7",
+    ]);
+    const bad = parseFilters({ city: "Atlantis", mode: "boat", pay: "no", minpay: "-3", days: "5" });
+    expect([bad.city, bad.mode, bad.pay, bad.minpay, bad.days]).toEqual(["", "", "", "", ""]);
+  });
 });

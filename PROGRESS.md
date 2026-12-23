@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-**M8 is built, reviewed and pushed.** User: fill "Your years of experience" in Settings, try the Feed filters and `/insights`, and judge the new "Best match" order (data and AI rose, mobile and React fell; tune if wanted). Check the next scheduled `Ingest` run's duration.
+**City, work mode, salary and date filters plus four more Insights charts are committed; push when the user says.** M8 is built, reviewed and pushed. User: fill "Your years of experience" in Settings, try the Feed filters and `/insights`, and judge the new "Best match" order (data and AI rose, mobile and React fell; tune if wanted). Check the next scheduled `Ingest` run's duration.
 
 0. (After M8) **Plan M7 in plan mode (see Planning in CLAUDE.md).** Goal: AI assistant and email sync (Gmail stage parser, CV and cover-letter tailoring); must stay $0 (no card-based service), so first settle the model/API question with the user via AskUserQuestion. Write the task list into the M7 section below before coding. *Done when:* the user approved the plan and the tasks plus a definition of done are in `PROGRESS.md`.
 
@@ -140,6 +140,8 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ---
 
 ## Gotchas & known issues
+
+- Place, pay and date filters (2026-12-23): the city is not stored. `web/src/lib/cities.ts` maps location words to a city (districts and English names grouped) and both the Feed SQL and Insights use it; a new town needs a line there. "New jobs per week" mostly shows when collecting started (20 Dec) until a few weeks pass. On a phone the Feed filters take almost a full screen; folding source, region and level into "More filters" was not asked for yet.
 
 - Job requirements (M8): `ingest/.../extract.py` holds the word rules; `web/src/lib/skills.json` is the one skill list (ingest, recsys and web read it). `category IS NULL` means "row not read yet" (`backfill.read_unread`, every ingest run). A live listing's years and fresh-graduate answer override the stored guess; its silence changes nothing. `fill_requirements` must stay an UPDATE: `add_new_jobs`'s return value is what Discord announces. After changing extraction rules, stored rows are not re-read by themselves: null the columns of text-only sources and re-read (Glints and Dealls state their own). Glints search returns only the past week; older rows were filled once from their listing pages. LinkedIn, JobStreet and KitaLulus give titles only. New categories must be added in both `extract.py` and `CATEGORIES` in `web/src/lib/feed.ts`.
 

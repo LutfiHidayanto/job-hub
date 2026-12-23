@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, isNotNull, ne, or, sql } from "drizzle-orm";
 import type { NeonHttpDatabase } from "drizzle-orm/neon-http";
 
 import { getDb } from "@/db";
@@ -6,6 +6,7 @@ import { jobs, searchPreferences } from "@/db/schema";
 
 import { checkId } from "./application";
 import { isBlockedCompany, markBlocked } from "./blocked";
+import { cityPattern } from "./cities";
 import { escapeLike, PAGE_LIMIT, type FeedFilters } from "./feed";
 import { requireSession } from "./session";
 
@@ -34,7 +35,7 @@ const COLUMNS = {
 };
 
 export function jobsQuery(db: NeonHttpDatabase, filters: FeedFilters) {
-  const { tab, q, source, region, level, sort, category, fresh, skill } = filters;
+  const { tab, q, source, region, level, sort, category, fresh, skill, city, mode, pay, minpay, days } = filters;
   const pattern = `%${escapeLike(q)}%`;
   const newest = [sql`${jobs.postedAt} desc nulls last`, desc(jobs.createdAt), desc(jobs.id)];
   return db
@@ -49,6 +50,13 @@ export function jobsQuery(db: NeonHttpDatabase, filters: FeedFilters) {
         level ? eq(jobs.seniority, level) : undefined,
         category ? eq(jobs.category, category) : undefined,
         fresh ? eq(jobs.freshGrad, true) : undefined,
+        city ? sql`${jobs.location} ~* ${cityPattern(city)}` : undefined,
+        mode ? eq(jobs.workMode, mode) : undefined,
+        pay ? isNotNull(jobs.salaryMonthlyIdr) : undefined,
+        minpay ? gte(jobs.salaryMonthlyIdr, Math.round(Number(minpay) * 1_000_000)) : undefined,
+        days
+          ? sql`coalesce(${jobs.postedAt}, ${jobs.createdAt}) >= now() - ${Number(days)} * interval '1 day'`
+          : undefined,
         skill ? sql`exists (select 1 from unnest(${jobs.skills}) s where lower(s) = ${skill.toLowerCase()})` : undefined,
         q ? or(ilike(jobs.title, pattern), ilike(jobs.company, pattern)) : undefined,
       ),

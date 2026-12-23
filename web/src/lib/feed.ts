@@ -1,5 +1,6 @@
 /** Feed filters read from the URL, and the labels the table shows. */
 
+import { CITIES } from "./cities";
 import { canonicalSkill } from "./skills";
 
 export const TABS = [
@@ -56,6 +57,16 @@ export const CATEGORIES: Record<string, string> = {
 
 export const FRESH_FILTER: Record<string, string> = { yes: "Fresh graduates OK" };
 
+export const WORK_MODES: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "Onsite" };
+export const PAY_FILTER: Record<string, string> = { yes: "Salary shown" };
+export const AGE_FILTER: Record<string, string> = { "3": "Last 3 days", "7": "Last 7 days", "14": "Last 14 days" };
+
+/** Millions of rupiah a month, as typed: "7", "7.5" or "7,5". */
+function millionsFilter(value: string): string {
+  const text = value.replace(",", ".");
+  return /^\d{1,3}(\.\d)?$/.test(text) && Number(text) > 0 ? text : "";
+}
+
 /** "3–5 years", or null when the listing did not say. */
 export function formatExperience(min: number | null, max: number | null): string | null {
   if (min === null) return null;
@@ -90,6 +101,11 @@ export type FeedFilters = {
   category: string;
   fresh: string;
   skill: string;
+  city: string;
+  mode: string;
+  pay: string;
+  minpay: string;
+  days: string;
 };
 
 /** Unknown values become "", which means no filter. */
@@ -113,6 +129,11 @@ export function parseFilters(params: SearchParams): FeedFilters {
     category: known("category", CATEGORIES),
     fresh: known("fresh", FRESH_FILTER),
     skill: canonicalSkill(read("skill").slice(0, 50)),
+    city: CITIES.includes(read("city")) ? read("city") : "",
+    mode: known("mode", WORK_MODES),
+    pay: known("pay", PAY_FILTER),
+    minpay: millionsFilter(read("minpay")),
+    days: known("days", AGE_FILTER),
   };
 }
 
