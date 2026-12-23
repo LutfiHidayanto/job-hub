@@ -18,6 +18,7 @@ class FakeEngine:
         yield self
 
     def execute(self, statement, params=None):
+        self.params = params
         self.sql.append(str(statement.compile(dialect=postgresql.dialect())))
         return self
 
@@ -54,3 +55,12 @@ def test_fill_requirements_only_updates_and_never_blanks_what_is_known():
 
 def test_fill_requirements_with_nothing_to_fill_skips_the_database():
     DbStore(None).fill_requirements([])
+
+
+def test_fill_says_whether_the_listing_had_any_text():
+    engine = FakeEngine(inserted=[])
+    jobs = [normalize(raw_job(description="2 years experience"), {}), normalize(raw_job(), {})]
+    DbStore(engine).fill_requirements(jobs)
+    # A "no fresh graduates" guessed from a title and years must not replace a stated "yes".
+    assert [p["has_text"] for p in engine.params] == [True, False]
+    assert "IS TRUE OR CAST(" in " ".join(engine.sql[0].split())

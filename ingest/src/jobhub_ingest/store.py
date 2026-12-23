@@ -27,12 +27,17 @@ _FILL = text(f"""
         min_years = COALESCE(CAST(:min_years AS integer), min_years),
         max_years = CASE WHEN CAST(:min_years AS integer) IS NULL THEN max_years
                          ELSE CAST(:max_years AS integer) END,
-        fresh_grad = COALESCE(CAST(:fresh_grad AS boolean), fresh_grad)
+        -- Without any text, "no" is only inferred from the years: it may fill a gap, not replace.
+        fresh_grad = CASE WHEN CAST(:fresh_grad AS boolean) IS TRUE OR CAST(:has_text AS boolean)
+                          THEN COALESCE(CAST(:fresh_grad AS boolean), fresh_grad)
+                          ELSE COALESCE(fresh_grad, CAST(:fresh_grad AS boolean)) END
     WHERE id = :id OR dedupe_hash = :dedupe_hash
        OR (source = :source AND source_job_id = :source_job_id)
 """)
 _REQUIREMENTS = ("category", "min_years", "max_years", "fresh_grad", "skills")
-_NO_MATCH = {"id": None, "dedupe_hash": None, "source": None, "source_job_id": None}
+_NO_MATCH = {
+    "id": None, "dedupe_hash": None, "source": None, "source_job_id": None, "has_text": False,
+}
 
 
 class DbStore:
@@ -96,7 +101,10 @@ class DbStore:
     def fill_requirements(self, jobs: list[Job]) -> None:
         """Adds the details these listings state to the rows already stored for them."""
         keys = ("dedupe_hash", "source", "source_job_id", *_REQUIREMENTS)
-        self.save_requirements([job.model_dump(include=set(keys)) for job in jobs])
+        self.save_requirements([
+            job.model_dump(include=set(keys)) | {"has_text": bool(job.description_snippet)}
+            for job in jobs
+        ])
 
     def unread_jobs(self) -> list[dict]:
         """Rows never read for requirements: older ones, Quick Add and extension clips."""
