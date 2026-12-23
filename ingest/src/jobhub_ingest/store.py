@@ -1,5 +1,6 @@
 """Postgres access for ingest."""
 
+import json
 from dataclasses import asdict
 
 from sqlalchemy import Engine, func, select, text
@@ -10,34 +11,32 @@ from .filters import Preferences
 from .models import Job
 from .runner import Run
 
-# Adds what a listing states to its stored row. SET expressions all see the old values.
-_MORE_SKILLS = (
-    "COALESCE(cardinality(skills), 0) < COALESCE(cardinality(CAST(:skills AS text[])), 0)"
-)
+# Adds what listings state to their stored rows, all in one round trip: a statement per listing
+# cost minutes of Actions time. SET expressions all see the old values of `jobs`.
+_MORE_SKILLS = "COALESCE(cardinality(jobs.skills), 0) < COALESCE(cardinality(n.skills), 0)"
 _FILL = text(f"""
     UPDATE jobs SET
         -- New skills change what the job is embedded from, so the recommender redoes it.
-        embedding = CASE WHEN {_MORE_SKILLS} THEN NULL ELSE embedding END,
-        skills = CASE WHEN {_MORE_SKILLS} THEN CAST(:skills AS text[]) ELSE skills END,
-        category = CASE WHEN category IS NULL
-                          OR (category IN ('other', 'software') AND :category <> 'other')
-                        THEN :category ELSE category END,
+        embedding = CASE WHEN {_MORE_SKILLS} THEN NULL ELSE jobs.embedding END,
+        skills = CASE WHEN {_MORE_SKILLS} THEN n.skills ELSE jobs.skills END,
+        category = CASE WHEN jobs.category IS NULL
+                          OR (jobs.category IN ('other', 'software') AND n.category <> 'other')
+                        THEN n.category ELSE jobs.category END,
         -- The live listing has the full text: what it states beats an earlier guess from the
         -- stored snippet, and its silence changes nothing.
-        min_years = COALESCE(CAST(:min_years AS integer), min_years),
-        max_years = CASE WHEN CAST(:min_years AS integer) IS NULL THEN max_years
-                         ELSE CAST(:max_years AS integer) END,
+        min_years = COALESCE(n.min_years, jobs.min_years),
+        max_years = CASE WHEN n.min_years IS NULL THEN jobs.max_years ELSE n.max_years END,
         -- Without any text, "no" is only inferred from the years: it may fill a gap, not replace.
-        fresh_grad = CASE WHEN CAST(:fresh_grad AS boolean) IS TRUE OR CAST(:has_text AS boolean)
-                          THEN COALESCE(CAST(:fresh_grad AS boolean), fresh_grad)
-                          ELSE COALESCE(fresh_grad, CAST(:fresh_grad AS boolean)) END
-    WHERE id = :id OR dedupe_hash = :dedupe_hash
-       OR (source = :source AND source_job_id = :source_job_id)
+        fresh_grad = CASE WHEN n.fresh_grad IS TRUE OR n.has_text
+                          THEN COALESCE(n.fresh_grad, jobs.fresh_grad)
+                          ELSE COALESCE(jobs.fresh_grad, n.fresh_grad) END
+    FROM jsonb_to_recordset(CAST(:items AS jsonb)) AS n(
+        id integer, dedupe_hash text, source text, source_job_id text, category text,
+        min_years integer, max_years integer, fresh_grad boolean, skills text[], has_text boolean)
+    WHERE jobs.id = n.id OR jobs.dedupe_hash = n.dedupe_hash
+       OR (jobs.source = n.source AND jobs.source_job_id = n.source_job_id)
 """)
 _REQUIREMENTS = ("category", "min_years", "max_years", "fresh_grad", "skills")
-_NO_MATCH = {
-    "id": None, "dedupe_hash": None, "source": None, "source_job_id": None, "has_text": False,
-}
 
 
 class DbStore:
@@ -120,7 +119,7 @@ class DbStore:
         if not found:
             return
         with self.engine.begin() as connection:
-            connection.execute(_FILL, [_NO_MATCH | item for item in found])
+            connection.execute(_FILL, {"items": json.dumps(found)})
 
     def get_snapshot(self, url: str) -> tuple[str, str] | None:
         """The stored (hash, text) of a watched page."""

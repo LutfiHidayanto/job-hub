@@ -1,3 +1,4 @@
+import json
 from contextlib import contextmanager
 
 from factories import raw_job
@@ -46,22 +47,21 @@ def test_fill_requirements_only_updates_and_never_blanks_what_is_known():
     assert sql.startswith("UPDATE jobs SET")
     assert "INSERT" not in sql
     # What the live listing states wins over an earlier guess; silence keeps the old value.
-    assert "min_years = COALESCE(CAST(" in sql
-    assert "THEN COALESCE(CAST(" in sql
-    assert "ELSE COALESCE(fresh_grad, CAST(" in sql
+    assert "min_years = COALESCE(n.min_years, jobs.min_years)" in sql
+    assert "ELSE COALESCE(jobs.fresh_grad, n.fresh_grad)" in sql
     # A vague category is never traded for "other".
-    assert "<> 'other'" in sql
+    assert "n.category <> 'other'" in sql
     assert "embedding = CASE WHEN" in sql
+
+
+def test_all_listings_go_in_one_statement():
+    engine = FakeEngine(inserted=[])
+    jobs = [normalize(raw_job(description="2 years experience"), {}), normalize(raw_job(), {})]
+    DbStore(engine).fill_requirements(jobs)
+    assert len(engine.sql) == 1
+    # "has_text": a "no fresh graduates" guessed from years must not replace a stated "yes".
+    assert [item["has_text"] for item in json.loads(engine.params["items"])] == [True, False]
 
 
 def test_fill_requirements_with_nothing_to_fill_skips_the_database():
     DbStore(None).fill_requirements([])
-
-
-def test_fill_says_whether_the_listing_had_any_text():
-    engine = FakeEngine(inserted=[])
-    jobs = [normalize(raw_job(description="2 years experience"), {}), normalize(raw_job(), {})]
-    DbStore(engine).fill_requirements(jobs)
-    # A "no fresh graduates" guessed from a title and years must not replace a stated "yes".
-    assert [p["has_text"] for p in engine.params] == [True, False]
-    assert "IS TRUE OR CAST(" in " ".join(engine.sql[0].split())
