@@ -113,3 +113,17 @@ def test_migration_adds_the_apply_kit_columns_and_answers_table():
     block = sql.split("CREATE TABLE answers (")[1].split(";")[0]
     for column in ("question TEXT NOT NULL", "answer TEXT NOT NULL", "updated_at"):
         assert column in block
+
+
+def test_migration_adds_job_requirements_as_unstated_by_default():
+    sql = render_migration_sql()
+    for column in (
+        "category TEXT",
+        "min_years INTEGER",
+        "max_years INTEGER",
+        "fresh_grad BOOLEAN",
+        "skills TEXT[]",
+    ):
+        # NULL means "not stated", so no default and no NOT NULL.
+        assert f"ALTER TABLE jobs ADD COLUMN {column};" in sql
+    assert "ALTER TABLE search_preferences ADD COLUMN experience_years INTEGER;" in sql

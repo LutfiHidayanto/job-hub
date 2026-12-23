@@ -60,6 +60,12 @@ jobs = Table(
     Column("restriction_note", Text),
     # The email to apply to, when the listing asks for applications by email (typed in the web app).
     Column("apply_email", Text),
+    # What the listing asks for; NULL means it did not say. Filled by extract.py.
+    Column("category", Text),
+    Column("min_years", Integer),
+    Column("max_years", Integer),
+    Column("fresh_grad", Boolean),
+    Column("skills", ARRAY(Text)),
 )
 
 pipeline_stages = Table(
@@ -105,6 +111,8 @@ search_preferences = Table(
     Column("blocked_companies", ARRAY(Text), nullable=False, server_default="{}"),
     # {company} and {title} are filled in when a cover letter is made from it.
     Column("cover_letter_template", Text),
+    # The user's own years of experience, compared with what a job asks for.
+    Column("experience_years", Integer),
 )
 
 document_checklist = Table(

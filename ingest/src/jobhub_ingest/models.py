@@ -60,3 +60,8 @@ class Job(BaseModel):
     posted_at: datetime | None
     apply_url: str
     description_snippet: str | None
+    category: str | None = None
+    min_years: int | None = None
+    max_years: int | None = None
+    fresh_grad: bool | None = None
+    skills: list[str] | None = None

@@ -1,24 +1,7 @@
-import { pgTable, integer, text, bigint, timestamp, unique, check, date, index, boolean, vector, real, foreignKey, numeric, serial, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, unique, integer, text, index, check, boolean, bigint, timestamp, vector, real, date, foreignKey, numeric, serial, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
-
-export const searchPreferences = pgTable("search_preferences", {
-	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "search_preferences_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
-	includeKeywords: text("include_keywords").array().default([""]).notNull(),
-	excludeKeywords: text("exclude_keywords").array().default([""]).notNull(),
-	seniorityLevels: text("seniority_levels").array().default([""]).notNull(),
-	locations: text().array().default([""]).notNull(),
-	remoteRegions: text("remote_regions").array().default([""]).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	minSalaryIdr: bigint("min_salary_idr", { mode: "number" }),
-	enabledSources: text("enabled_sources").array().default([""]).notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	matchSkills: text("match_skills").array(),
-	matchSummary: text("match_summary"),
-	blockedCompanies: text("blocked_companies").array().default([""]).notNull(),
-	coverLetterTemplate: text("cover_letter_template"),
-});
 
 export const pipelineStages = pgTable("pipeline_stages", {
 	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "pipeline_stages_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
@@ -26,19 +9,6 @@ export const pipelineStages = pgTable("pipeline_stages", {
 	position: integer().notNull(),
 }, (table) => [
 	unique("pipeline_stages_name_key").on(table.name),
-]);
-
-export const documentChecklist = pgTable("document_checklist", {
-	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "document_checklist_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
-	docName: text("doc_name").notNull(),
-	category: text().notNull(),
-	status: text().default('missing').notNull(),
-	expiryDate: date("expiry_date"),
-	localNote: text("local_note"),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	check("document_checklist_category_check", sql`category = ANY (ARRAY['CPNS'::text, 'BUMN'::text, 'General'::text])`),
-	check("document_checklist_status_check", sql`status = ANY (ARRAY['missing'::text, 'needs_update'::text, 'ready'::text])`),
 ]);
 
 export const jobs = pgTable("jobs", {
@@ -69,12 +39,48 @@ export const jobs = pgTable("jobs", {
 	matchReasons: text("match_reasons").array(),
 	restrictionNote: text("restriction_note"),
 	applyEmail: text("apply_email"),
+	category: text(),
+	minYears: integer("min_years"),
+	maxYears: integer("max_years"),
+	freshGrad: boolean("fresh_grad"),
+	skills: text().array(),
 }, (table) => [
 	index("ix_jobs_feed").using("btree", table.feedStatus.asc().nullsLast().op("text_ops"), table.postedAt.asc().nullsLast().op("timestamptz_ops")),
 	unique("jobs_source_source_job_id_key").on(table.sourceJobId, table.source),
 	unique("jobs_dedupe_hash_key").on(table.dedupeHash),
 	check("jobs_track_check", sql`track = ANY (ARRAY['remote'::text, 'id_private'::text, 'cpns_bumn'::text])`),
 	check("jobs_feed_status_check", sql`feed_status = ANY (ARRAY['new'::text, 'saved'::text, 'dismissed'::text])`),
+]);
+
+export const searchPreferences = pgTable("search_preferences", {
+	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "search_preferences_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	includeKeywords: text("include_keywords").array().default([""]).notNull(),
+	excludeKeywords: text("exclude_keywords").array().default([""]).notNull(),
+	seniorityLevels: text("seniority_levels").array().default([""]).notNull(),
+	locations: text().array().default([""]).notNull(),
+	remoteRegions: text("remote_regions").array().default([""]).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	minSalaryIdr: bigint("min_salary_idr", { mode: "number" }),
+	enabledSources: text("enabled_sources").array().default([""]).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	matchSkills: text("match_skills").array(),
+	matchSummary: text("match_summary"),
+	blockedCompanies: text("blocked_companies").array().default([""]).notNull(),
+	coverLetterTemplate: text("cover_letter_template"),
+	experienceYears: integer("experience_years"),
+});
+
+export const documentChecklist = pgTable("document_checklist", {
+	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "document_checklist_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	docName: text("doc_name").notNull(),
+	category: text().notNull(),
+	status: text().default('missing').notNull(),
+	expiryDate: date("expiry_date"),
+	localNote: text("local_note"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	check("document_checklist_category_check", sql`category = ANY (ARRAY['CPNS'::text, 'BUMN'::text, 'General'::text])`),
+	check("document_checklist_status_check", sql`status = ANY (ARRAY['missing'::text, 'needs_update'::text, 'ready'::text])`),
 ]);
 
 export const applications = pgTable("applications", {
