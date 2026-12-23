@@ -4,14 +4,16 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-22 · **By session:** S09b – M5 and M6 shipped
+**Last updated:** 2026-12-23 · **By session:** S10 – M8 planned
 **Branch:** `main` · **Last commit:** `33c0a15 docs: fix escaped backticks in the M6 handoff` · **Pushed:** yes, `origin/main` is at `33c0a15`, CI web green · **Tree:** clean (this handoff edit is the only change until committed)
 
 ---
 
 ## ▶ Next up (start here)
 
-0. **Plan M7 in plan mode (see Planning in CLAUDE.md).** Goal: AI assistant and email sync (Gmail stage parser, CV and cover-letter tailoring); must stay $0 (no card-based service), so first settle the model/API question with the user via AskUserQuestion. Write the task list into the M7 section below before coding. *Done when:* the user approved the plan and the tasks plus a definition of done are in `PROGRESS.md`.
+**Now: build M8 (job requirements and Insights), task 1 first.** The task list is under "Current milestone" below.
+
+0. (After M8) **Plan M7 in plan mode (see Planning in CLAUDE.md).** Goal: AI assistant and email sync (Gmail stage parser, CV and cover-letter tailoring); must stay $0 (no card-based service), so first settle the model/API question with the user via AskUserQuestion. Write the task list into the M7 section below before coding. *Done when:* the user approved the plan and the tasks plus a definition of done are in `PROGRESS.md`.
 
 1. **User has not yet tried M5 + M6 on the live site** (https://job-hub-sigma-six.vercel.app, both are deployed). Ask for feedback on: phone layout (never checked on a real touch screen), keys `j k s d a b o z`, Apply, Today, light/dark. Also still empty: the cover-letter template and saved answers in Settings (`/settings`). Fix any UI complaints before starting M7 work.
 2. **M4 task 9: docs.** Write `recsys/README.md` (architecture, features, results table, honest limits; aggregate numbers only). It needs real `jobhub-eval` numbers, which need the user's Save / Dismiss / open / Block feedback from a week or two of using the live Feed. Until then the README can be drafted with the design and a "results pending" table. Then the milestone-end `/code-review` on the whole M4 diff. Task 8 is done: `ingest.yml` now re-scores after each ingest (always, not only when new jobs arrive, since your feedback changes scores too; `continue-on-error` so a scoring failure never fails the ingest; model cached in `runner.temp/fastembed`), plus a path-filtered `ci-recsys.yml`. **User: check the first scheduled `Ingest` run in the Actions tab** (the "Score jobs for the recommender" step; note its duration).
@@ -24,9 +26,34 @@
 
 ---
 
-## Current milestone: M7 — AI assistant & email sync
+## Current milestone: M8 — Job requirements and Insights (built before M7)
 
-**Status:** not started, no task list yet. **Goal:** read application-status emails from Gmail and move Board cards automatically, and tailor the CV and cover letter to a job. Must cost $0. Plan it first (plan mode), then write the tasks here.
+**Status:** planned 2026-12-23, approved (plan: `~/.claude2/plans/memoized-booping-squirrel-of-25d7b4be-*.md`).
+
+**Goal:** show each job's years of experience, fresh graduate status, category and skills, and add an Insights page. No AI, $0: source data first, then word rules (English and Indonesian). Details must be read during ingest, before the 500-character snippet cut.
+
+**Choices:** new `/insights` page with a link from Today; "Fresh graduates OK" = the listing says so, intern/trainee job, or minimum 0 years; extras: Feed filters, skills you're missing, salary by category, better match score.
+
+**Tasks** (each ends with tests, ruff, lint, typecheck green):
+1. **Migration 0010 (risky, `/code-review`).** `jobs`: `category`, `min_years`, `max_years`, `fresh_grad`, `skills text[]` (all nullable = not stated, no array default); `search_preferences.experience_years`; `db.py`, `models.py`, `test_schema`, `drizzle-kit pull`. *Done when:* up/down/up passes on Neon, pull committed.
+2. **Extractor** `ingest/src/jobhub_ingest/extract.py`, called from `normalize()` on the full text. Categories: Full-stack, Backend, Frontend, Mobile, Data, AI/ML, DevOps/Cloud, QA, IT support/Network, Security, Analyst/Product, Other. One skill list with aliases in `web/src/lib/skills.json` shared by ingest, recsys, web; office and soft skills tagged and left out of charts. *Done when:* tests in both languages pass, including "usia maksimal 30 tahun", "10 years in business", "go" as a word.
+3. **Source fields** in `glints.py` (search JSON has years, skills, category; max 50 = no maximum), `kalibrr.py` (`isOpenToFreshGrads: false` = not stated; `workExperience` codes ignored), `dealls.py` (skills, `jobRoleCategorySlug`; no years). *Done when:* fixtures with the real fields pass.
+4. **Fill existing jobs** (`store.py`): a job seen again gets only empty fields filled, in a separate UPDATE (never `add_new_jobs` as upsert: its return drives Discord alerts; test it). Each run also processes unread rows from title + snippet (covers Quick Add, clips); store `Other` so rows aren't reprocessed. One-off throwaway script reads Glints pages of still-blank jobs, 2 s apart. *Done when:* real Neon run done and about 30 mixed rows read and fixed. No charts before this.
+5. **Match score** (`recsys/`): skills into `job_text` right after the title, `matched_skills` counts `jobs.skills`, clear embeddings on rows whose skills were filled; a job asking more years than the user has scores lower on the content side (learned weight is near 0). *Done when:* tests pass and the user saw the top 10 before and after.
+6. **Feed and job page:** category, years ("1–3 years", "10+ years"), fresh grad label, skills; filters category / fresh grad / skill; years field in Settings; extend explicit `COLUMNS` in `lib/jobs.ts`. *Done when:* web tests pass, Edge at desktop and phone.
+7. **`/insights`** (load the `dataviz` skill; plain HTML bars): top skills, skills you're missing (same aliases for Settings skills), jobs per category, years asked, fresh grad share, median salary by category (remote and local apart, groups under 3 hidden); filter by track and category; bars link to the Feed; every chart says "n of N state this" and that it is the filtered feed, not the market. Link in desktop nav and on Today (phone bar is full). *Done when:* query tests pass, Edge light/dark, desktop/phone.
+8. **Finish:** `/code-review` on the whole M8 diff, fix, `PROGRESS.md`.
+
+**Coverage limit:** LinkedIn, JobStreet and KitaLulus (74 of 305 jobs) give only a title, so years and skills are mostly "Not stated".
+**Order:** migration on Neon before the ingest code is pushed; first fill run soon (Glints search only returns the past week).
+
+---
+
+## Next milestone: M7 — AI assistant & email sync
+
+**Status:** not planned; after M8. **Goal:** read application-status emails from Gmail and move Board cards, and tailor the CV and cover letter to a job. Must cost $0.
+
+**Research 2026-12-23 (re-check when planning):** Gmail: a Google Apps Script in the user's account looks best, but one Oct 2026 forum report says a new script on a default Cloud project was blocked, so test it first; app password + IMAP still exists (needs 2-Step Verification, opens the whole mailbox); the Gmail API in "Testing" expires tokens after 7 days. AI options: copy-a-prompt (no key, CV never stored); Groq free (says no retention by default; limits may have been cut Dec 2026); Gemini free (content used to improve Google products). Questions for the user: which AI, how to read Gmail, suggest or auto-move cards.
 
 ---
 
@@ -65,7 +92,8 @@
 | M4 | Job recommender | 🔨 tasks 1-8 of 9 done | Embedding match score (pgvector), learned ranker from Save/Dismiss events, offline evaluation, Feed sort and badges; `recsys/` on Python 3.14 |
 | M6 | UI refresh | ✅ done and live 2026-12-22 | Indigo accent, sticky nav with active state, one responsive Feed list with a Block menu, restyled Today, Board, job page, Settings, Login |
 | M5 | Faster triage and applying | ✅ done and live 2026-12-22 | Job detail page, responsive Feed and nav, keyboard triage with undo, one-click Apply (tracks itself, prepares an email draft or opens the form), Today dashboard, apply kit (cover letter, answers) |
-| M7 | AI assistant & email sync | ⏳ next: plan it | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
+| M8 | Job requirements and Insights | 🔨 current | Years, fresh graduate, category, skills per job; Insights page; better match score |
+| M7 | AI assistant & email sync | ⏳ after M8 | Gmail stage parser, CV and cover-letter tailoring (moved from M4) |
 
 ---
 
@@ -75,6 +103,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
+| 2026-12-23 | M8 (job requirements, Insights) goes before M7; details come from source data and word rules, not AI | The user asked for it first; $0 and no key; Glints already sends years, category and skills | LLM extraction; detail-page fetches in every run |
 | 2026-12-21 | M5 "one click applied" means: one click marks the job Applied and prepares everything (an email draft with the cover letter, or the listing page plus the extension's autofill); the user attaches the CV and presses Send / Submit | The rule against storing or uploading documents means the app can't attach a CV, an unreviewed email or form can go to a real employer wrong, and sites forbid auto-submit; the user chose the prepared-draft options | Fully automatic send from Gmail; auto-submitting forms |
 | 2026-12-21 | M4 is a recommender (embeddings + learned ranker + offline eval), not an LLM assistant; Gmail parser and CV tailoring move to M5; `recsys/` is its own uv project on Python 3.14; match profile (skills, summary, no contact details) lives in Settings on Neon | The user wants a recommender for their portfolio and no free LLM API exists without a card; onnxruntime has no 3.15 wheels and fastembed needs tokenizers below 1.0; ingest on Actions must read the profile | Free-tier LLM API; fine-tuning BERT now (too few labels); profile synced from the extension; fastembed inside `ingest/` on 3.15 |
 | 2026-12-21 | Bulk save filters titles by the Settings include/exclude keywords (the `filters.py` word rule) and a repeat only fills a blank posted date | A results page lists everything (Accounting Manager, Quantity Surveyor) so it needs the same title filter as the scrapers; refilling dates must never touch status or details | Saving everything and dismissing by hand; overwriting existing rows on repeat |
