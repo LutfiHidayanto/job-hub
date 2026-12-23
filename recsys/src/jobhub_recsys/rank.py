@@ -8,7 +8,7 @@ import numpy as np
 
 from . import ranker
 from .embedder import Embedder
-from .score import best_scores
+from .score import best_scores, experience_adjusted
 from .store import DbStore, Scored, Store, make_engine
 from .text import job_text, matched_skills, profile_facets, restriction_note
 
@@ -38,7 +38,9 @@ def run(store: Store, embedder: Embedder) -> int:
 
     if not jobs:
         return 0
-    content, reasons, restrictions = signals(jobs, facets, skills, embedder)
+    content, reasons, restrictions = signals(
+        jobs, facets, skills, embedder, store.load_experience()
+    )
 
     labelled = ranker.labels(store.load_events())
     known = {job["id"] for job in jobs}
@@ -81,12 +83,21 @@ def run(store: Store, embedder: Embedder) -> int:
 
 
 def signals(
-    jobs: list[dict], facets: list[str], skills: list[str], embedder: Embedder
+    jobs: list[dict],
+    facets: list[str],
+    skills: list[str],
+    embedder: Embedder,
+    experience: int | None = None,
 ) -> tuple[np.ndarray, list[list[str]], list[str | None]]:
     """Per job: content score, profile skills it mentions and any location or timezone limit."""
     content = best_scores(embedder.embed(facets), np.stack([job["embedding"] for job in jobs]))
+    content = experience_adjusted(content, jobs, experience)
     texts = [job_text(job) for job in jobs]
-    return content, [matched_skills(skills, t) for t in texts], [restriction_note(t) for t in texts]
+    reasons = [
+        matched_skills(skills, text, job.get("skills") or ())
+        for job, text in zip(jobs, texts, strict=True)
+    ]
+    return content, reasons, [restriction_note(t) for t in texts]
 
 
 def remember_model(store: Store, model: ranker.Model) -> None:

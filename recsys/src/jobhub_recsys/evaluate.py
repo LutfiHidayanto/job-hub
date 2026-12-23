@@ -76,7 +76,9 @@ def evaluate(store: Store, embedder: Embedder) -> Report:
             [], len(train_ids), len(test_ids), 0, "too few labelled jobs to hold some out"
         )
 
-    content, reasons, restrictions = signals(jobs, facets, skills, embedder)
+    content, reasons, restrictions = signals(
+        jobs, facets, skills, embedder, store.load_experience()
+    )
     train_labels = {j: labelled[j] for j in train_ids}
     kept = {j for j, (y, _) in train_labels.items() if y}
     dropped = set(train_labels) - kept

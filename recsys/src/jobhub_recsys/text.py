@@ -1,14 +1,31 @@
 """Turning jobs and the match profile into text, and reading skills and limits out of it."""
 
+import json
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
+
+# The same list ingest and the web app use, so a skill matches under any spelling.
+_SKILLS_FILE = Path(__file__).resolve().parents[3] / "web" / "src" / "lib" / "skills.json"
+_CANONICAL = {
+    term.lower(): skill["name"].lower()
+    for skill in json.loads(_SKILLS_FILE.read_text(encoding="utf-8"))
+    for term in (skill["name"], *skill["aliases"])
+}
+_TEXT_SKILLS = 10
+
+
+def _canonical(skill: str) -> str:
+    return _CANONICAL.get(skill.strip().lower(), skill.strip().lower())
 
 
 def job_text(row: Mapping[str, Any]) -> str:
     """The text a job is embedded from: title first, as the model reads only ~128 tokens."""
+    skills = row.get("skills")
     parts = [
         row.get("title"),
+        f"Skills: {', '.join(skills[:_TEXT_SKILLS])}" if skills else None,
         row.get("company"),
         row.get("location"),
         row.get("description_snippet"),
@@ -28,12 +45,13 @@ def profile_facets(skills: list[str], summary: str) -> list[str]:
     return facets
 
 
-def matched_skills(skills: list[str], text: str) -> list[str]:
-    """The profile skills that appear in the text as whole words (so "Go" is not in "Good")."""
+def matched_skills(skills: list[str], text: str, job_skills: Sequence[str] = ()) -> list[str]:
+    """The profile skills the job asks for, or names in its text as whole words."""
+    asked = {_canonical(skill) for skill in job_skills}
     found = []
     for skill in skills:
         pattern = rf"(?<![\w+#]){re.escape(skill)}(?![\w+#])"
-        if re.search(pattern, text, re.IGNORECASE):
+        if _canonical(skill) in asked or re.search(pattern, text, re.IGNORECASE):
             found.append(skill)
     return found
 

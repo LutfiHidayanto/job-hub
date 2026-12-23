@@ -13,6 +13,9 @@ class EvalStore:
         self.jobs, self.events = jobs, events
         self.profile = (list(skills), summary)
 
+    def load_experience(self):
+        return None
+
     def load_profile(self):
         return self.profile
 

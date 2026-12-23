@@ -62,3 +62,15 @@ def test_restriction_is_none_for_open_listings():
 def test_country_only_wording():
     assert restriction_note("united states only") == "United States only"
     assert restriction_note("UK only role") == "UK only"
+
+
+def test_job_text_puts_stated_skills_right_after_the_title():
+    # The model reads only the start, so the skills must not sit behind a long snippet.
+    row = {"title": "Developer", "company": "Acme", "skills": ["React", "Go"]}
+    assert job_text(row) == "Developer. Skills: React, Go. Acme"
+
+
+def test_a_job_skill_counts_under_any_of_its_spellings():
+    profile = ["React", "REST API", "Tailwind", "Rust"]
+    found = matched_skills(profile, "nothing here", ["React.js", "RESTful API", "Tailwind CSS"])
+    assert found == ["React", "REST API", "Tailwind"]

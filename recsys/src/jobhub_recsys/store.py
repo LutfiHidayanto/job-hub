@@ -19,6 +19,7 @@ class Scored:
 
 class Store(Protocol):
     def load_profile(self) -> tuple[list[str], str]: ...
+    def load_experience(self) -> int | None: ...
     def all_jobs(self) -> list[dict[str, Any]]: ...
     def save_embeddings(self, vectors: dict[int, np.ndarray]) -> None: ...
     def save_scores(self, scored: list[Scored]) -> None: ...
@@ -55,12 +56,19 @@ class DbStore:
             ).one()
         return list(row.match_skills or []), row.match_summary or ""
 
+    def load_experience(self) -> int | None:
+        with self.engine.connect() as connection:
+            return connection.execute(
+                text("SELECT experience_years FROM search_preferences LIMIT 1")
+            ).scalar_one()
+
     def all_jobs(self) -> list[dict[str, Any]]:
         with self.engine.connect() as connection:
             rows = connection.execute(
                 text(
                     "SELECT id, title, company, location, description_snippet, seniority, "
                     "work_mode, geo_eligibility, salary_monthly_idr, posted_at, created_at, "
+                    "skills, min_years, "
                     "embedding::text AS embedding FROM jobs ORDER BY id"
                 )
             ).mappings()

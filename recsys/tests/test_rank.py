@@ -4,6 +4,7 @@ import numpy as np
 from fakes import FakeEmbedder
 
 from jobhub_recsys.rank import run
+from jobhub_recsys.score import experience_adjusted
 from jobhub_recsys.store import Scored
 
 
@@ -14,9 +15,13 @@ class MemoryStore:
         self.scored: list[Scored] = []
         self.events: list[dict] = []
         self.models: list[tuple] = []
+        self.experience: int | None = None
 
     def load_profile(self):
         return self.profile
+
+    def load_experience(self):
+        return self.experience
 
     def all_jobs(self):
         return [dict(job) for job in self.jobs]
@@ -155,3 +160,23 @@ def test_events_for_jobs_that_no_longer_exist_are_ignored():
     store = MemoryStore(["Python"], "Python developer", jobs)
     store.events = [{"job_id": 999, "kind": "save", "detail": None}]
     assert run(store, FakeEmbedder()) == 5
+
+
+def test_a_job_asking_for_more_experience_than_you_have_scores_lower():
+    jobs = [
+        {**job(1, "Python Developer"), "min_years": 5},
+        {**job(2, "Python Developer"), "min_years": 1},
+    ]
+    store = MemoryStore(["Python"], "", jobs)
+    store.experience = 1
+    run(store, FakeEmbedder())
+    by_id = {s.job_id: s.score for s in store.scored}
+    assert by_id[2] > by_id[1]
+
+
+def test_years_are_ignored_until_you_say_how_many_you_have():
+    content = np.array([0.5, 0.5])
+    jobs = [{"min_years": 9}, {"min_years": None}]
+    assert list(experience_adjusted(content, jobs, None)) == [0.5, 0.5]
+    # The penalty stops growing, so a great match is not buried for one big number.
+    assert list(experience_adjusted(content, jobs, 0)) == [0.25, 0.5]
