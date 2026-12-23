@@ -38,6 +38,8 @@ class Run:
 class Store(Protocol):
     def add_new_jobs(self, jobs: list[Job]) -> list[Job]: ...
 
+    def fill_requirements(self, jobs: list[Job]) -> None: ...
+
     def record_run(self, run: Run) -> None: ...
 
 
@@ -68,6 +70,10 @@ def run_source(
             log.exception("source %s stopped early", source.name)
             errors.insert(0, _describe(error))
         added = store.add_new_jobs([job for job in jobs if matches(job, prefs)])
+        # Rows already stored may lack details this listing states. Never part of `added`,
+        # which is what gets announced.
+        new = {job.dedupe_hash for job in added}
+        store.fill_requirements([job for job in jobs if job.dedupe_hash not in new])
         status = "success" if not errors else "partial" if jobs else "failed"
     except Exception as error:
         log.exception("source %s failed", source.name)

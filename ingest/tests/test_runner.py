@@ -7,11 +7,14 @@ from jobhub_ingest.runner import Source, run_all
 
 class FakeStore:
     def __init__(self):
-        self.jobs, self.runs = [], []
+        self.jobs, self.runs, self.filled = [], [], []
 
     def add_new_jobs(self, jobs):
         self.jobs += jobs
         return jobs
+
+    def fill_requirements(self, jobs):
+        self.filled += jobs
 
     def record_run(self, run):
         self.runs.append(run)
@@ -60,3 +63,16 @@ def test_bad_items_make_a_run_partial_or_failed():
 def test_disabled_sources_are_skipped():
     added, runs = run(Source("good", good), enabled=["other"])
     assert added == [] and runs == {}
+
+
+def test_listings_seen_again_get_their_details_filled_but_are_not_new():
+    class SeenBefore(FakeStore):
+        def add_new_jobs(self, jobs):
+            return []
+
+    store = SeenBefore()
+    prefs = Preferences(remote_regions=["global"], enabled_sources=["good"])
+    added = run_all([Source("good", good)], httpx.Client(), store, prefs, {})
+    # Nothing to announce on Discord, yet the stored row still learns the details.
+    assert added == []
+    assert len(store.filled) == 1

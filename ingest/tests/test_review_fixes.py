@@ -19,6 +19,9 @@ class Store:
         self.jobs += jobs
         return jobs
 
+    def fill_requirements(self, jobs):
+        pass
+
     def record_run(self, run):
         if self.fail_record:
             raise RuntimeError("db gone")

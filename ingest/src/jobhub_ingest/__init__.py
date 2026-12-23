@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 import httpx
 
 from . import health, watch
+from .backfill import read_unread
 from .db import make_engine
 from .discord import DiscordError, job_messages, post, text_messages
 from .filters import is_blocked_company
@@ -138,6 +139,10 @@ def main() -> None:
         preferences = store.load_preferences()
         added = run_all(due, client, store, preferences, rates)
         log.info("added %d new job(s)", len(added))
+        try:
+            log.info("read requirements of %d stored job(s)", read_unread(store))
+        except Exception:
+            log.exception("could not read job requirements")
         sent = alert_by_track(client, os.environ, added, preferences.blocked_companies)
         if not daily:
             changes = watch.run_watches(client, store, watch.WATCHES)

@@ -2,13 +2,34 @@
 
 from dataclasses import asdict
 
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from . import db
 from .filters import Preferences
 from .models import Job
 from .runner import Run
+
+# Fills what a stored row does not know yet. SET expressions all see the old values.
+_MORE_SKILLS = (
+    "COALESCE(cardinality(skills), 0) < COALESCE(cardinality(CAST(:skills AS text[])), 0)"
+)
+_FILL = text(f"""
+    UPDATE jobs SET
+        -- New skills change what the job is embedded from, so the recommender redoes it.
+        embedding = CASE WHEN {_MORE_SKILLS} THEN NULL ELSE embedding END,
+        skills = CASE WHEN {_MORE_SKILLS} THEN CAST(:skills AS text[]) ELSE skills END,
+        category = CASE WHEN category IS NULL OR category IN ('other', 'software')
+                        THEN :category ELSE category END,
+        min_years = COALESCE(min_years, CAST(:min_years AS integer)),
+        max_years = CASE WHEN min_years IS NULL THEN CAST(:max_years AS integer)
+                         ELSE max_years END,
+        fresh_grad = COALESCE(fresh_grad, CAST(:fresh_grad AS boolean))
+    WHERE id = :id OR dedupe_hash = :dedupe_hash
+       OR (source = :source AND source_job_id = :source_job_id)
+""")
+_REQUIREMENTS = ("category", "min_years", "max_years", "fresh_grad", "skills")
+_NO_MATCH = {"id": None, "dedupe_hash": None, "source": None, "source_job_id": None}
 
 
 class DbStore:
@@ -68,6 +89,27 @@ class DbStore:
                 inserted.remove(job.dedupe_hash)
                 added.append(job)
         return added
+
+    def fill_requirements(self, jobs: list[Job]) -> None:
+        """Adds the details these listings state to the rows already stored for them."""
+        keys = ("dedupe_hash", "source", "source_job_id", *_REQUIREMENTS)
+        self.save_requirements([job.model_dump(include=set(keys)) for job in jobs])
+
+    def unread_jobs(self) -> list[dict]:
+        """Rows never read for requirements: older ones, Quick Add and extension clips."""
+        j = db.jobs
+        with self.engine.connect() as connection:
+            rows = connection.execute(
+                select(j.c.id, j.c.title, j.c.description_snippet, j.c.seniority)
+                .where(j.c.category.is_(None))
+            ).mappings()
+            return [dict(row) for row in rows]
+
+    def save_requirements(self, found: list[dict]) -> None:
+        if not found:
+            return
+        with self.engine.begin() as connection:
+            connection.execute(_FILL, [_NO_MATCH | item for item in found])
 
     def get_snapshot(self, url: str) -> tuple[str, str] | None:
         """The stored (hash, text) of a watched page."""

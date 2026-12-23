@@ -19,14 +19,14 @@ MAX_YEARS = 15  # anything above is a company's age or a placeholder
 _CATEGORIES = [
     ("fullstack", r"full[\s-]?stack"),
     ("mobile", r"mobile|android|ios|flutter|react native|kotlin|swift"),
-    ("ai_ml", r"machine learning|ml|ai|artificial intelligence|llm|computer vision|nlp"),
-    ("data", r"data|business intelligence|bi|analytics|database|dba"),
-    ("qa", r"qa|quality assurance|quality engineer|tester|testing|sdet"),
     ("security", r"security|cyber\w*|penetration|soc analyst"),
+    ("ai_ml", r"machine learning|ml|ai|artificial intelligence|llm|computer vision|nlp"),
+    ("data", r"data(?! cent)|business intelligence|bi|analytics|database|dba"),
+    ("qa", r"qa|quality assurance|quality engineer|tester|testing|sdet"),
     ("devops", r"devops|devsecops|sre|site reliability|cloud|infrastructure|platform engineer"
                r"|system administrator|sysadmin"),
     ("it_support", r"it support|help ?desk|technical support|network\w*|noc|it staff|staff it"
-                   r"|it officer|teknisi it"),
+                   r"|it officer|teknisi it|data cent(?:er|re)"),
     ("frontend", r"front[\s-]?end|react|vue|angular|ui developer|web designer"),
     ("backend", r"back[\s-]?end|golang|java|php|laravel|node(?:\.?js)?|python|ruby|\.net"),
     ("analyst_product", r"analyst|product (?:manager|owner)|project manager|scrum master"),
@@ -72,8 +72,13 @@ def plain_text(description: str | None) -> str:
 
 
 def category(title: str, source_category: str | None = None) -> str:
-    for text in (title, source_category or ""):
+    plain_title = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", title)
+    # "Developer (WordPress & AI)" is not an AI job: a developer's bracket notes can't make it one.
+    developer = re.search(rf"\b(?:{_GENERIC})\b", plain_title, re.IGNORECASE)
+    for text in (plain_title, source_category or "", title):
         for name, pattern in _CATEGORIES:
+            if text == title and developer and name == "ai_ml":
+                continue
             if re.search(rf"(?<![\w])(?:{pattern})(?![\w])", text, re.IGNORECASE):
                 return name
     for text in (title, source_category or ""):
@@ -151,7 +156,15 @@ def find_skills(text: str) -> list[str]:
 
 def _named_skills(names: Sequence[str]) -> list[str]:
     """The source's own skill names, mapped to ours where we know them."""
-    return [_BY_NAME.get(name.strip().lower(), name.strip()) for name in names if name.strip()]
+    return [_known(name.strip()) for name in names if name.strip()]
+
+
+def _known(name: str) -> str:
+    # "Go (Golang)" and "Amazon Web Services (AWS)" are known by either half.
+    for candidate in (name, *re.split(r"[()]", name)):
+        if found := _BY_NAME.get(candidate.strip().lower()):
+            return found
+    return name
 
 
 def extract(

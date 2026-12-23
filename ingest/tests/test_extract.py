@@ -132,3 +132,23 @@ def test_nothing_stated_stays_empty():
         "fresh_grad": None,
         "skills": None,
     }
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("Data Center Engineer L2", "it_support"),
+        ("AI Security Engineer", "security"),
+        # What is in brackets is a side note; the rest of the title says what the job is.
+        ("Web Developer (WordPress & AI)", "software"),
+        ("Developer (Android)", "mobile"),
+    ],
+)
+def test_category_mistakes_seen_in_real_listings(title, expected):
+    assert category(title) == expected
+
+
+def test_source_skills_with_brackets_are_recognised():
+    names = ["Go (Golang)", "Amazon Web Services (AWS)", "Natural Language Processing (NLP)"]
+    found = extract("Developer", None, source_skills=names)
+    assert found["skills"] == ["Go", "AWS", "Natural Language Processing (NLP)"]
