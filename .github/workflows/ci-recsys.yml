@@ -2,9 +2,9 @@ name: CI recsys
 on:
   push:
     branches: [main]
-    paths: ["recsys/**", ".github/workflows/ci-recsys.yml"]
+    paths: ["recsys/**", "web/src/lib/skills.json", ".github/workflows/ci-recsys.yml"]
   pull_request:
-    paths: ["recsys/**", ".github/workflows/ci-recsys.yml"]
+    paths: ["recsys/**", "web/src/lib/skills.json", ".github/workflows/ci-recsys.yml"]
 permissions:
   contents: read
 concurrency:

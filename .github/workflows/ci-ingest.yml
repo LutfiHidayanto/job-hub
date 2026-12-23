@@ -2,9 +2,9 @@ name: CI ingest
 on:
   push:
     branches: [main]
-    paths: ["ingest/**", ".github/workflows/ci-ingest.yml"]
+    paths: ["ingest/**", "web/src/lib/skills.json", ".github/workflows/ci-ingest.yml"]
   pull_request:
-    paths: ["ingest/**", ".github/workflows/ci-ingest.yml"]
+    paths: ["ingest/**", "web/src/lib/skills.json", ".github/workflows/ci-ingest.yml"]
 permissions:
   contents: read
 concurrency:
