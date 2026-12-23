@@ -5,6 +5,7 @@ import html
 import re
 import unicodedata
 
+from .extract import extract
 from .models import Job, RawJob
 from .money import monthly_idr
 
@@ -135,6 +136,7 @@ def normalize(raw: RawJob, rates: dict[str, float]) -> Job:
     local = raw.track != "remote"
     work_mode = raw.work_mode if local else "remote"
     on_site = work_mode != "remote"
+    level = seniority(raw.title, raw.seniority)
     if not local:
         geo = geo_eligibility(raw.regions)
     else:
@@ -154,7 +156,7 @@ def normalize(raw: RawJob, rates: dict[str, float]) -> Job:
         geo_eligibility=geo,
         work_mode=work_mode,
         timezone_overlap=timezone_overlap(raw.utc_offsets),
-        seniority=seniority(raw.title, raw.seniority),
+        seniority=level,
         salary_raw=raw.salary_raw,
         salary_monthly_idr=monthly_idr(
             raw.salary_min, raw.salary_max, raw.salary_currency, raw.salary_period, rates
@@ -163,4 +165,14 @@ def normalize(raw: RawJob, rates: dict[str, float]) -> Job:
         posted_at=raw.posted_at,
         apply_url=raw.apply_url,
         description_snippet=snippet(raw.description),
+        **extract(
+            raw.title,
+            raw.description,
+            seniority=level,
+            source_category=raw.category,
+            source_skills=raw.skills,
+            source_min=raw.min_years,
+            source_max=raw.max_years,
+            source_fresh=raw.fresh_grad,
+        ),
     )

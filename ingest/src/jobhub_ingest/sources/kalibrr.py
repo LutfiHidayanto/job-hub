@@ -106,6 +106,8 @@ def parse(item: dict) -> RawJob:
         posted_at=item.get("activationDate"),
         deadline_at=_deadline(item),
         description=item.get("description"),
+        # False is the default on the board, even for internships, so only True is an answer.
+        fresh_grad=True if item.get("isOpenToFreshGrads") else None,
     )
 
 

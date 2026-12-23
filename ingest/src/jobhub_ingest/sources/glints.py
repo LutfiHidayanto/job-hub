@@ -10,6 +10,7 @@ from functools import partial
 
 import httpx
 
+from ..extract import MAX_YEARS
 from ..models import RawJob
 from ..runner import Source
 from .nextdata import KEYWORDS, page_props
@@ -55,6 +56,7 @@ def _location(item: dict) -> str:
 
 def parse(item: dict) -> RawJob:
     pay = next((s for s in item.get("salaries") or [] if s.get("salaryMode") == "MONTH"), {})
+    low, high = item.get("minYearsOfExperience"), item.get("maxYearsOfExperience")
     return RawJob(
         source=SOURCE.name,
         source_job_id=item["id"],
@@ -71,6 +73,11 @@ def parse(item: dict) -> RawJob:
         salary_period="month" if pay else None,
         # Listings are refreshed in place, so the last update is the best date there is.
         posted_at=item.get("updatedAt"),
+        category=(item.get("hierarchicalJobCategory") or {}).get("name"),
+        skills=[s["skill"]["name"] for s in item.get("skills") or []],
+        min_years=low,
+        # Glints writes 50 (or so) when there is no upper limit.
+        max_years=high if high is not None and high <= MAX_YEARS else None,
     )
 
 

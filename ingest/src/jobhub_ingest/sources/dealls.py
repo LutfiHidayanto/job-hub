@@ -77,6 +77,7 @@ def parse(item: dict) -> RawJob:
         salary_currency="IDR" if pay else None,
         salary_period="month" if pay else None,
         posted_at=item.get("publishedAt"),
+        skills=[s["name"] for s in item.get("skills") or []],
     )
 
 

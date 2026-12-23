@@ -31,6 +31,12 @@ class RawJob(BaseModel):
     posted_at: datetime | None = None
     deadline_at: datetime | None = None
     description: str | None = None
+    # What the source itself states about requirements; extract.py fills the gaps.
+    category: str | None = None
+    skills: list[str] = []
+    min_years: int | None = None
+    max_years: int | None = None
+    fresh_grad: bool | None = None
 
     @field_validator("title", "company", "location", "salary_raw", mode="before")
     @classmethod

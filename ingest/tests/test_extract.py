@@ -1,0 +1,134 @@
+import pytest
+
+from jobhub_ingest.extract import category, extract, find_skills, find_years, plain_text
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("Full Stack Developer", "fullstack"),
+        ("Fullstack Engineer (React/Node)", "fullstack"),
+        ("Senior Android Developer", "mobile"),
+        ("React Native Engineer", "mobile"),
+        ("Machine Learning Engineer", "ai_ml"),
+        ("AI Engineer", "ai_ml"),
+        ("Data Analyst", "data"),
+        ("Database Administrator", "data"),
+        ("QA Automation Engineer (Python)", "qa"),
+        ("Cyber Security Analyst", "security"),
+        ("DevOps Engineer", "devops"),
+        ("Site Reliability Engineer", "devops"),
+        ("IT Support Staff", "it_support"),
+        ("Network Engineer", "it_support"),
+        ("Front-End Developer", "frontend"),
+        ("Back End Engineer", "backend"),
+        ("Senior Java Developer", "backend"),
+        ("System Analyst", "analyst_product"),
+        ("Product Manager", "analyst_product"),
+        ("Software Engineer", "software"),
+        ("Web Programmer", "software"),
+        ("Sales Representative", "other"),
+        ("Business Development", "other"),
+    ],
+)
+def test_category_from_title(title, expected):
+    assert category(title) == expected
+
+
+def test_source_category_helps_only_a_vague_title():
+    assert category("Software Engineer", "Full Stack Developer") == "fullstack"
+    assert category("Staff IT", "IT Support") == "it_support"
+    assert category("Mobile Developer", "Full Stack Developer") == "mobile"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Minimum 5 years of experience in Software Engineering.", (5, None)),
+        ("3+ years building web applications", (3, None)),
+        ("1-3 years of experience", (1, 3)),
+        ("2 to 4 yrs experience with React", (2, 4)),
+        ("Memiliki minimal 2 tahun pengalaman kerja sebagai Software Engineer.", (2, None)),
+        ("Pengalaman min. 3 tahun di bidang IT", (3, None)),
+        ("Berpengalaman 1 - 2 tahun", (1, 2)),
+        ("At least two (2) years of experience", (2, None)),
+        ("No experience required", (0, None)),
+        ("Tanpa pengalaman, kami ajarkan", (0, None)),
+        # The overall requirement wins over one for a single tool.
+        ("5 years of software experience. 2 years experience with AWS.", (5, None)),
+        # Not experience: an age, the company's history, a contract length.
+        ("Usia maksimal 30 tahun", (None, None)),
+        ("Berusia 20-30 tahun, berpengalaman di bidang IT", (None, None)),
+        ("Must be at least 18 years old", (None, None)),
+        ("We have 10 years of experience serving clients", (None, None)),
+        ("10 years in business", (None, None)),
+        ("Kontrak 1 tahun", (None, None)),
+    ],
+)
+def test_years_of_experience(text, expected):
+    assert find_years(text) == expected
+
+
+def test_years_stay_in_their_own_list_item():
+    html = "<ul><li>Usia maks 27 tahun</li><li>Pengalaman minimal 1 tahun</li></ul>"
+    assert find_years(plain_text(html)) == (1, None)
+
+
+@pytest.mark.parametrize(
+    ("description", "kwargs", "expected"),
+    [
+        ("Fresh graduates are welcome to apply", {}, True),
+        ("Terbuka untuk fresh graduate, pengalaman 1 tahun lebih disukai", {}, True),
+        ("Lulusan baru dipersilakan melamar", {}, True),
+        ("Not open for fresh graduates", {}, False),
+        ("Tidak menerima fresh graduate", {}, False),
+        ("Minimum 2 years of experience", {}, False),
+        ("0-1 years of experience", {}, True),
+        ("Build things", {"seniority": "intern"}, True),
+        ("Build things", {"source_fresh": True}, True),
+        ("Build things", {}, None),
+    ],
+)
+def test_fresh_graduates(description, kwargs, expected):
+    assert extract("Developer", description, **kwargs)["fresh_grad"] is expected
+
+
+def test_source_years_come_before_the_description():
+    found = extract("Developer", "5 years of experience", source_min=1, source_max=3)
+    assert (found["min_years"], found["max_years"]) == (1, 3)
+
+
+def test_skills_are_found_and_spelled_one_way():
+    text = "Experience with ReactJS, NodeJS, Golang, postgres and RESTful APIs."
+    assert find_skills(text) == ["Go", "Node.js", "PostgreSQL", "React", "REST API"]
+
+
+def test_longer_skill_names_win():
+    assert find_skills("React Native and JavaScript") == ["JavaScript", "React Native"]
+
+
+def test_go_is_a_word_unless_it_sits_in_a_list():
+    assert find_skills("Ready to go the extra mile. Go and apply!") == []
+    assert find_skills("Familiar with Go, C++, or Rust") == ["C++", "Go", "Rust"]
+
+
+def test_ordinary_words_are_not_skills():
+    text = "You will excel at your job, react quickly and express ideas with swift replies."
+    assert find_skills(text) == []
+
+
+def test_source_skills_are_mapped_and_unknown_ones_kept():
+    found = extract(
+        "Developer", None, source_skills=["React.js", "Go / Golang", "Welding", "react.js"]
+    )
+    assert found["skills"] == ["React", "Go", "Welding"]
+
+
+def test_nothing_stated_stays_empty():
+    assert extract("Developer", None) == {
+        "category": "software",
+        "min_years": None,
+        "max_years": None,
+        "fresh_grad": None,
+        "skills": None,
+    }
