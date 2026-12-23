@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-**M8 is built and reviewed but not pushed.** Ask the user to approve `git push` (CI and Vercel follow). Until then the scheduled Actions runs use the old code, so new jobs get no requirements (the next run after the push reads them). Also ask before adding `web/src/lib/skills.json` to the path filters of `ci-ingest.yml` and `ci-recsys.yml` (review nit; CI files need approval). Then: user fills "Your years of experience" in Settings and tries the Feed filters and `/insights`.
+**M8 is built and reviewed but not pushed.** Ask the user to approve `git push` (CI and Vercel follow). Until then the scheduled Actions runs use the old code, so new jobs get no requirements and the old `jobhub-rank` rewrites `match_score` / `match_reasons` without the skills and years logic (both recover on the first run after the push). Also ask before adding `web/src/lib/skills.json` to the path filters of `ci-ingest.yml` and `ci-recsys.yml` (review nit; CI files need approval). Then: user fills "Your years of experience" in Settings and tries the Feed filters and `/insights`.
 
 0. (After M8) **Plan M7 in plan mode (see Planning in CLAUDE.md).** Goal: AI assistant and email sync (Gmail stage parser, CV and cover-letter tailoring); must stay $0 (no card-based service), so first settle the model/API question with the user via AskUserQuestion. Write the task list into the M7 section below before coding. *Done when:* the user approved the plan and the tasks plus a definition of done are in `PROGRESS.md`.
 
@@ -215,7 +215,8 @@ One entry per session, newest first. Keep each to ~5 lines; prune entries older 
 ### 2026-12-23 — S10 — M8 (job requirements and Insights), planned, built and reviewed
 - **Did:** the user asked for years, fresh graduate, category and skills per job plus statistics, before M7. Migration 0010, extractor, source fields, fill of the 305 stored jobs (Glints years for 167 of 171), recommender uses skills and years, Feed filters, job page, Settings years field, `/insights`, a fix for Settings stage rows overflowing on phones.
 - **Verified:** ingest, recsys and web tests, ruff, lint, typecheck, build; real Neon runs; Edge desktop and phone, light and dark; totals compared with SQL. `/code-review` of the whole diff: nine important findings fixed with tests, one CI nit left.
-- **Left off:** nothing pushed.
+- **Last checks:** a real `jobhub-ingest` from this PC added 2 jobs (only those alerted), 212 s. It showed the detail update cost one round trip per listing; now one statement per source (555 listings in 0.16 s, checked on Neon).
+- **Left off:** nothing pushed; the user still has to judge the new "Best match" top 10 (mobile and React jobs fell, data and AI rose).
 
 ### 2026-12-22 — S09b — M6 (UI refresh), built, reviewed and pushed
 - **Did:** the user found the UI ugly, so the advisor (Opus) reviewed screenshots and the plan was shell and tokens, Feed, a taste checkpoint, then the rest. New tokens (indigo), sticky nav, `PageShell`/`Pill`/`Alert`/`Card`, Feed as one responsive list with a Block menu, restyled Today (tiles), Board (urgency chips), job page, Settings, Documents, Add, Health, Login. Also pushed M5 earlier in this session (`39c0d97..2d1df4a`).
