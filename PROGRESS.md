@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-**City, work mode, salary and date filters plus four more Insights charts are committed; push when the user says.** M8 is built, reviewed and pushed. User: fill "Your years of experience" in Settings, try the Feed filters and `/insights`, and judge the new "Best match" order (data and AI rose, mobile and React fell; tune if wanted). Check the next scheduled `Ingest` run's duration.
+**City, work mode, salary and date filters plus four more Insights charts are pushed.** M8 is built, reviewed and pushed. User: fill "Your years of experience" in Settings, try the Feed filters and `/insights`, and judge the new "Best match" order (data and AI rose, mobile and React fell; tune if wanted). Check the next scheduled `Ingest` run's duration.
 
 0. (After M8) **Plan M7 in plan mode (see Planning in CLAUDE.md).** Goal: AI assistant and email sync (Gmail stage parser, CV and cover-letter tailoring); must stay $0 (no card-based service), so first settle the model/API question with the user via AskUserQuestion. Write the task list into the M7 section below before coding. *Done when:* the user approved the plan and the tasks plus a definition of done are in `PROGRESS.md`.
 
