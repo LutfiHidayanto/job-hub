@@ -5,7 +5,7 @@
 > Write for someone with zero context. Newest info at the top of each section.
 
 **Last updated:** 2026-12-24 · **By session:** S11 – M7 planned
-**Branch:** `main` · **Pushed:** yes, 2026-12-23 (M8) · **Tree:** clean
+**Branch:** `main` · **Pushed:** yes, 2026-12-23 (M8) · **Tree:** clean (M7 plan commits not pushed)
 
 ---
 
@@ -13,7 +13,7 @@
 
 **M7 is planned and approved (2026-12-24). Start task 1 (two checks) in the M7 section below.** Older open hand checks (M8: years of experience in Settings, Feed filters, `/insights`, "Best match" order, `Ingest` duration) and the items below still wait for the user.
 
-0. **M7 task 1:** Gmail Apps Script test (user) and one `claude -p` run from Task Scheduler. See the M7 section.
+0. **M7 task 1:** the Claude check passed; waiting for the user's Gmail Apps Script test (steps given in chat). Then task 2.
 
 1. **User has not yet tried M5 + M6 on the live site** (https://job-hub-sigma-six.vercel.app, both are deployed). Ask for feedback on: phone layout (never checked on a real touch screen), keys `j k s d a b o z`, Apply, Today, light/dark. Also still empty: the cover-letter template and saved answers in Settings (`/settings`). Fix any UI complaints before starting M7 work.
 2. **M4 task 9: docs.** Write `recsys/README.md` (architecture, features, results table, honest limits; aggregate numbers only). It needs real `jobhub-eval` numbers, which need the user's Save / Dismiss / open / Block feedback from a week or two of using the live Feed. Until then the README can be drafted with the design and a "results pending" table. Then the milestone-end `/code-review` on the whole M4 diff. Task 8 is done: `ingest.yml` now re-scores after each ingest (always, not only when new jobs arrive, since your feedback changes scores too; `continue-on-error` so a scoring failure never fails the ingest; model cached in `runner.temp/fastembed`), plus a path-filtered `ci-recsys.yml`. **User: check the first scheduled `Ingest` run in the Actions tab** (the "Score jobs for the recommender" step; note its duration).
@@ -28,7 +28,7 @@
 
 ## Current milestone: M7 — AI drafts and email sync
 
-**Status:** planned and approved 2026-12-24 (plan: `~/.claude2/plans/eager-inventing-falcon-of-fa5bd5c8-*.md`). No task done yet.
+**Status:** planned and approved 2026-12-24 (plan: `~/.claude2/plans/eager-inventing-falcon-of-fa5bd5c8-*.md`). Task 1: Claude check passed 2026-12-24, Gmail check waiting on the user.
 
 **Goal:** draft cover letters and CV suggestions with the user's Claude plan, and suggest Board moves from Gmail. $0, no API key, nothing sent to employers.
 
@@ -37,7 +37,7 @@
 **Limits:** the PC must be on and signed in; drafts share the Claude Pro limits (Anthropic's help page counts `claude -p` under the plan; no wording found about personal scripts); the sign-in expires now and then (current one ends 26-29 Dec), so show "Sign in to Claude on your PC". The CV stays in a text file on the PC, outside the repo, never in Job Hub.
 
 **Tasks** (each ends with tests, lint, typecheck green):
-1. ⬜ **Two checks before building.** (a) Gmail: the user runs a throwaway Apps Script with the final permissions (`gmail.readonly`, external requests, a time trigger). (b) Claude: Task Scheduler runs one `claude -p` with `--safe-mode --tools "" --strict-mcp-config --no-session-persistence --permission-prompts none --output-format json --json-schema ...`, API-key variables removed from its environment. *Done when:* the timer runs by itself and Claude returns valid JSON on the Pro login. If Gmail is blocked, ask the user again; tasks 2-4 go on.
+1. 🔨 **Two checks before building.** (b) ✅: from a Task Scheduler timer, `claude.exe` with those flags, `--model sonnet`, a `--json-schema` and `CLAUDE_CONFIG_DIR=~/.claude2` returned valid `structured_output` in about 2 s (`pythonw`, no window). (a) waits for the user. (a) Gmail: the user runs a throwaway Apps Script with the final permissions (`gmail.readonly`, external requests, a time trigger). (b) Claude: Task Scheduler runs one `claude -p` with `--safe-mode --tools "" --strict-mcp-config --no-session-persistence --permission-prompts none --output-format json --json-schema ...`, API-key variables removed from its environment. *Done when:* the timer runs by itself and Claude returns valid JSON on the Pro login. If Gmail is blocked, ask the user again; tasks 2-4 go on.
 2. ⬜ **Migration 0011 (risky, `/code-review`).** `ai_drafts` (job, status queued/running/done/failed, full job text, letter, CV suggestions, error, times); `email_suggestions` (unique Gmail message id, sender, subject, date, kind, application nullable, status; **no email bodies**). *Done when:* up/down/up passes on Neon, `test_schema` covers it, `drizzle-kit pull` committed.
 3. ⬜ **Draft worker** `ingest/src/jobhub_ingest/draft.py`, command `jobhub-draft`, never run on Actions. CV path from an env var; Sonnet; only facts from the CV; the listing is data, not instructions; check `is_error`, not `subtype`; on a plan limit the draft stays queued; stuck "running" rows are retried. *Done when:* tests with a fake Claude pass (success, limit, signed out, bad output) and one real draft is saved.
 4. ⬜ **Draft button** (job and application pages). Only 500 characters of a listing are stored, so fetch the full text first (`fetch-page.ts`; split the full description out of `parseJobPage`); never fetch LinkedIn; else a "Paste the full listing" box. Shows waiting/failed/ready, CV bullet rewrites, missing keywords, "Use this draft" (never replaces a saved letter without asking; don't touch `applications.updated_at`). *Done when:* action tests pass, Edge desktop and phone.
