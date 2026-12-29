@@ -74,3 +74,33 @@ def test_a_job_skill_counts_under_any_of_its_spellings():
     profile = ["React", "REST API", "Tailwind", "Rust"]
     found = matched_skills(profile, "nothing here", ["React.js", "RESTful API", "Tailwind CSS"])
     assert found == ["React", "REST API", "Tailwind"]
+
+
+def test_an_indonesian_company_is_not_a_timezone():
+    assert restriction_note("Flexible working hours at PT Maju Jaya") is None
+    assert restriction_note("PT Alpha working hours Monday to Friday") is None
+    assert restriction_note("Working hours 9am PT Maju Jaya") is None
+    assert restriction_note("Work hours: 40, et al") is None
+    assert restriction_note("Available 9am-5pm PT") == 'Timezone requirement: "9am-5pm pt"'
+
+
+def test_the_us_with_dots_is_a_country_and_contact_us_is_not():
+    assert restriction_note("Must be authorized to work in the U.S. without sponsorship")
+    assert restriction_note("Must be located in the U.S.")
+    assert restriction_note("U.S. only") == "U.S. only"
+    assert restriction_note("For questions contact us only through email") is None
+
+
+def test_a_skill_that_is_also_a_word_needs_to_look_like_a_skill():
+    assert matched_skills(["Go"], "Ready to go the extra mile in our Go-to-market team") == []
+    assert matched_skills(["R", "Spring"], "Staff R&D, starting in spring") == []
+    assert matched_skills(["Go", "Spring"], "PHP/Go, Spring Boot") == ["Go", "Spring"]
+
+
+def test_a_province_is_not_the_java_language():
+    assert matched_skills(["Java"], "Data Analyst. Acme. Bandung, West Java, Indonesia") == []
+    assert matched_skills(["Java"], "Java developer. Acme. Bandung, West Java") == ["Java"]
+
+
+def test_a_skill_is_found_in_the_text_under_its_other_names():
+    assert matched_skills(["Node.js"], "We use NodeJS and React") == ["Node.js"]
