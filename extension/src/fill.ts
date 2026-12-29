@@ -25,7 +25,7 @@ const AUTOCOMPLETE: Record<string, Kind> = {
 const PATTERNS: [Kind, RegExp][] = [
   ["firstName", /first[\s_-]*name|given[\s_-]*name|nama[\s_-]*depan/],
   ["lastName", /last[\s_-]*name|family[\s_-]*name|surname|nama[\s_-]*belakang/],
-  ["email", /email|\be[\s_-]mail|surel/],
+  ["email", /email|(?<![a-z])e[\s_-]mail|surel/],
   ["phone", /phone|mobile(?![\s_-]*(?:dev|app|eng|platform))|\btel\b|telepon|no[\s_.-]*hp|whatsapp|handphone/],
   ["github", /github/],
   ["linkedin", /linkedin/],
@@ -43,7 +43,9 @@ const PATTERNS: [Kind, RegExp][] = [
 ];
 
 // Fields about somebody else, or about the job itself, never get the user's own details.
-const NOT_ABOUT_ME = /reference|referee|emergency|darurat|spouse|parent|guardian|wali|supervisor|applied[\s_-]*for|dilamar|referral|referensi|mother|father|maiden|(?<![a-z])(?:ibu|ayah)(?![a-z])|(?:middle|project)[\s_-]*name/;
+const NOT_ABOUT_ME = /reference|referee|emergency|darurat|spouse|parent|guardian|wali|supervisor|applied[\s_-]*for|dilamar|referral|referensi|mother|father|maiden|(?<![a-z])(?:ibu|ayah)(?![a-z])|project[\s_-]*name/;
+// "Full name (including middle name)" is still your whole name.
+const MIDDLE_ONLY = /^(?!.*(?:full|first|last|legal|lengkap)).*middle[\s_-]*name/s;
 
 // Questions that only mention one of the words above ("Why our company?", "How did you hear about us? LinkedIn…").
 const QUESTION = /\bwhy\b|\bhow (?:did|do|many)\b|\bhear about\b|\byears? of\b|\bmengapa\b|\bkenapa\b/;
@@ -94,7 +96,7 @@ function kindOf(el: Element, doc: Document): Kind | null {
   const haystack = [el.getAttribute("name"), el.getAttribute("id"), el.getAttribute("placeholder"), labelText(el, doc)]
     .join(" ")
     .toLowerCase();
-  if (NOT_ABOUT_ME.test(haystack) || QUESTION.test(haystack)) return null;
+  if (NOT_ABOUT_ME.test(haystack) || MIDDLE_ONLY.test(haystack) || QUESTION.test(haystack)) return null;
   for (const token of (el.getAttribute("autocomplete") ?? "").toLowerCase().split(/\s+/)) {
     if (AUTOCOMPLETE[token]) return AUTOCOMPLETE[token];
   }

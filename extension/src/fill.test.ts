@@ -64,6 +64,8 @@ describe("fillForm", () => {
     ["user_email", "budi@example.com"],
     ["userEmail", "budi@example.com"],
     ["e-mail", "budi@example.com"],
+    ["user_e-mail", "budi@example.com"],
+    ["Full name (including middle name)", "Budi Santoso Putra"],
     ["mobile", "+62 812 0000 0000"],
     ["mobile_number", "+62 812 0000 0000"],
   ])("still fills %s", (name, value) => {
