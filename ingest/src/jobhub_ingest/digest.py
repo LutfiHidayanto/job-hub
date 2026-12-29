@@ -5,7 +5,7 @@ import os
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
-from sqlalchemy import Connection, select
+from sqlalchemy import Connection, func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
 from . import db
@@ -13,6 +13,7 @@ from .discord import SOURCE_NAMES, DiscordError, post, text_messages
 
 WIB = timezone(timedelta(hours=7))
 SOON = timedelta(days=3)
+FOUND_LATELY = timedelta(days=14)
 EXPIRY_WARNING = timedelta(days=30)
 CLOSED_STAGES = ["Rejected", "Ghosted"]
 
@@ -23,7 +24,7 @@ def _application_lines(connection: Connection, today: date) -> list[str]:
         select(
             j.c.title, j.c.company, j.c.source, j.c.apply_url,
             a.c.deadline_at, j.c.deadline_at.label("job_deadline"),
-            a.c.next_action_date, a.c.next_action_note,
+            a.c.next_action_date, a.c.next_action_note, a.c.applied_at,
         )
         .select_from(a.join(j).join(s))
         .where(s.c.name.not_in(CLOSED_STAGES))
@@ -34,8 +35,8 @@ def _application_lines(connection: Connection, today: date) -> list[str]:
         # <> around the link stops Discord from adding a preview.
         job = f"{row.title} at {row.company} ({source}: <{row.apply_url}>)"
         deadline = row.deadline_at or (row.job_deadline and row.job_deadline.astimezone(WIB).date())
-        # A passed deadline can't be met, but a missed next action is still to do.
-        if deadline and today <= deadline <= today + SOON:
+        # A deadline is over once applied or passed, but a missed next action is still to do.
+        if deadline and not row.applied_at and today <= deadline <= today + SOON:
             due.append((deadline, f"• {deadline} deadline: {job}"))
         action = row.next_action_date
         if action and action <= today + SOON:
@@ -64,12 +65,18 @@ def _source_lines(connection: Connection, now: datetime) -> list[str]:
         select(db.search_preferences.c.enabled_sources).limit(1)
     ).scalar_one()
     latest = connection.execute(
-        select(r.c.source, r.c.status, r.c.error_message)
+        select(r.c.source, r.c.status, r.c.jobs_found, r.c.error_message)
         .where(r.c.started_at >= now - timedelta(hours=24))
         .ext(distinct_on(r.c.source))
         .order_by(r.c.source, r.c.started_at.desc())
     )
     runs = {row.source: row for row in latest}
+    # A source that never finds anything is not broken; one that did until lately is.
+    found = dict(tuple(row) for row in connection.execute(
+        select(r.c.source, func.max(r.c.jobs_found))
+        .where(r.c.started_at >= now - FOUND_LATELY, r.c.jobs_found > 0)
+        .group_by(r.c.source)
+    ))
     lines = []
     for source in enabled:
         name = SOURCE_NAMES.get(source, source)
@@ -77,6 +84,13 @@ def _source_lines(connection: Connection, now: datetime) -> list[str]:
             lines.append(f"• {name}: no run in the last 24 hours")
         elif runs[source].status == "failed":
             lines.append(f"• {name} failed: {(runs[source].error_message or '')[:200]}")
+        elif runs[source].jobs_found == 0 and source in found:
+            before = f"it found {found[source]} within the last {FOUND_LATELY.days} days"
+            lines.append(f"• {name} returned no listings ({before})")
+    # The CPNS/BUMN page watchers are not in the Settings list.
+    for source, run in runs.items():
+        if source.startswith("watch-") and run.status == "failed":
+            lines.append(f"• {source} failed: {(run.error_message or '')[:200]}")
     return lines
 
 
