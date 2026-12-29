@@ -5,7 +5,7 @@
 > Write for someone with zero context. Newest info at the top of each section.
 
 **Last updated:** 2026-12-29 · **By session:** S12 – GitHub PRs #1-#10 merged into this PC
-**Branch:** `main` · **Pushed:** no, only the M7 plan, merge and status commits are local · **Tree:** clean
+**Branch:** `main` · **Pushed:** yes, 2026-12-30 (M7 tasks 2-6) · **Tree:** clean
 
 ---
 
@@ -39,7 +39,7 @@
 **Tasks** (each ends with tests, lint, typecheck green):
 1. 🔨 **Two checks before building.** (b) ✅: from a Task Scheduler timer, `claude.exe` with those flags, `--model sonnet`, a `--json-schema` and `CLAUDE_CONFIG_DIR=~/.claude2` returned valid `structured_output` in about 2 s (`pythonw`, no window). (a) waits for the user. (a) Gmail: the user runs a throwaway Apps Script with the final permissions (`gmail.readonly`, external requests, a time trigger). (b) Claude: Task Scheduler runs one `claude -p` with `--safe-mode --tools "" --strict-mcp-config --no-session-persistence --permission-prompts none --output-format json --json-schema ...`, API-key variables removed from its environment. *Done when:* the timer runs by itself and Claude returns valid JSON on the Pro login. If Gmail is blocked, ask the user again; tasks 2-4 go on.
 2. ✅ (`190fd94`; up/down/up passed on Neon, reviewed) **Migration 0011 (risky, `/code-review`).** `ai_drafts` (job, status queued/running/done/failed, full job text, letter, CV suggestions, error, times); `email_suggestions` (unique Gmail message id, sender, subject, date, kind, application nullable, status; **no email bodies**). *Done when:* up/down/up passes on Neon, `test_schema` covers it, `drizzle-kit pull` committed.
-3. ✅ **Prompt builder** (`web/src/lib/ai-prompt.ts`, `listingPrompt` in `app/board/actions.ts`, `fullDescription` in `job-page.ts`). Replaces the draft worker. The `ai_drafts` table from 0011 is now unused: drop it in a later migration (needs the user's OK).
+3. ✅ **Prompt builder** (`web/src/lib/ai-prompt.ts`, `listingPrompt` in `app/board/actions.ts`, `fullDescription` in `job-page.ts`). Replaces the draft worker. The `ai_drafts` table from 0011 is now unused: the user chose to keep it (2026-12-30).
 4. ✅ **"Draft with AI" box** on the application page (a job must be saved first); the reply goes in the cover letter box. Checked in Edge, desktop and phone.
 5. ✅ (reviewed and fixed) **`POST /api/email` (risky, `/code-review`)** with its own `EMAIL_TOKEN`; add to the `proxy.ts` matcher exclusion. English and Indonesian rules (received, screening, assessment, interview, offer, rejected, unclear); match by company then title; several or none: the user picks; unclear and unmatched is dropped; same message twice adds nothing. *Done when:* rule and route tests pass on made-up emails.
 6. 🔨 (written and tested with a fake Gmail; the real run waits for the user, steps in `gmail/README.md`; it replaces the task 1 throwaway test) **Gmail script** `gmail/Code.gs`: hourly, searches recent job-like emails, posts only those; address and token in Script Properties. *Done when:* a real run posts a test email and a second adds nothing.
