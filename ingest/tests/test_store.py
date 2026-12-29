@@ -23,17 +23,38 @@ class FakeEngine:
         self.sql.append(str(statement.compile(dialect=postgresql.dialect())))
         return self
 
-    def scalars(self):
-        return self.inserted
+    def __iter__(self):
+        return iter(self.inserted)
 
 
 def test_add_new_jobs_returns_only_inserted_rows_once():
     first = normalize(raw_job(source="a"), {})
     twin = normalize(raw_job(source="b"), {})
     old = normalize(raw_job(company="Other"), {})
-    engine = FakeEngine(inserted=[first.dedupe_hash])
+    engine = FakeEngine(inserted=[(first.dedupe_hash, "a", None)])
     assert DbStore(engine).add_new_jobs([first, twin, old]) == [first]
-    assert "ON CONFLICT DO NOTHING" in engine.sql[0]
+    assert "ON CONFLICT DO NOTHING" in engine.sql[1]
+
+
+def test_a_repost_is_returned_instead_of_the_old_listing_beside_it():
+    still_up = normalize(raw_job(source="a", source_job_id="1"), {})
+    repost = normalize(raw_job(source="a", source_job_id="2"), {})
+    engine = FakeEngine(inserted=[(repost.dedupe_hash, "a", "2")])
+    assert DbStore(engine).add_new_jobs([still_up, repost]) == [repost]
+
+
+def test_an_old_row_makes_room_for_a_repost_before_the_insert():
+    engine = FakeEngine(inserted=[])
+    DbStore(engine).add_new_jobs([normalize(raw_job(source="a", source_job_id="2"), {})])
+    retire, insert = (" ".join(sql.split()) for sql in engine.sql)
+    assert insert.startswith("INSERT")
+    assert "SET dedupe_hash = jobs.dedupe_hash || ':' || jobs.id" in retire
+    assert "< now() - interval '30 days'" in retire
+    # Another board's copy, and a listing already stored, are not reposts.
+    assert "<= n.posted_at - interval '7 days'" in retire
+    assert "known.source_job_id = n.source_job_id" in retire
+    # A saved job stays on the board; only an untouched one leaves the feed.
+    assert "WHEN jobs.feed_status = 'new' THEN 'dismissed'" in retire
 
 
 def test_add_new_jobs_with_nothing_to_add_skips_the_database():
