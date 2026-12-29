@@ -95,7 +95,7 @@ describe("POST /api/clip/bulk", () => {
 
   it("sends a job listed twice on the page only once, with the date one of them has", async () => {
     const seen = mockDb(2);
-    const twin = { ...item(1), url: "https://id.jobstreet.com/job/99", location: "Jakarta Selatan", postedAt: "2026-12-20" };
+    const twin = { ...item(1), url: "https://id.jobstreet.com/job/99", location: "Jakarta (Hybrid)", postedAt: "2026-12-20" };
     const response = await bulk({ jobs: [item(1), twin, item(2)] });
     expect(await response.json()).toMatchObject({ received: 3, added: 2 });
     const hashes = seen[0].params.filter((p) => /^[0-9a-f]{64}$/.test(String(p)));

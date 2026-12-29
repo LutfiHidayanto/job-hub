@@ -36,8 +36,13 @@ function city(part: string): string {
 // A results card says "Bandung (Hybrid)", the job's own page just "Bandung".
 const WORK_MODE_SUFFIX = /\s*[([]\s*(?:hybrid|remote|on-?\s?site|wfo|wfh)\s*[)\]]\s*$/i;
 
+/** The place as hashed until December 2026: jobs saved by hand before then still carry it. */
+export function oldDedupePlace(track: string, location: string | null): string {
+  return track === "remote" ? "remote" : (location ?? "").replace(WORK_MODE_SUFFIX, "").trim();
+}
+
 export function dedupePlace(track: string, location: string | null): string {
   // Ingest hashes remote jobs with "remote" as the place.
-  if (track === "remote") return "remote";
-  return placeKey((location ?? "").replace(WORK_MODE_SUFFIX, "").trim());
+  const place = oldDedupePlace(track, location);
+  return track === "remote" ? place : placeKey(place);
 }

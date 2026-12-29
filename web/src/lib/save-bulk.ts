@@ -2,9 +2,8 @@ import { sql } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { jobs, searchPreferences } from "@/db/schema";
-import { dedupeHash } from "./dedupe";
+import { jobHash, storedHash } from "./job-hash";
 import { titleWanted } from "./keywords";
-import { dedupePlace } from "./place";
 import { parseQuickAddForm } from "./quick-add";
 
 export const MAX_BULK = 100;
@@ -56,14 +55,14 @@ export async function saveBulk(listed: Listed[]): Promise<{ added: number; updat
   // meets the same hash twice. The first one stays, unless only a later one has a date.
   const unique = new Map<string, Listed>();
   for (const job of listed) {
-    const hash = dedupeHash(job.company, job.title, dedupePlace(job.track, job.location));
+    const hash = jobHash(job);
     const known = unique.get(hash);
     if (!known || (!known.postedAt && job.postedAt)) unique.set(hash, job);
   }
   const rows = await getDb()
     .insert(jobs)
     .values(
-      [...unique].map(([hash, job]) => ({
+      [...unique.values()].map((job) => ({
         source: job.source,
         track: job.track,
         title: job.title,
@@ -71,7 +70,7 @@ export async function saveBulk(listed: Listed[]): Promise<{ added: number; updat
         location: job.location,
         applyUrl: job.applyUrl,
         postedAt: job.postedAt && `${job.postedAt}T00:00:00+07:00`,
-        dedupeHash: hash,
+        dedupeHash: storedHash(job),
         feedStatus: "new",
       })),
     )
