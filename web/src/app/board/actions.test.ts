@@ -47,6 +47,33 @@ describe("moveApplication events", () => {
     expect(statements[0].sql).toContain("'stage'");
     expect(statements[0].params).toEqual([5, 3, 5]);
     expect(statements[1].sql).toContain('update "applications"');
+    expect(statements[1].sql).toContain('"applied_at" = case');
+  });
+
+  it("records the event and the applied date when the stage changes in the form too", async () => {
+    token = createSession();
+    const db = drizzle.mock();
+    const statements: { sql: string; params: unknown[] }[] = [];
+    Object.assign(db, {
+      batch: async (queries: { toSQL?: () => (typeof statements)[number]; getQuery?: () => (typeof statements)[number] }[]) => {
+        statements.push(...queries.map((query) => (query.toSQL ?? query.getQuery)!.call(query)));
+      },
+    });
+    getDb.mockReturnValue(db as never);
+    const data = new FormData();
+    data.set("stageId", "5");
+    await expect(updateApplication(3, data)).rejects.toThrow("redirect /board");
+    expect(statements.map((s) => s.sql.split(" (")[0].slice(0, 25))).toEqual(['insert into "job_events"', 'update "applications" set']);
+    expect(statements[0].params).toEqual([5, 3, 5]);
+    expect(statements[1].sql).toContain('"applied_at" = case');
+
+    statements.length = 0;
+    data.set("appliedAt", "2026-12-01");
+    await expect(updateApplication(3, data)).rejects.toThrow("redirect /board");
+    // A date that differs from the stored one is kept as typed.
+    expect(statements[1].sql).toContain('"applied_at" is not distinct from');
+    expect(statements[1].params.filter((p) => p === "2026-12-01")).toHaveLength(2);
+    getDb.mockReset();
   });
 });
 

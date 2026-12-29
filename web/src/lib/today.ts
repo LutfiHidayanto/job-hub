@@ -7,7 +7,7 @@ import { applications, jobs, pipelineStages, searchPreferences } from "@/db/sche
 import { isBlockedCompany } from "./blocked";
 import { STRONG_MATCH } from "./feed";
 import { CLOSED_STAGES } from "./preferences";
-import { appliedStageId } from "./stages";
+import { appliedStageId, firstOpenStage } from "./stages";
 import { addDays } from "./dates";
 import { requireSession } from "./session";
 import { todayJakarta } from "./apply";
@@ -15,6 +15,11 @@ import { todayJakarta } from "./apply";
 export { addDays, daysBetween, deadlineTone, relativeDays } from "./dates";
 
 const LIMIT = 10;
+/** A full section may hide more, so it says "10+". */
+export function countLabel(shown: number): string {
+  return shown < LIMIT ? String(shown) : `${LIMIT}+`;
+}
+
 const DEADLINE_DAYS = 7;
 const FOLLOW_UP_DAYS = 14;
 const NEW_DAYS = 7;
@@ -22,6 +27,15 @@ const NEW_DAYS = 7;
 const STRONG_FETCH = 40;
 
 const open = notInArray(pipelineStages.name, CLOSED_STAGES);
+
+/** Undated, and in a stage before Applied: cards moved by hand used to get no applied date. */
+const notApplied = and(
+  isNull(applications.appliedAt),
+  // With no open stage before Applied (or no such stage), only the date can tell.
+  sql`coalesce(${pipelineStages.position} < nullif(
+    (select s.position from pipeline_stages s where s.id = ${appliedStageId}),
+    (select s.position from pipeline_stages s where s.id = ${firstOpenStage})), true)`,
+);
 
 /** The job's deadline as a Jakarta calendar date. */
 const jobDeadline = sql<string>`((${jobs.deadlineAt} at time zone 'Asia/Jakarta')::date)`;
@@ -39,7 +53,7 @@ export function deadlinesQuery(db: NeonHttpDatabase, today: string) {
     .where(
       and(
         open,
-        isNull(applications.appliedAt),
+        notApplied,
         sql`${deadline} between ${today} and ${addDays(today, DEADLINE_DAYS)}`,
       ),
     )
@@ -66,7 +80,7 @@ export function savedQuery(db: NeonHttpDatabase) {
     .from(applications)
     .innerJoin(jobs, eq(applications.jobId, jobs.id))
     .innerJoin(pipelineStages, eq(applications.stageId, pipelineStages.id))
-    .where(and(open, eq(jobs.feedStatus, "saved"), isNull(applications.appliedAt)))
+    .where(and(open, eq(jobs.feedStatus, "saved"), notApplied))
     .orderBy(asc(applications.updatedAt))
     .limit(LIMIT);
 }
@@ -80,7 +94,7 @@ export function strongNewQuery(db: NeonHttpDatabase, today: string) {
       and(
         eq(jobs.feedStatus, "new"),
         gte(jobs.matchScore, STRONG_MATCH),
-        gte(jobs.createdAt, sql`${addDays(today, -NEW_DAYS)}::date`),
+        gte(jobs.createdAt, sql`${addDays(today, -NEW_DAYS)}::timestamp at time zone 'Asia/Jakarta'`),
       ),
     )
     .orderBy(desc(jobs.matchScore))

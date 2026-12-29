@@ -29,7 +29,7 @@ describe("parseApplicationForm", () => {
       deadlineAt: "2026-12-31",
       nextActionDate: "2028-02-29",
       nextActionNote: "Send test",
-      stageNotes: "line 1\r\nline 2",
+      stageNotes: "line 1\nline 2",
       coverLetter: "Dear team,\nHello",
     });
   });
@@ -60,12 +60,12 @@ describe("parseApplicationForm", () => {
     expect(parsed.coverLetter).toHaveLength(10_000);
   });
 
-  it("counts a line break once, whether the browser posts LF or CRLF", () => {
+  it.each(["coverLetter", "stageNotes"] as const)("counts a line break in %s once, whether the browser posts LF or CRLF", (name) => {
     const letter = "line\r\n".repeat(3000) + "end";
-    const parsed = parseApplicationForm(form({ coverLetter: letter }));
-    expect(parsed.coverLetter).toBe(("line\n".repeat(3000) + "end").slice(0, 10_000));
-    expect(parsed.coverLetter).toHaveLength(10_000);
-    expect(parsed.coverLetter).not.toContain("\r");
+    const parsed = parseApplicationForm(form({ [name]: letter }));
+    expect(parsed[name]).toBe(("line\n".repeat(3000) + "end").slice(0, 10_000));
+    expect(parsed[name]).toHaveLength(10_000);
+    expect(parsed[name]).not.toContain("\r");
   });
 
   it.each(["", "0", "1.5", "x"])("refuses stage %j", (stageId) => {

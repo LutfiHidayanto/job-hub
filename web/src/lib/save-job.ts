@@ -17,7 +17,7 @@ export async function saveJob({
   const jobId = sql<number>`(select ${jobs.id} from ${jobs} where ${jobs.dedupeHash} = ${hash})`;
   const db = getDb();
   // neon-http has no transaction(), but a batch is one.
-  const [, , [application]] = await db.batch([
+  const [, , , [application]] = await db.batch([
     // A job already in the feed keeps its details and is marked saved.
     db
       .insert(jobs)
@@ -30,6 +30,10 @@ export async function saveJob({
         feedStatus: "saved",
       })
       .onConflictDoUpdate({ target: jobs.dedupeHash, set: { feedStatus: "saved" } }),
+    // Tells the recommender, once: a job that already has an application was saved before.
+    db.execute(
+      sql`insert into job_events (job_id, kind) select ${jobs.id}, 'save' from ${jobs} where ${jobs.dedupeHash} = ${hash} and not exists (select 1 from ${applications} where ${applications.jobId} = ${jobs.id})`,
+    ),
     db
       .insert(applications)
       .values({ jobId, stageId: firstOpenStage, deadlineAt: deadline })
