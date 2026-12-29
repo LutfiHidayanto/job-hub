@@ -70,8 +70,9 @@ describe("moveApplication events", () => {
     statements.length = 0;
     data.set("appliedAt", "2026-12-01");
     await expect(updateApplication(3, data)).rejects.toThrow("redirect /board");
-    expect(statements[1].sql).not.toContain("case");
-    expect(statements[1].params).toContain("2026-12-01");
+    // A date that differs from the stored one is kept as typed.
+    expect(statements[1].sql).toContain('"applied_at" is not distinct from');
+    expect(statements[1].params.filter((p) => p === "2026-12-01")).toHaveLength(2);
     getDb.mockReset();
   });
 });

@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 
 import { getDb } from "@/db";
-import { applications, jobEvents, jobs } from "@/db/schema";
+import { applications, jobs } from "@/db/schema";
 import { dedupeHash } from "./dedupe";
 import { dedupePlace } from "./place";
 import type { parseQuickAddForm } from "./quick-add";
@@ -32,7 +32,7 @@ export async function saveJob({
       .onConflictDoUpdate({ target: jobs.dedupeHash, set: { feedStatus: "saved" } }),
     // Tells the recommender, once: a job that already has an application was saved before.
     db.execute(
-      sql`insert into ${jobEvents} (job_id, kind) select ${jobs.id}, 'save' from ${jobs} where ${jobs.dedupeHash} = ${hash} and not exists (select 1 from ${applications} where ${applications.jobId} = ${jobs.id})`,
+      sql`insert into job_events (job_id, kind) select ${jobs.id}, 'save' from ${jobs} where ${jobs.dedupeHash} = ${hash} and not exists (select 1 from ${applications} where ${applications.jobId} = ${jobs.id})`,
     ),
     db
       .insert(applications)

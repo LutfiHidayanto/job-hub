@@ -68,7 +68,7 @@ describe("savedQuery", () => {
     expect(params).toEqual(expect.arrayContaining(["saved", "Rejected", "Ghosted"]));
     expect(sql).toContain('"updated_at" asc');
     // A card dragged past Applied before it was dated is not waiting for you.
-    expect(sql).toContain('"position" < (select');
+    expect(sql).toContain('"position" < nullif(');
   });
 });
 

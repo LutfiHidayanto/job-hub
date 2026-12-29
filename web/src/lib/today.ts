@@ -7,7 +7,7 @@ import { applications, jobs, pipelineStages, searchPreferences } from "@/db/sche
 import { isBlockedCompany } from "./blocked";
 import { STRONG_MATCH } from "./feed";
 import { CLOSED_STAGES } from "./preferences";
-import { appliedStageId } from "./stages";
+import { appliedStageId, firstOpenStage } from "./stages";
 import { addDays } from "./dates";
 import { requireSession } from "./session";
 import { todayJakarta } from "./apply";
@@ -31,7 +31,10 @@ const open = notInArray(pipelineStages.name, CLOSED_STAGES);
 /** Undated, and in a stage before Applied: cards moved by hand used to get no applied date. */
 const notApplied = and(
   isNull(applications.appliedAt),
-  sql`${pipelineStages.position} < (select s.position from pipeline_stages s where s.id = ${appliedStageId})`,
+  // With no open stage before Applied (or no such stage), only the date can tell.
+  sql`coalesce(${pipelineStages.position} < nullif(
+    (select s.position from pipeline_stages s where s.id = ${appliedStageId}),
+    (select s.position from pipeline_stages s where s.id = ${firstOpenStage})), true)`,
 );
 
 /** The job's deadline as a Jakarta calendar date. */

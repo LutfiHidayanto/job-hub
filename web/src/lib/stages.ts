@@ -13,9 +13,12 @@ export const firstOpenStage = sql`(select ${pipelineStages.id} from ${pipelineSt
  */
 export function appliedAfterMove(stageId: number, today: string) {
   const isApplied = sql`(select s.position >= (select position from pipeline_stages where id = ${appliedStageId}) from pipeline_stages s where s.id = ${stageId})`;
+  // A card already at Applied or further was sent on a day nobody wrote down, not today.
+  const wasApplied = sql`(select s.position >= (select position from pipeline_stages where id = ${appliedStageId}) from pipeline_stages s where s.id = ${applications.stageId})`;
   const isClosed = sql`exists (select 1 from pipeline_stages s where s.id = ${stageId} and ${inArray(sql`s.name`, CLOSED_STAGES)})`;
   return sql`case
     when ${applications.stageId} = ${stageId} or ${isClosed} then ${applications.appliedAt}
+    when ${isApplied} and ${wasApplied} then ${applications.appliedAt}
     when ${isApplied} then coalesce(${applications.appliedAt}, ${today}::date)
     else nullif(${applications.appliedAt}, ${today}::date) end`;
 }

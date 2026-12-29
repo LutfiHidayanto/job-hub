@@ -44,11 +44,11 @@ export async function updateApplication(id: number, data: FormData): Promise<voi
   checkId(id);
   const values = parseApplicationForm(data);
   const db = getDb();
-  // A date you typed wins. Left empty, only a move to another stage fills it in.
-  const appliedAt =
-    values.appliedAt ??
-    sql`case when ${applications.stageId} <> ${values.stageId} and ${applications.appliedAt} is null
-      then ${appliedAfterMove(values.stageId, todayJakarta())} end`;
+  // The form always posts the date. One you changed wins; one you left alone follows the stage.
+  const appliedAt = sql`case
+    when ${applications.stageId} <> ${values.stageId} and ${applications.appliedAt} is not distinct from ${values.appliedAt}::date
+    then ${appliedAfterMove(values.stageId, todayJakarta())}
+    else ${values.appliedAt}::date end`;
   await db.batch([
     stageEvent(db, id, values.stageId),
     db
