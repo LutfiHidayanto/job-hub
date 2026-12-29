@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-**M7: tasks 2-5 are done. Next: task 6 (Gmail script; post `{emails:[{messageId,from,subject,date,text}]}`, at most 50 per request, text cut to 5000, `Authorization: Bearer EMAIL_TOKEN`; needs `EMAIL_TOKEN`, 32+ characters, in Vercel). Task 1 still waits for the Gmail test.** Older open hand checks (M8: years of experience in Settings, Feed filters, `/insights`, "Best match" order, `Ingest` duration) and the items below still wait for the user.
+**M7: tasks 2-5 done, task 6 written. User: push, set `EMAIL_TOKEN` in Vercel, follow `gmail/README.md` (this also settles the task 1 Gmail check). Next for Claude: task 7 ("Email updates" on Today).** Older open hand checks (M8: years of experience in Settings, Feed filters, `/insights`, "Best match" order, `Ingest` duration) and the items below still wait for the user.
 
 0. **M7 task 1:** the Claude check passed; still waiting for the user's Gmail Apps Script test (tasks 2-4 go ahead without it).
 
@@ -42,7 +42,7 @@
 3. ✅ **Prompt builder** (`web/src/lib/ai-prompt.ts`, `listingPrompt` in `app/board/actions.ts`, `fullDescription` in `job-page.ts`). Replaces the draft worker. The `ai_drafts` table from 0011 is now unused: drop it in a later migration (needs the user's OK).
 4. ✅ **"Draft with AI" box** on the application page (a job must be saved first); the reply goes in the cover letter box. Checked in Edge, desktop and phone.
 5. ✅ (reviewed and fixed) **`POST /api/email` (risky, `/code-review`)** with its own `EMAIL_TOKEN`; add to the `proxy.ts` matcher exclusion. English and Indonesian rules (received, screening, assessment, interview, offer, rejected, unclear); match by company then title; several or none: the user picks; unclear and unmatched is dropped; same message twice adds nothing. *Done when:* rule and route tests pass on made-up emails.
-6. ⬜ **Gmail script** `gmail/Code.gs`: hourly, searches recent job-like emails, posts only those; address and token in Script Properties. *Done when:* a real run posts a test email and a second adds nothing.
+6. 🔨 (written and tested with a fake Gmail; the real run waits for the user, steps in `gmail/README.md`; it replaces the task 1 throwaway test) **Gmail script** `gmail/Code.gs`: hourly, searches recent job-like emails, posts only those; address and token in Script Properties. *Done when:* a real run posts a test email and a second adds nothing.
 7. ⬜ **"Email updates" on Today:** Accept, Ignore, or pick another stage; Accept writes the `stage` event like `moveApplication`; never suggest a backward move; a pending row whose application was deleted (`application_id` NULL) must offer pick or ignore. *Done when:* tests pass and it works in Edge.
 8. ⬜ **Finish:** real run of both flows, `/code-review` on the whole M7 diff, fix, `PROGRESS.md`.
 
