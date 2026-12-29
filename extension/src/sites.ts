@@ -48,25 +48,31 @@ const textOf = (node: Element | null, name: string) =>
     : node?.textContent;
 
 const UNIT_DAYS: [RegExp, number][] = [
-  [/^(menit|minute|jam|hour)/i, 0],
-  [/^(hari|day)/i, 1],
-  [/^(minggu|week)/i, 7],
-  [/^(bulan|month)/i, 30],
+  [/^(hari|d)/i, 1],
+  [/^(menit|minute|jam|h)/i, 0],
+  [/^(minggu|w)/i, 7],
+  [/^(bulan|mo)/i, 30],
+  [/^(tahun|y)/i, 365],
 ];
+
+// A count ("30+ days", "3d") or the Indonesian "se-" for one ("sehari", "seminggu").
+const AGE =
+  /(?:(\d+)\+?\s*|\bse)(menit|minute|jam|hour|hari|day|minggu|week|bulan|month|tahun|year|mo|[hdwy])s?\s*(?:yang\s+lalu|ago)/i;
 
 /** "Diposting 18 hari yang lalu" or "2 days ago" as a YYYY-MM-DD date, or "" when it isn't such a text. */
 export function postedFromText(text: string, now = new Date()): string {
-  const match = /(\d+)\s*(menit|minute|jam|hour|hari|day|minggu|week|bulan|month)s?\s*(?:yang\s+lalu|ago)/i.exec(text);
+  const match = AGE.exec(text);
   if (!match) return "";
-  const days = Number(match[1]) * (UNIT_DAYS.find(([unit]) => unit.test(match[2]))?.[1] ?? 0);
+  const days = Number(match[1] ?? 1) * (UNIT_DAYS.find(([unit]) => unit.test(match[2]))?.[1] ?? 0);
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 // The age line has no stable attribute on JobStreet, so it is found by its words.
-function postedOn(doc: Document, selector: string, now: Date): string {
+function postedOn(doc: Document, selector: string, now: Date, outside?: string): string {
   for (const node of doc.querySelectorAll(selector)) {
+    if (outside && node.closest(outside)) continue;
     const text = clean(node.textContent);
     if (text.length < 80) {
       const date = postedFromText(text, now);
@@ -80,7 +86,12 @@ function read(doc: Document, selectors: Selectors): Fields {
   const fields: Fields = {};
   for (const [name, list] of Object.entries(selectors) as [keyof Fields, string[]][]) {
     for (const selector of list) {
-      const text = clean(textOf(doc.querySelector(selector), name));
+      // LinkedIn shows pay among pills like "Remote": only one with a figure is a salary.
+      const node =
+        name === "salaryRaw"
+          ? (Array.from(doc.querySelectorAll(selector)).find((el) => /\d/.test(el.textContent ?? "")) ?? null)
+          : doc.querySelector(selector);
+      const text = clean(textOf(node, name));
       if (text) {
         fields[name] = name === "description" ? text.slice(0, 500) : text;
         break;
@@ -122,7 +133,7 @@ const withPosted = (fields: Fields, postedAt: string): Fields => (postedAt ? { .
 /** What the page's own markup gives for a known site, or nothing for any other address. */
 export function readSite(doc: Document, url: string, now = new Date()): Fields {
   const host = URL.parse(url)?.hostname.replace(/^www\./, "") ?? "";
-  if (isJobStreet(host)) return withPosted(read(doc, JOBSTREET), postedOn(doc, "span", now));
+  if (isJobStreet(host)) return withPosted(read(doc, JOBSTREET), postedOn(doc, "span", now, JOBSTREET_CARDS.card));
   if (isLinkedIn(host)) {
     return withPosted(read(doc, LINKEDIN), postedOn(doc, ".job-details-jobs-unified-top-card__primary-description-container span, .posted-time-ago__text", now));
   }
@@ -144,7 +155,8 @@ const JOBSTREET_CARDS: Cards = {
 const LINKEDIN_CARDS: Cards = {
   card: "li[data-occludable-job-id], .job-card-container, .base-card",
   link: 'a[href*="/jobs/view/"]',
-  title: [".job-card-list__title--link", ".job-card-list__title", ".base-search-card__title"],
+  // The link repeats its title for screen readers.
+  title: ['.job-card-list__title--link span[aria-hidden="true"]', ".job-card-list__title--link", ".job-card-list__title", ".base-search-card__title"],
   company: [".artdeco-entity-lockup__subtitle", ".base-search-card__subtitle"],
   location: [".job-card-container__metadata-wrapper li", ".artdeco-entity-lockup__caption", ".job-search-card__location"],
 };
