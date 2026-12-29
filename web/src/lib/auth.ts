@@ -6,7 +6,7 @@ export const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const warned = new Set<string>();
 
 // A missing or weak env var locks the app rather than falling back to a default.
-function setting(name: "APP_PASSWORD" | "SESSION_SECRET" | "EXTENSION_TOKEN", minLength: number): string | undefined {
+function setting(name: "APP_PASSWORD" | "SESSION_SECRET" | "EXTENSION_TOKEN" | "EMAIL_TOKEN", minLength: number): string | undefined {
   const value = process.env[name];
   if (value && value.length >= minLength) return value;
   // Once per problem, so a scanner hitting a route can't fill the logs.
@@ -39,7 +39,16 @@ export function checkPassword(password: string): boolean {
 
 /** The browser extension's `Authorization` header: `Bearer <EXTENSION_TOKEN>`. Unset or short token refuses all. */
 export function checkExtensionToken(header: string | null): boolean {
-  const expected = setting("EXTENSION_TOKEN", 32);
+  return checkBearer("EXTENSION_TOKEN", header);
+}
+
+/** The Gmail script's header, with its own token so either one can be replaced alone. */
+export function checkEmailToken(header: string | null): boolean {
+  return checkBearer("EMAIL_TOKEN", header);
+}
+
+function checkBearer(name: string, header: string | null): boolean {
+  const expected = setting(name, 32);
   if (!expected || !header?.startsWith("Bearer ")) return false;
   return sameString(header.slice("Bearer ".length), expected);
 }

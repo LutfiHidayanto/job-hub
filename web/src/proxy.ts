@@ -10,6 +10,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // /api/clip checks its own bearer token: the extension has no session cookie.
-  matcher: ["/((?!login$|api/clip(?:/bulk)?$|_next/static/|_next/image$|favicon\\.ico$).*)"],
+  // /api/clip and /api/email check their own bearer tokens: their callers have no session cookie.
+  matcher: ["/((?!login$|api/clip(?:/bulk)?$|api/email$|_next/static/|_next/image$|favicon\\.ico$).*)"],
 };
