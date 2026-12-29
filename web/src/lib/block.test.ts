@@ -13,6 +13,10 @@ describe("addBlockedCompany", () => {
     expect(sql).toContain("not");
     expect(params).toContain(7);
   });
+
+  it("marks the settings as changed, so an open Settings page can't save the old list back", () => {
+    expect(sql).toContain('"updated_at" = now()');
+  });
 });
 
 describe("entriesToDrop", () => {
