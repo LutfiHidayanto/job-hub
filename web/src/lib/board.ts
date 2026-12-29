@@ -47,6 +47,7 @@ export async function getApplication(id: number) {
       ...jobColumns,
       track: jobs.track,
       matchReasons: jobs.matchReasons,
+      snippet: jobs.descriptionSnippet,
     })
     .from(applications)
     .innerJoin(jobs, eq(applications.jobId, jobs.id))

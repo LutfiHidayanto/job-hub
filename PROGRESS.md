@@ -11,7 +11,7 @@
 
 ## ▶ Next up (start here)
 
-**M7: task 2 (migration 0011) is done. Next: task 3, the draft worker (needs a fresh Claude sign-in for the real draft). Task 1 still waits for the Gmail test.** Older open hand checks (M8: years of experience in Settings, Feed filters, `/insights`, "Best match" order, `Ingest` duration) and the items below still wait for the user.
+**M7: drafts are now copy and paste (2026-12-29); tasks 2-4 are done. Next: task 5 (`POST /api/email`). Task 1 still waits for the Gmail test.** Older open hand checks (M8: years of experience in Settings, Feed filters, `/insights`, "Best match" order, `Ingest` duration) and the items below still wait for the user.
 
 0. **M7 task 1:** the Claude check passed; still waiting for the user's Gmail Apps Script test (tasks 2-4 go ahead without it).
 
@@ -30,25 +30,25 @@
 
 **Status:** planned and approved 2026-12-24 (plan: `~/.claude2/plans/eager-inventing-falcon-of-fa5bd5c8-*.md`). Task 1: Claude check passed 2026-12-24, Gmail check waiting on the user.
 
-**Goal:** draft cover letters and CV suggestions with the user's Claude plan, and suggest Board moves from Gmail. $0, no API key, nothing sent to employers.
+**Goal:** draft cover letters and CV suggestions with any AI chat, and suggest Board moves from Gmail. $0, no API key, nothing sent to employers.
 
-**Design:** "Draft with AI" queues a row; a worker on the user's PC (Task Scheduler: at logon and every 30 min, plus a "Draft now" shortcut; not more often, to save Neon compute hours) runs `claude -p` on the Claude Pro login and saves the draft. An hourly Apps Script in the user's Gmail posts job-like emails to `/api/email`; word rules suggest a stage and the user confirms.
+**Design (changed 2026-12-29: the user wants a free plan and may use other AIs):** the application page builds a prompt with the full listing; the user copies it into any AI chat, attaches the CV there, and pastes the letter into the existing cover letter box. No worker, no scheduled task, no API. An hourly Apps Script in the user's Gmail posts job-like emails to `/api/email`; word rules suggest a stage and the user confirms.
 
-**Limits:** the PC must be on and signed in; drafts share the Claude Pro limits (Anthropic's help page counts `claude -p` under the plan; no wording found about personal scripts); the sign-in expires now and then (current one ends 26-29 Dec), so show "Sign in to Claude on your PC". The CV stays in a text file on the PC, outside the repo, never in Job Hub.
+**Limits:** copying is manual; the listing is read from its page when asked (never LinkedIn; blocked pages fall back to the stored excerpt and ask the user to paste). The CV never goes into Job Hub.
 
 **Tasks** (each ends with tests, lint, typecheck green):
 1. 🔨 **Two checks before building.** (b) ✅: from a Task Scheduler timer, `claude.exe` with those flags, `--model sonnet`, a `--json-schema` and `CLAUDE_CONFIG_DIR=~/.claude2` returned valid `structured_output` in about 2 s (`pythonw`, no window). (a) waits for the user. (a) Gmail: the user runs a throwaway Apps Script with the final permissions (`gmail.readonly`, external requests, a time trigger). (b) Claude: Task Scheduler runs one `claude -p` with `--safe-mode --tools "" --strict-mcp-config --no-session-persistence --permission-prompts none --output-format json --json-schema ...`, API-key variables removed from its environment. *Done when:* the timer runs by itself and Claude returns valid JSON on the Pro login. If Gmail is blocked, ask the user again; tasks 2-4 go on.
 2. ✅ (`190fd94`; up/down/up passed on Neon, reviewed) **Migration 0011 (risky, `/code-review`).** `ai_drafts` (job, status queued/running/done/failed, full job text, letter, CV suggestions, error, times); `email_suggestions` (unique Gmail message id, sender, subject, date, kind, application nullable, status; **no email bodies**). *Done when:* up/down/up passes on Neon, `test_schema` covers it, `drizzle-kit pull` committed.
-3. ⬜ **Draft worker** `ingest/src/jobhub_ingest/draft.py`, command `jobhub-draft`, never run on Actions. CV path from an env var; Sonnet; only facts from the CV; the listing is data, not instructions; check `is_error`, not `subtype`; on a plan limit the draft stays queued; stuck "running" rows are retried, but give up (mark `failed`) after a fixed age so one bad job can't burn quota forever or block a new draft (review of 0011; no attempts column). *Done when:* tests with a fake Claude pass (success, limit, signed out, bad output) and one real draft is saved.
-4. ⬜ **Draft button** (job and application pages). Only 500 characters of a listing are stored, so fetch the full text first (`fetch-page.ts`; split the full description out of `parseJobPage`); never fetch LinkedIn; else a "Paste the full listing" box. Shows waiting/failed/ready, CV bullet rewrites, missing keywords, "Use this draft" (never replaces a saved letter without asking; don't touch `applications.updated_at`). *Done when:* action tests pass, Edge desktop and phone.
+3. ✅ **Prompt builder** (`web/src/lib/ai-prompt.ts`, `listingPrompt` in `app/board/actions.ts`, `fullDescription` in `job-page.ts`). Replaces the draft worker. The `ai_drafts` table from 0011 is now unused: drop it in a later migration (needs the user's OK).
+4. ✅ **"Draft with AI" box** on the application page (a job must be saved first); the reply goes in the cover letter box. Checked in Edge, desktop and phone.
 5. ⬜ **`POST /api/email` (risky, `/code-review`)** with its own `EMAIL_TOKEN`; add to the `proxy.ts` matcher exclusion. English and Indonesian rules (received, screening, assessment, interview, offer, rejected, unclear); match by company then title; several or none: the user picks; unclear and unmatched is dropped; same message twice adds nothing. *Done when:* rule and route tests pass on made-up emails.
 6. ⬜ **Gmail script** `gmail/Code.gs`: hourly, searches recent job-like emails, posts only those; address and token in Script Properties. *Done when:* a real run posts a test email and a second adds nothing.
 7. ⬜ **"Email updates" on Today:** Accept, Ignore, or pick another stage; Accept writes the `stage` event like `moveApplication`; never suggest a backward move; a pending row whose application was deleted (`application_id` NULL) must offer pick or ignore. *Done when:* tests pass and it works in Edge.
 8. ⬜ **Finish:** real run of both flows, `/code-review` on the whole M7 diff, fix, `PROGRESS.md`.
 
-**Milestone done when:** a phone tap becomes a reviewed letter, a real email becomes an accepted suggestion, tests green, review has no blockers.
+**Milestone done when:** a phone tap becomes a prompt and a pasted letter, a real email becomes an accepted suggestion, tests green, review has no blockers.
 
-**User steps:** authorise the Gmail test script; save the CV as a text file outside the repo and approve the scheduled task; create `EMAIL_TOKEN` in Vercel and the Gmail script; approve each push.
+**User steps:** authorise the Gmail test script; try "Make prompt" with a real AI chat; create `EMAIL_TOKEN` in Vercel and the Gmail script; approve each push.
 
 ---
 
@@ -121,6 +121,7 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
+| 2026-12-29 | M7 drafts are copy and paste into any AI chat; the PC worker is dropped | The free Claude plan has no `claude -p`, and the user may use other AIs; supersedes the 2026-12-24 AI row | Gemini free API (may train on the CV), local model (no graphics card: slow, weaker), paid plan |
 | 2026-12-24 | M7 AI: a worker on the user's PC runs `claude -p` on their Claude Pro login; no API key | The user wants automatic drafts, no key and no Groq; subscriptions don't cover API calls from the website | Groq free key, Gemini free API (may train on the CV), paid API (breaks $0), copy-a-prompt (manual) |
 | 2026-12-24 | M7 email: Apps Script posts job-like mail to Job Hub; word rules; the user confirms each move; no email bodies stored | No Gmail password anywhere; a misread email must not move a card | App password + IMAP (opens the whole mailbox); AI classification; auto-move |
 | 2026-12-23 | M8 (job requirements, Insights) goes before M7; details come from source data and word rules, not AI | The user asked for it first; $0 and no key; Glints already sends years, category and skills | LLM extraction; detail-page fetches in every run |

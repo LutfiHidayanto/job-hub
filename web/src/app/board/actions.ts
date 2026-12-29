@@ -6,8 +6,12 @@ import { redirect } from "next/navigation";
 
 import { getDb } from "@/db";
 import { applications, jobEvents, pipelineStages } from "@/db/schema";
+import { aiPrompt } from "@/lib/ai-prompt";
 import { checkId, parseApplicationForm } from "@/lib/application";
 import { todayJakarta } from "@/lib/apply";
+import { getApplication } from "@/lib/board";
+import { fetchPage } from "@/lib/fetch-page";
+import { fullDescription } from "@/lib/job-page";
 import { requireSession } from "@/lib/session";
 import { appliedAfterMove } from "@/lib/stages";
 
@@ -37,6 +41,27 @@ export async function moveApplication(id: number, stageId: number): Promise<void
       .where(eq(applications.id, id)),
   ]);
   refresh();
+}
+
+/** The whole listing is not stored, so read its page. LinkedIn is never fetched. */
+async function readListing(address: string): Promise<string> {
+  const host = URL.parse(address)?.hostname ?? "";
+  if (/(^|\.)linkedin\.com\.?$/i.test(host)) return "";
+  try {
+    return fullDescription(await fetchPage(address));
+  } catch {
+    return "";
+  }
+}
+
+/** `full` is false when only the stored excerpt (or nothing) could be used. */
+export async function listingPrompt(id: number): Promise<{ prompt: string; full: boolean }> {
+  await requireSession();
+  checkId(id);
+  const application = await getApplication(id);
+  if (!application) throw new Error("No such application");
+  const listing = await readListing(application.applyUrl);
+  return { prompt: aiPrompt(application, listing || (application.snippet ?? "")), full: listing !== "" };
 }
 
 export async function updateApplication(id: number, data: FormData): Promise<void> {

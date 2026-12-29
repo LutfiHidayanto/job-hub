@@ -108,12 +108,21 @@ function salary(value: unknown): string {
   return clean(`${text(base.currency)} ${range}${period ? ` / ${period}` : ""}`);
 }
 
+// Descriptions are HTML, often with the tags themselves escaped.
+function plain(value: unknown): string {
+  const html = decode(String(value ?? ""));
+  return clean(decode(html.replace(/<\/?(p|br|li|ul|ol|div|h\d)\b[^>]*>/gi, " ").replace(/<[^>]*>/g, "")));
+}
+
+/** The whole listing text, or "" when the page only offers a summary. */
+export function fullDescription(html: string): string {
+  return plain(postingFrom(html).description);
+}
+
 export function parseJobPage(html: string): JobDraft {
   const posting = postingFrom(html);
   const meta = metaTags(html);
   const organization = first(posting.hiringOrganization);
-  // Descriptions are HTML, often with the tags themselves escaped.
-  const description = decode(String(posting.description ?? meta["og:description"] ?? ""));
 
   return {
     title:
@@ -124,6 +133,6 @@ export function parseJobPage(html: string): JobDraft {
     salaryRaw: salary(posting.baseSalary),
     postedAt: date(posting.datePosted),
     deadline: date(posting.validThrough),
-    description: clean(decode(description.replace(/<\/?(p|br|li|ul|ol|div|h\d)\b[^>]*>/gi, " ").replace(/<[^>]*>/g, ""))).slice(0, 500),
+    description: plain(posting.description ?? meta["og:description"]).slice(0, 500),
   };
 }

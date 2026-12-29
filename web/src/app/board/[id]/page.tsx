@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { AiPromptBox } from "@/components/ai-prompt-box";
 import { CopyButton } from "@/components/copy-button";
 import { CoverLetterBox } from "@/components/cover-letter-box";
 import { PageShell } from "@/components/page-shell";
@@ -71,6 +72,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           </Link>
         </div>
       )}
+      <AiPromptBox applicationId={application.id} />
       {/* The key drops old field values when a saved application is opened again. */}
       <form
         key={application.updatedAt}
