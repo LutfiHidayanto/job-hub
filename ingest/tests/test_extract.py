@@ -202,3 +202,82 @@ def test_ai_developers_are_ai_jobs(title):
 )
 def test_capitalised_english_words_are_not_skills(text):
     assert find_skills(text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Pengalaman kerja minimal 1 (satu) tahun di bidang IT", (1, None)),
+        ("Minimum 5 (five) years of experience", (5, None)),
+        ("between 2 and 4 years of experience", (2, 4)),
+        ("Pengalaman antara 2 dan 4 tahun", (2, 4)),
+        ("three to five years of experience", (3, 5)),
+        ("1 atau 2 tahun pengalaman", (1, 2)),
+        ("2 or more years of experience", (2, None)),
+        ("Pengalaman 3 s.d. 5 tahun", (3, 5)),
+        ("3 yrs. experience in Java", (3, None)),
+        # Two separate numbers, not a range.
+        ("Experience with Java 8 and 3 years of Spring", (3, None)),
+        ("Python 3 and 5 years of experience", (5, None)),
+        ("Pengalaman < 2 tahun", (0, 2)),
+        # Not experience asked of the reader.
+        ("With over 12 years of experience, Acme is a leading fintech", (None, None)),
+        ("With over 5 years of experience, you are ready to lead", (5, None)),
+        ("Bachelor's (4 year degree) or equivalent experience", (None, None)),
+        ("Minimum 1 year contract", (None, None)),
+    ],
+)
+def test_find_years_in_common_wordings(text, expected):
+    assert find_years(text) == expected
+
+
+def test_an_escaped_less_than_does_not_swallow_the_text_after_it():
+    html = (
+        "<ul><li>API latency &lt; 100ms</li><li>Minimum 3 years of experience</li>"
+        "<li>Python, Django</li></ul><p>Nice: <b>Docker</b></p>"
+    )
+    found = extract("Backend Developer", html)
+    assert found["min_years"] == 3
+    assert {"Python", "Django", "Docker"} <= set(found["skills"])
+
+
+@pytest.mark.parametrize("place", ["West Java", "East Java", "Central Java"])
+def test_a_java_province_is_not_the_language(place):
+    assert find_skills(f"Location: Bandung, {place}, Indonesia") == []
+    assert category(f"Sales Executive - {place}") == "other"
+    assert find_skills(f"Java developer in {place}") == ["Java"]
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("ReactJS Developer", "frontend"),
+        ("Vue.js Developer", "frontend"),
+        ("AngularJS Developer", "frontend"),
+        ("ASP.NET Developer", "backend"),
+        ("VB.NET Programmer", "backend"),
+        ("Go Developer", "backend"),
+        ("Go To Market Manager", "other"),
+        ("Data Entry Operator", "other"),
+    ],
+)
+def test_category_from_joined_framework_names(title, expected):
+    assert category(title) == expected
+
+
+def test_go_in_a_job_title_is_the_language():
+    assert find_skills("Go Developer") == ["Go"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("This is not an entry-level role. 5+ years of experience required.", False),
+        ("5+ years of experience. You will mentor new grads and interns.", False),
+        ("Fresh graduates need not apply", False),
+        ("Tidak diperuntukkan bagi fresh graduate", False),
+        ("We offer mentoring for fresh graduates", True),
+    ],
+)
+def test_fresh_graduates_turned_away_or_only_mentioned(text, expected):
+    assert extract("Developer", text)["fresh_grad"] is expected
