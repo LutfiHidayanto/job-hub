@@ -41,3 +41,17 @@ def test_a_title_without_a_company_only_fails_that_item():
     with pytest.raises(ValueError):
         first()
     assert second().company == "Acme"
+
+
+@pytest.mark.parametrize("broken", [httpx.Response(503), httpx.Response(200, content=b"<rss>")])
+def test_one_broken_category_does_not_lose_the_others(broken):
+    def flaky(request):
+        name = request.url.path.split("remote-")[1]
+        if name.startswith(CATEGORIES[0]):
+            return broken
+        return feed(ITEM.format(title="Acme: Developer", slug=name))(request)
+
+    items = iter(SOURCE.fetch(client(flaky)))
+    assert len([next(items) for _ in CATEGORIES[1:]]) == len(CATEGORIES) - 1
+    with pytest.raises((httpx.HTTPStatusError, SyntaxError)):
+        next(items)

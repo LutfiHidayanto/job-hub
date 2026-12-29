@@ -7,6 +7,7 @@ A page seen for the first time is only stored.
 
 import hashlib
 import logging
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
@@ -75,9 +76,14 @@ def extract_text(html: str, selector: str | None = None) -> str:
 
 
 def changed_lines(old: str, new: str) -> list[str]:
-    """Lines that are in the new text and were not in the old one."""
-    known = set(old.splitlines())
-    return [line for line in new.splitlines() if line not in known]
+    """Lines the new text has more often than the old one, so a second "Dibuka" counts."""
+    extra = Counter(new.splitlines()) - Counter(old.splitlines())
+    lines = []
+    for line in reversed(new.splitlines()):
+        if extra[line] > 0:
+            extra[line] -= 1
+            lines.append(line)
+    return lines[::-1]
 
 
 def check(client: httpx.Client, store: Store, watch: Watch) -> Change | None:
@@ -91,6 +97,9 @@ def check(client: httpx.Client, store: Store, watch: Watch) -> Change | None:
     text = extract_text(response.text, watch.selector)
     content_hash = hashlib.sha256(text.encode()).hexdigest()
     before = store.get_snapshot(watch.url)
+    if not text and before and before[1]:
+        # Storing it would report the whole page as new once it is back.
+        raise ValueError("the page came back empty")
     if before and before[0] == content_hash:
         store.save_snapshot(watch, content_hash, text, changed=False)
         return None

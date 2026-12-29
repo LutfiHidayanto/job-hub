@@ -154,3 +154,19 @@ def test_a_change_that_could_not_be_sent_is_found_again_next_run():
     assert again.new_lines == change.new_lines == ["new"]
     commit(store, [again])
     assert run_watches(site(html("a", "new")), store, [PAGE]) == []
+
+
+def test_a_repeated_label_that_appears_once_more_is_news():
+    # BNI opens, but "Dibuka" was already on the page for PLN.
+    before = "PLN\nDibuka\nBNI\nDitutup"
+    assert changed_lines(before, "PLN\nDibuka\nBNI\nDibuka") == ["Dibuka"]
+    assert changed_lines(before, "BNI\nDitutup\nPLN\nDibuka") == []
+
+
+def test_an_empty_page_fails_and_keeps_what_was_known():
+    store = Store()
+    http = site(html("Periode 1"), "<div id='root'></div>", html("Periode 1"))
+    for _ in range(3):
+        assert run_watches(http, store, [PAGE]) == []
+    assert [r.status for r in store.runs] == ["success", "failed", "success"]
+    assert store.snapshots[PAGE.url][1] == "Periode 1"
