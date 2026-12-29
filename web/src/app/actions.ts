@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, exists, inArray, isNull, notExists, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, isNull, ne, notExists, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 
 import { getDb } from "@/db";
@@ -19,6 +19,10 @@ export async function saveJob(jobId: number): Promise<void> {
   const db = getDb();
   // neon-http has no transaction(), but a batch is one.
   await db.batch([
+    // The event goes first, while the status is still the old one, so a double press adds one event.
+    db.execute(
+      sql`insert into ${jobEvents} (job_id, kind) select ${jobs.id}, 'save' from ${jobs} where ${and(eq(jobs.id, jobId), ne(jobs.feedStatus, "saved"))}`,
+    ),
     db.update(jobs).set({ feedStatus: "saved" }).where(eq(jobs.id, jobId)),
     db
       .insert(applications)
@@ -27,7 +31,6 @@ export async function saveJob(jobId: number): Promise<void> {
         stageId: firstOpenStage,
       })
       .onConflictDoNothing({ target: applications.jobId }),
-    db.insert(jobEvents).values({ jobId, kind: "save" }),
   ]);
   refresh();
 }

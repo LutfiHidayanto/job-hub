@@ -33,9 +33,9 @@ function clip(body: unknown, authorization: string | null = `Bearer ${TOKEN}`) {
 function mockDb(statements: { sql: string; params: unknown[] }[] = []) {
   const db = drizzle.mock();
   Object.assign(db, {
-    batch: async (queries: { toSQL: () => (typeof statements)[number] }[]) => {
-      statements.push(...queries.map((query) => query.toSQL()));
-      return [[], [], [{ id: 7 }]];
+    batch: async (queries: { toSQL?: () => (typeof statements)[number]; getQuery?: () => (typeof statements)[number] }[]) => {
+      statements.push(...queries.map((query) => (query.toSQL ?? query.getQuery)!.call(query)));
+      return [[], [], [], [{ id: 7 }]];
     },
   });
   getDb.mockReturnValue(db as never);
@@ -100,10 +100,10 @@ describe("POST /api/clip", () => {
     const statements = mockDb();
     await clip(job);
     await clip(job);
-    expect(statements).toHaveLength(6);
+    expect(statements).toHaveLength(8);
     // Same hash both times, and the insert resolves a clash instead of adding a row.
-    expect(statements[0].params).toEqual(statements[3].params);
+    expect(statements[0].params).toEqual(statements[4].params);
     expect(statements[0].sql).toContain("on conflict");
-    expect(statements[1].sql).toContain("on conflict");
+    expect(statements[2].sql).toContain("on conflict");
   });
 });

@@ -47,16 +47,19 @@ describe("addJob", () => {
     const db = drizzle.mock();
     let statements: { sql: string; params: unknown[] }[] = [];
     Object.assign(db, {
-      batch: async (queries: { toSQL: () => (typeof statements)[number] }[]) => {
-        statements = queries.map((query) => query.toSQL());
-        return [[], [], [{ id: 7 }]];
+      batch: async (queries: { toSQL?: () => (typeof statements)[number]; getQuery?: () => (typeof statements)[number] }[]) => {
+        statements = queries.map((query) => (query.toSQL ?? query.getQuery)!.call(query));
+        return [[], [], [], [{ id: 7 }]];
       },
     });
     getDb.mockReturnValueOnce(db as never);
     await expect(addJob(form())).rejects.toThrow("redirect /board/7");
     expect(statements[0].sql).toContain('on conflict ("dedupe_hash") do update');
-    expect(statements[1].params).toEqual(expect.arrayContaining(["Rejected", "Ghosted"]));
+    // The recommender hears of it once, before the application exists.
+    expect(statements[1].sql).toContain("'save'");
+    expect(statements[1].sql).toContain("not exists");
+    expect(statements[2].params).toEqual(expect.arrayContaining(["Rejected", "Ghosted"]));
     // An application that exists keeps its own deadline, or takes the new one.
-    expect(statements[1].sql).toContain("coalesce");
+    expect(statements[2].sql).toContain("coalesce");
   });
 });

@@ -22,7 +22,10 @@ export function JobLink({
       className={className}
       data-act="open"
       onClick={() => reportOpen(jobId)}
-      onAuxClick={() => reportOpen(jobId)}
+      // Fires for the right button too, which only opens a menu.
+      onAuxClick={(event) => {
+        if (event.button === 1) reportOpen(jobId);
+      }}
     >
       {children}
     </a>

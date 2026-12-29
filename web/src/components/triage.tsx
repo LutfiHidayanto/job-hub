@@ -153,7 +153,8 @@ export function UndoToast() {
       if (done.kind === "apply") await undoApply(done.jobId, done.result.movedTo, done.result.previous, done.result.eventIds);
       else if (done.kind === "save") await undoSave(done.jobId);
       else await undoDismiss(done.jobId);
-      setDone(null);
+      // Another job may have been saved or dismissed meanwhile; its toast stays.
+      setDone((now) => (now === done ? null : now));
     } catch {
       setFailed(true);
       timer.current = setTimeout(() => setFailed(false), UNDO_SECONDS * 1000);

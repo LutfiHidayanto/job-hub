@@ -43,8 +43,8 @@ describe("saveJob", () => {
     });
     getDb.mockReturnValueOnce(db as never);
     await saveJob(1);
-    expect(statements[1].sql).toContain("not in");
-    expect(statements[1].params).toEqual(expect.arrayContaining(["Rejected", "Ghosted"]));
+    expect(statements[2].sql).toContain("not in");
+    expect(statements[2].params).toEqual(expect.arrayContaining(["Rejected", "Ghosted"]));
   });
 });
 
@@ -62,13 +62,17 @@ function mockBatch() {
 }
 
 describe("feedback events", () => {
-  it("saving records a save event in the same batch", async () => {
+  it("saving records a save event in the same batch, only for a job that is not saved yet", async () => {
     token = createSession();
     const statements = mockBatch();
     await saveJob(7);
     expect(statements).toHaveLength(3);
-    expect(statements[2].sql).toContain('insert into "job_events"');
-    expect(statements[2].params).toEqual(expect.arrayContaining([7, "save"]));
+    // Before the status changes, so pressing Save twice records one event.
+    expect(statements[0].sql).toContain('insert into "job_events"');
+    expect(statements[0].sql).toContain("'save'");
+    expect(statements[0].sql).toContain('"feed_status" <> $');
+    expect(statements[0].params).toEqual([7, "saved"]);
+    expect(statements[1].sql).toContain('update "jobs"');
   });
 
   it("dismissing records an event only for a job that was still new, before the status changes", async () => {
