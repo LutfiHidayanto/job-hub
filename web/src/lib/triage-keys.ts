@@ -44,8 +44,8 @@ export function keyAction(event: {
   if (!action) return null;
   const tag = event.target?.tagName?.toUpperCase();
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable) return null;
-  // Enter on a focused link or button already does its own thing.
-  if (action === "detail" && (tag === "A" || tag === "BUTTON")) return null;
+  // Enter on a focused link, button or menu already does its own thing.
+  if (action === "detail" && (tag === "A" || tag === "BUTTON" || tag === "SUMMARY")) return null;
   return action;
 }
 

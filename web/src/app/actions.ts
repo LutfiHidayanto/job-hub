@@ -132,7 +132,10 @@ export async function unblockCompany(jobId: number): Promise<void> {
     if (drop.size) {
       await db
         .update(searchPreferences)
-        .set({ blockedCompanies: preferences.blocked.filter((entry) => !drop.has(entry)) })
+        .set({
+          blockedCompanies: preferences.blocked.filter((entry) => !drop.has(entry)),
+          updatedAt: sql`now()`,
+        })
         .where(eq(searchPreferences.id, preferences.id));
     }
   }

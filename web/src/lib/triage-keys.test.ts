@@ -39,9 +39,10 @@ describe("keyAction", () => {
     expect(keyAction({ key: "d", target: { tagName: "DIV", isContentEditable: true } })).toBeNull();
   });
 
-  it("leaves Enter to a focused link or button", () => {
+  it("leaves Enter to a focused link, button or menu", () => {
     expect(keyAction({ key: "Enter", target: { tagName: "A" } })).toBeNull();
     expect(keyAction({ key: "Enter", target: { tagName: "BUTTON" } })).toBeNull();
+    expect(keyAction({ key: "Enter", target: { tagName: "SUMMARY" } })).toBeNull();
     expect(keyAction({ key: "j", target: { tagName: "BUTTON" } })).toBe("next");
   });
 

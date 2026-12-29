@@ -24,6 +24,9 @@ export const SOURCE_NAMES: Record<string, string> = {
   linkedin: "LinkedIn",
 };
 
+/** Every board a job can come from: the scraped ones plus those only the extension saves from. */
+export const FEED_SOURCES: Record<string, string> = { ...SOURCE_NAMES, jobstreet: "JobStreet" };
+
 /** Where a remote job can be worked from; the choices in Settings. */
 export const REGIONS: Record<string, string> = { global: "Global", apac: "APAC", id: "Indonesia" };
 
@@ -122,7 +125,7 @@ export function parseFilters(params: SearchParams): FeedFilters {
   return {
     tab: TABS.some((t) => t.value === tab) ? tab : "",
     q: read("q").slice(0, 100),
-    source: known("source", SOURCE_NAMES),
+    source: known("source", FEED_SOURCES),
     region: known("region", FEED_REGIONS),
     level: known("level", LEVELS),
     sort: known("sort", SORTS),

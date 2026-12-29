@@ -17,7 +17,7 @@ import { startTransition, useId, useOptimistic } from "react";
 import { OriginalLink } from "@/components/original-link";
 import { Pill } from "@/components/pill";
 import type { Card, Stage } from "@/lib/board";
-import { formatDate, SOURCE_NAMES } from "@/lib/feed";
+import { formatDate, FEED_SOURCES } from "@/lib/feed";
 import { daysBetween, deadlineTone, relativeDays } from "@/lib/dates";
 
 import { moveApplication } from "./actions";
@@ -119,7 +119,7 @@ function CardItem({ card, today }: { card: Card; today: string }) {
         )}
         {card.nextActionNote && <div className="mt-1 truncate text-xs text-muted-foreground">{card.nextActionNote}</div>}
         <div className="mt-1 text-xs text-muted-foreground">
-          via <OriginalLink href={card.applyUrl}>{SOURCE_NAMES[card.source] ?? card.source}</OriginalLink>
+          via <OriginalLink href={card.applyUrl}>{FEED_SOURCES[card.source] ?? card.source}</OriginalLink>
         </div>
       </div>
     </article>

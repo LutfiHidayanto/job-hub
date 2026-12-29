@@ -173,8 +173,8 @@ async function Content({ searchParams }: { searchParams: Promise<SearchParams> }
             title="Typical salary per month"
             note="Median of jobs that show a salary; groups under 3 jobs are hidden."
           >
-            <Salary title="Indonesian jobs" rows={data.salary.local} href={(category) => feed({ category })} />
-            <Salary title="Remote boards" rows={data.salary.remote} href={(category) => feed({ category })} />
+            <Salary title="Indonesian jobs" rows={data.salary.local} href={(category) => feed({ category, pay: "yes" })} />
+            <Salary title="Remote boards" rows={data.salary.remote} href={(category) => feed({ category, tab: "remote", pay: "yes" })} />
           </Chart>
         </div>
       )}

@@ -1,4 +1,5 @@
-import { desc } from "drizzle-orm";
+import { desc, notLike } from "drizzle-orm";
+import type { NeonHttpDatabase } from "drizzle-orm/neon-http";
 
 import { getDb } from "@/db";
 import { scrapeRuns } from "@/db/schema";
@@ -53,15 +54,31 @@ export function summarize(runs: Run[], enabled: string[], now: Date): SourceHeal
   });
 }
 
+/** The newest run of every source, however long ago: a source that stopped must keep its error. */
+export function latestRunsQuery(db: NeonHttpDatabase) {
+  return db.selectDistinctOn([scrapeRuns.source]).from(scrapeRuns).orderBy(scrapeRuns.source, desc(scrapeRuns.startedAt));
+}
+
+/** The page watchers would crowd the job sources out of the list. */
+export function recentRunsQuery(db: NeonHttpDatabase) {
+  return db
+    .select()
+    .from(scrapeRuns)
+    .where(notLike(scrapeRuns.source, "watch-%"))
+    .orderBy(desc(scrapeRuns.startedAt))
+    .limit(RECENT_RUNS);
+}
+
 export async function loadHealth() {
   await requireSession();
-  const [runs, preferences] = await Promise.all([
-    getDb().select().from(scrapeRuns).orderBy(desc(scrapeRuns.startedAt)).limit(300),
+  const db = getDb();
+  const [latest, recent, preferences] = await Promise.all([
+    latestRunsQuery(db),
+    recentRunsQuery(db),
     getPreferences(),
   ]);
   return {
-    sources: summarize(runs, preferences.enabledSources, new Date()),
-    // The page watchers would crowd the job sources out of the list.
-    recent: runs.filter((run) => !isWatch(run.source)).slice(0, RECENT_RUNS),
+    sources: summarize(latest, preferences.enabledSources, new Date()),
+    recent,
   };
 }

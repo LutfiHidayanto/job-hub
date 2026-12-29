@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { CITIES, cityOf, cityPattern } from "./cities";
+import { CITIES, citiesOf, cityPattern } from "./cities";
 
-describe("cityOf", () => {
+describe("citiesOf", () => {
   it.each([
     ["Pasar Minggu, Jakarta Selatan, DKI Jakarta", "Jakarta"],
     ["South Jakarta City, Jakarta", "Jakarta"],
@@ -15,13 +15,17 @@ describe("cityOf", () => {
     ["Cikampek, Jawa Barat", "Karawang"],
     ["Denpasar Barat", "Bali"],
   ])("reads %s as %s", (location, city) => {
-    expect(cityOf(location)).toBe(city);
+    expect(citiesOf(location)).toEqual([city]);
   });
 
   it("knows no city for a province, a region or nothing", () => {
-    for (const location of ["Jawa Tengah", "Anywhere in the World", "", null]) expect(cityOf(location)).toBeNull();
+    for (const location of ["Jawa Tengah", "Anywhere in the World", "", null]) expect(citiesOf(location)).toEqual([]);
     // Only whole words: "Solok" is not Solo.
-    expect(cityOf("Solok, Sumatera Barat")).toBeNull();
+    expect(citiesOf("Solok, Sumatera Barat")).toEqual([]);
+  });
+
+  it("counts a job in two cities for both", () => {
+    expect(citiesOf("Jakarta, Bandung")).toEqual(["Jakarta", "Bandung"]);
   });
 
   it("gives the database the same words to search for", () => {
