@@ -79,7 +79,10 @@ def evaluate(store: Store, embedder: Embedder) -> Report:
     content, reasons, restrictions = signals(
         jobs, facets, skills, embedder, store.load_experience()
     )
-    train_labels = {j: labelled[j] for j in train_ids}
+    # What you did to a training job after the test part began is the future too.
+    start = first[test_ids[0]]
+    known = ranker.labels([event for event in events if event["at"] < start])
+    train_labels = {j: label for j, label in known.items() if j in train_ids}
     kept = {j for j, (y, _) in train_labels.items() if y}
     dropped = set(train_labels) - kept
     features = ranker.feature_matrix(
