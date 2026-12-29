@@ -1,4 +1,4 @@
-import { pgTable, unique, integer, text, index, check, boolean, bigint, timestamp, vector, real, date, foreignKey, numeric, serial, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, unique, integer, text, index, check, boolean, bigint, timestamp, vector, real, date, foreignKey, numeric, serial, jsonb, uniqueIndex } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -176,3 +176,45 @@ export const answers = pgTable("answers", {
 	answer: text().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
+
+export const aiDrafts = pgTable("ai_drafts", {
+	id: serial().primaryKey().notNull(),
+	jobId: integer("job_id").notNull(),
+	status: text().default('queued').notNull(),
+	jobText: text("job_text").notNull(),
+	coverLetter: text("cover_letter"),
+	cvSuggestions: jsonb("cv_suggestions"),
+	error: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }),
+	finishedAt: timestamp("finished_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	uniqueIndex("ai_drafts_one_waiting_per_job").using("btree", table.jobId.asc().nullsLast().op("int4_ops")).where(sql`(status = ANY (ARRAY['queued'::text, 'running'::text]))`),
+	foreignKey({
+			columns: [table.jobId],
+			foreignColumns: [jobs.id],
+			name: "ai_drafts_job_id_fkey"
+		}).onDelete("cascade"),
+	check("ai_drafts_status_check", sql`status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'failed'::text])`),
+]);
+
+export const emailSuggestions = pgTable("email_suggestions", {
+	id: serial().primaryKey().notNull(),
+	messageId: text("message_id").notNull(),
+	sender: text().notNull(),
+	subject: text().notNull(),
+	receivedAt: timestamp("received_at", { withTimezone: true, mode: 'string' }).notNull(),
+	kind: text().notNull(),
+	applicationId: integer("application_id"),
+	status: text().default('pending').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.applicationId],
+			foreignColumns: [applications.id],
+			name: "email_suggestions_application_id_fkey"
+		}).onDelete("set null"),
+	unique("email_suggestions_message_id_key").on(table.messageId),
+	check("email_suggestions_kind_check", sql`kind = ANY (ARRAY['received'::text, 'screening'::text, 'assessment'::text, 'interview'::text, 'offer'::text, 'rejected'::text, 'unclear'::text])`),
+	check("email_suggestions_status_check", sql`status = ANY (ARRAY['pending'::text, 'accepted'::text, 'ignored'::text])`),
+]);

@@ -201,6 +201,38 @@ answers = Table(
 )
 
 
+# Cover letters and CV suggestions: queued by the web app, written by the draft worker.
+ai_drafts = Table(
+    "ai_drafts",
+    metadata,
+    _id(),
+    Column("job_id", ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False),
+    Column("status", Text, nullable=False, server_default="queued"),
+    Column("job_text", Text, nullable=False),
+    Column("cover_letter", Text),
+    Column("cv_suggestions", JSONB),
+    Column("error", Text),
+    _timestamp("created_at"),
+    Column("started_at", DateTime(timezone=True)),
+    Column("finished_at", DateTime(timezone=True)),
+)
+
+# Stage moves suggested by email, for the user to confirm (web app only; no email bodies).
+email_suggestions = Table(
+    "email_suggestions",
+    metadata,
+    _id(),
+    Column("message_id", Text, nullable=False),
+    Column("sender", Text, nullable=False),
+    Column("subject", Text, nullable=False),
+    Column("received_at", DateTime(timezone=True), nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("application_id", ForeignKey("applications.id", ondelete="SET NULL")),
+    Column("status", Text, nullable=False, server_default="pending"),
+    _timestamp("created_at"),
+)
+
+
 def database_url(url: str) -> str:
     """Neon hands out postgresql:// URLs; SQLAlchemy would pick psycopg2 for those."""
     for prefix in ("postgresql://", "postgres://"):

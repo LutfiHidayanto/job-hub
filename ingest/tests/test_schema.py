@@ -127,3 +127,26 @@ def test_migration_adds_job_requirements_as_unstated_by_default():
         # NULL means "not stated", so no default and no NOT NULL.
         assert f"ALTER TABLE jobs ADD COLUMN {column};" in sql
     assert "ALTER TABLE search_preferences ADD COLUMN experience_years INTEGER;" in sql
+
+
+def test_migration_creates_ai_drafts_with_one_waiting_draft_per_job():
+    sql = render_migration_sql()
+    block = sql.split("CREATE TABLE ai_drafts (")[1].split(";")[0]
+    assert "REFERENCES jobs (id) ON DELETE CASCADE" in block
+    assert "job_text TEXT NOT NULL" in block
+    for status in ("queued", "running", "done", "failed"):
+        assert f"'{status}'" in block
+    index = sql.split("CREATE UNIQUE INDEX ai_drafts_one_waiting_per_job")[1].split(";")[0]
+    assert "(job_id)" in index
+    assert "status IN ('queued', 'running')" in index
+
+
+def test_migration_creates_email_suggestions_without_email_bodies():
+    block = render_migration_sql().split("CREATE TABLE email_suggestions (")[1].split(";")[0]
+    assert "message_id TEXT NOT NULL UNIQUE" in block
+    # A deleted application must not let the same email be suggested again.
+    assert "REFERENCES applications (id) ON DELETE SET NULL" in block
+    for value in ("assessment", "rejected", "unclear", "pending", "accepted", "ignored"):
+        assert f"'{value}'" in block
+    for private in ("body", "snippet"):
+        assert private not in block.lower()
