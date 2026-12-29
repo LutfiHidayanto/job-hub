@@ -4,8 +4,8 @@
 > **Read first** at session start. **Update last** before ending a session, `/compact`, or `/clear`.
 > Write for someone with zero context. Newest info at the top of each section.
 
-**Last updated:** 2026-12-24 · **By session:** S11 – M7 planned
-**Branch:** `main` · **Pushed:** yes, 2026-12-23 (M8) · **Tree:** clean (M7 plan commits not pushed)
+**Last updated:** 2026-12-29 · **By session:** S12 – GitHub PRs #1-#10 merged into this PC
+**Branch:** `main` · **Pushed:** no, only the M7 plan, merge and status commits are local · **Tree:** clean
 
 ---
 
@@ -233,6 +233,11 @@ Record decisions that a future session might otherwise re-debate. Newest first.
 ## Session log
 
 One entry per session, newest first. Keep each to ~5 lines; prune entries older than the current milestone into a one-line summary.
+
+### 2026-12-29 — S12 — merged the GitHub PRs into this PC
+- **Did:** the user had merged PRs #1-#10 (fixes to sources, digest, tracker, duplicates, Feed, recommender, extension; reposts shown as new again) on GitHub; merged `origin/main` locally, no conflicts.
+- **Verified:** 367 ingest, 56 recsys, 463 web and 104 extension tests, ruff, typecheck, extension build; lint has 2 unused-variable warnings. No review of the PRs done in this session.
+- **Left off:** M7 task 1 still waits for the Gmail test. Reload the rebuilt extension at `edge://extensions`.
 
 ### 2026-12-23 — S10 — M8 (job requirements and Insights), planned, built and reviewed
 - **Did:** the user asked for years, fresh graduate, category and skills per job plus statistics, before M7. Migration 0010, extractor, source fields, fill of the 305 stored jobs (Glints years for 167 of 171), recommender uses skills and years, Feed filters, job page, Settings years field, `/insights`, a fix for Settings stage rows overflowing on phones.
