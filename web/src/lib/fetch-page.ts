@@ -81,20 +81,30 @@ function send(url: URL, signal: AbortSignal): Promise<Response> {
   const headers = { accept: "text/html", "accept-encoding": "identity", "user-agent": "jobhub/0.1" };
   return new Promise((resolve, reject) => {
     request(url, { headers, signal, lookup: publicLookup, agent: false }, (message) => {
-      resolve(toResponse(message));
+      try {
+        resolve(toResponse(message));
+      } catch (error) {
+        reject(error);
+      }
     })
       .on("error", reject)
       .end();
   });
 }
 
-function toResponse(message: IncomingMessage): Response {
+export function toResponse(message: IncomingMessage): Response {
   const headers = new Headers();
   for (const name of ["content-type", "location"] as const) {
     const value = message.headers[name];
     if (value) headers.set(name, value);
   }
   const status = message.statusCode ?? 502;
+  // Response can't hold these, and its error would be lost inside the callback.
+  // LinkedIn answers bots with 999.
+  if (status < 200 || status > 599 || status === 205) {
+    message.destroy();
+    throw new Error(`The site answered ${status}`);
+  }
   // Only a successful page is read.
   if (status < 200 || status >= 300 || status === 204) {
     message.destroy();

@@ -1,6 +1,7 @@
+import type { IncomingMessage } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchPage, isPublicAddress, publicLookup, publicUrl } from "./fetch-page";
+import { fetchPage, isPublicAddress, publicLookup, publicUrl, toResponse } from "./fetch-page";
 
 const fetch = vi.fn();
 afterEach(() => fetch.mockReset());
@@ -99,5 +100,23 @@ describe("fetchPage", () => {
   ])("refuses %s", async (_name, response) => {
     fetch.mockResolvedValueOnce(response);
     await expect(fetchPage("https://example.com/job", fetch)).rejects.toThrow();
+  });
+});
+
+describe("toResponse", () => {
+  const answer = (statusCode: number) => {
+    const destroy = vi.fn();
+    return { message: { statusCode, headers: {}, destroy } as unknown as IncomingMessage, destroy };
+  };
+
+  // Response itself throws a RangeError on these, which used to escape and leave the request hanging.
+  it.each([999, 199, 205])("names the odd status %i and lets go of the connection", (status) => {
+    const { message, destroy } = answer(status);
+    expect(() => toResponse(message)).toThrow(`The site answered ${status}`);
+    expect(destroy).toHaveBeenCalled();
+  });
+
+  it("passes an ordinary failure on", () => {
+    expect(toResponse(answer(404).message).status).toBe(404);
   });
 });
