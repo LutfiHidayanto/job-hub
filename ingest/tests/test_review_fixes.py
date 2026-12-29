@@ -84,5 +84,5 @@ def test_trailing_remote_does_not_change_the_hash(suffix):
 
 def test_new_jobs_keep_feed_order():
     jobs = [normalize(raw_job(company=name), {}) for name in ("A", "B", "C")]
-    engine = FakeEngine(inserted=[j.dedupe_hash for j in jobs])
+    engine = FakeEngine(inserted=[(j.dedupe_hash, j.source, j.source_job_id) for j in jobs])
     assert DbStore(engine).add_new_jobs(jobs) == jobs

@@ -93,6 +93,18 @@ describe("POST /api/clip/bulk", () => {
     expect(await response.json()).toEqual({ received: 100, skipped: 0, offTopic: 0, added: 100, updated: 0 });
   });
 
+  it("sends a job listed twice on the page only once, with the date one of them has", async () => {
+    const seen = mockDb(2);
+    const twin = { ...item(1), url: "https://id.jobstreet.com/job/99", location: "Jakarta (Hybrid)", postedAt: "2026-12-20" };
+    const response = await bulk({ jobs: [item(1), twin, item(2)] });
+    expect(await response.json()).toMatchObject({ received: 3, added: 2 });
+    const hashes = seen[0].params.filter((p) => /^[0-9a-f]{64}$/.test(String(p)));
+    expect(hashes).toHaveLength(2);
+    expect(new Set(hashes).size).toBe(2);
+    expect(seen[0].params).toContain("https://id.jobstreet.com/job/99");
+    expect(seen[0].params).not.toContain("https://id.jobstreet.com/job/1");
+  });
+
   it("adds new jobs to the Feed, skips bad ones and reports how many were really new", async () => {
     const seen = mockDb(1);
     const response = await bulk({ jobs: [item(1), item(2), { ...item(3), url: "javascript:x" }, "junk", { ...item(5), title: " " }] });

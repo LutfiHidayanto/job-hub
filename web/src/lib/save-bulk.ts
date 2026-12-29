@@ -2,9 +2,8 @@ import { sql } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { jobs, searchPreferences } from "@/db/schema";
-import { dedupeHash } from "./dedupe";
+import { jobHash, storedHash } from "./job-hash";
 import { titleWanted } from "./keywords";
-import { dedupePlace } from "./place";
 import { parseQuickAddForm } from "./quick-add";
 
 export const MAX_BULK = 100;
@@ -52,10 +51,18 @@ export async function filterByKeywords(listed: Listed[]): Promise<{ kept: Listed
  */
 export async function saveBulk(listed: Listed[]): Promise<{ added: number; updated: number }> {
   if (listed.length === 0) return { added: 0, updated: 0 };
+  // A page can list one job twice under two addresses, and Postgres refuses an insert that
+  // meets the same hash twice. The first one stays, unless only a later one has a date.
+  const unique = new Map<string, Listed>();
+  for (const job of listed) {
+    const hash = jobHash(job);
+    const known = unique.get(hash);
+    if (!known || (!known.postedAt && job.postedAt)) unique.set(hash, job);
+  }
   const rows = await getDb()
     .insert(jobs)
     .values(
-      listed.map((job) => ({
+      [...unique.values()].map((job) => ({
         source: job.source,
         track: job.track,
         title: job.title,
@@ -63,7 +70,7 @@ export async function saveBulk(listed: Listed[]): Promise<{ added: number; updat
         location: job.location,
         applyUrl: job.applyUrl,
         postedAt: job.postedAt && `${job.postedAt}T00:00:00+07:00`,
-        dedupeHash: dedupeHash(job.company, job.title, dedupePlace(job.track, job.location)),
+        dedupeHash: storedHash(job),
         feedStatus: "new",
       })),
     )

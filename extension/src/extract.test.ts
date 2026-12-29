@@ -103,6 +103,13 @@ describe("results pages", () => {
     ]);
   });
 
+  it("reads a LinkedIn title once when the page repeats it for screen readers", () => {
+    const page = parseHTML(`<html><body><li data-occludable-job-id="1"><a class="job-card-list__title--link" href="/jobs/view/1/">
+      <span aria-hidden="true">Data Analyst</span><span class="visually-hidden">Data Analyst with verification</span></a>
+      <div class="artdeco-entity-lockup__subtitle">Delta</div></li></body></html>`).document as unknown as Document;
+    expect(readList(page, "https://www.linkedin.com/jobs/search/").map((job) => job.title)).toEqual(["Data Analyst"]);
+  });
+
   it("lists nothing on other sites or on a page with no cards", () => {
     expect(readList(doc("jobstreet-results"), "https://jobs.example.com/")).toEqual([]);
     expect(readList(doc("bare"), "https://id.jobstreet.com/x")).toEqual([]);
@@ -149,6 +156,14 @@ describe("posted date from the page's age text", () => {
     ["Reposted 1 week ago", "2026-12-14"],
     ["Diposting 5 menit yang lalu", "2026-12-21"],
     ["Diposting 1 bulan yang lalu", "2026-11-21"],
+    ["Diposting 30+ hari yang lalu", "2026-11-21"],
+    ["30+ days ago", "2026-11-21"],
+    ["Posted 3d ago", "2026-12-18"],
+    ["11h ago", "2026-12-21"],
+    ["1mo ago", "2026-11-21"],
+    ["Diposting sehari yang lalu", "2026-12-20"],
+    ["seminggu yang lalu", "2026-12-14"],
+    ["1 tahun yang lalu", "2025-12-21"],
     ["Aktif merespons lamaran", ""],
     ["", ""],
   ])("reads %j as %j", (text, date) => {
@@ -159,6 +174,27 @@ describe("posted date from the page's age text", () => {
     expect(readSite(doc("jobstreet-job"), "https://id.jobstreet.com/id/job/1", now).postedAt).toBe("2026-12-17");
     expect(readSite(doc("linkedin-job"), "https://www.linkedin.com/jobs/view/1", now).postedAt).toBe("2026-12-19");
     expect(readSite(doc("bare"), "https://id.jobstreet.com/id/job/1", now).postedAt).toBeUndefined();
+  });
+
+  it("reads the open job's age in a JobStreet split view, not the first card's", () => {
+    const page = parseHTML(`<html><body>
+      <article data-automation="normalJob"><a data-automation="jobTitle" href="/job/1">A</a><span>25 hari yang lalu</span></article>
+      <div><h1 data-automation="job-detail-title">B</h1><span>Diposting 1 hari yang lalu</span></div></body></html>`);
+    const split = page.document as unknown as Document;
+    expect(readSite(split, "https://id.jobstreet.com/id/dev-jobs?jobId=2", now).postedAt).toBe("2026-12-20");
+  });
+
+  it("takes a LinkedIn pill as the salary only when it has a figure", () => {
+    const pills = (...texts: string[]) =>
+      readSite(
+        parseHTML(`<html><body><div class="job-details-fit-level-preferences">${texts.map((t) => `<button>${t}</button>`).join("")}</div></body></html>`)
+          .document as unknown as Document,
+        "https://www.linkedin.com/jobs/view/1",
+        now,
+      ).salaryRaw;
+    expect(pills("Remote", "Full-time")).toBeUndefined();
+    expect(pills("IDR 8M/yr - IDR 12M/yr", "Remote")).toBe("IDR 8M/yr - IDR 12M/yr");
+    expect(pills("Remote", "$50K/yr")).toBe("$50K/yr");
   });
 
   it("prefers a date the page gives outright over the age text", () => {

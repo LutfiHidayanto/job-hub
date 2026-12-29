@@ -1,7 +1,7 @@
 import pytest
 from factories import raw_job
 
-from jobhub_ingest.normalize import geo_eligibility, normalize, seniority
+from jobhub_ingest.normalize import geo_eligibility, normalize, place_key, seniority
 
 
 @pytest.mark.parametrize(
@@ -38,6 +38,14 @@ def test_geo_eligibility(regions, expected):
         ("Staff Software Development Engineer", None, "senior"),
         ("Staff Front-End Engineer", None, "senior"),
         ("Staff IT Support", None, None),
+        ("IT Support (Head Office)", None, None),
+        ("Head of Engineering", None, "senior"),
+        ("Product Manager Intern", "Intern", "intern"),
+        ("Project Manager (Internship)", None, "intern"),
+        ("Magang Product Manager", None, "intern"),
+        ("Internship Program Manager", None, "senior"),
+        ("Program Manager, Internship", None, "senior"),
+        ("Manager, Intern Programs", None, "senior"),
     ],
 )
 def test_seniority(title, stated, expected):
@@ -112,3 +120,30 @@ def test_onsite_hash_tells_cities_in_one_province_apart():
 
     assert hash_of("Bandung, Jawa Barat") != hash_of("Depok, Jawa Barat")
     assert hash_of("Bandung, Jawa Barat") == hash_of("Kota Bandung")
+
+
+# The same table is in web/src/lib/place.test.ts: both sides must hash a place alike.
+@pytest.mark.parametrize(
+    ("location", "expected"),
+    [
+        ("Jakarta", "jakarta"),
+        ("Jakarta Selatan, DKI Jakarta", "jakarta"),
+        ("South Jakarta, Jakarta, Indonesia", "jakarta"),
+        ("Bandung, Jawa Barat", "bandung"),
+        ("Bandung, West Java, Indonesia", "bandung"),
+        ("Kota Bandung", "bandung"),
+        ("Sleman, Yogyakarta", "yogyakarta"),
+        ("Surabaya, East Java", "surabaya"),
+        ("Karawang, Jawa Barat", "karawang"),
+        ("Kabupaten Karawang, West Java", "karawang"),
+        ("Cirebon, Jawa Barat", "cirebon"),
+        ("Kediri, East Java, Indonesia", "kediri"),
+        ("Jawa Barat", "west java"),
+        ("West Java, Indonesia", "west java"),
+        ("Medan, Sumatera Utara", "medan sumatera utara"),
+        ("Kemayoran (Jakarta Pusat)", "jakarta"),
+        ("", ""),
+    ],
+)
+def test_place_key(location, expected):
+    assert place_key(location) == expected

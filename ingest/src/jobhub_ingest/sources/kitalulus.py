@@ -57,16 +57,19 @@ def parse_cards(html: str) -> list[dict]:
 def parse_posted(text: str, now: datetime) -> datetime | None:
     """"Hari ini", "3 hari lalu", "2 minggu lalu" or "12 Des 2026"."""
     text = text.strip().lower()
-    if text == "hari ini":
+    if text in ("hari ini", "baru saja"):
         return now
     if text == "kemarin":
         return now - timedelta(days=1)
-    if match := re.fullmatch(r"(\d+) (menit|jam|hari|minggu|bulan) lalu", text):
-        unit = {"menit": "minutes", "jam": "hours", "hari": "days", "minggu": "weeks"}
-        count = int(match[1])
-        if match[2] == "bulan":
-            return now - timedelta(days=30 * count)
-        return now - timedelta(**{unit[match[2]]: count})
+    if match := re.fullmatch(
+        r"(\d{1,3})\+? (detik|menit|jam|hari|minggu|bulan|tahun)(?: yang)? lalu", text
+    ):
+        unit = {
+            "detik": timedelta(seconds=1), "menit": timedelta(minutes=1), "jam": timedelta(hours=1),
+            "hari": timedelta(days=1), "minggu": timedelta(weeks=1), "bulan": timedelta(days=30),
+            "tahun": timedelta(days=365),
+        }
+        return now - int(match[1]) * unit[match[2]]
     if match := re.fullmatch(r"(\d{1,2}) ([a-z]{3}) (\d{4})", text):
         month = _MONTHS.get(match[2])
         if month:

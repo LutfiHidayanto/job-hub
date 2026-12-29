@@ -13,7 +13,12 @@ const SOFT = new Set(SKILLS.filter((skill) => skill.soft).map((skill) => skill.n
 /** Our spelling of a skill; a skill we don't list is returned trimmed. */
 export function canonicalSkill(name: string): string {
   const trimmed = name.trim();
-  return BY_TERM.get(trimmed.toLowerCase()) ?? trimmed;
+  // "Go (Golang)" and "Amazon Web Services (AWS)" are known by either half, as in extract.py.
+  for (const term of [trimmed, ...trimmed.split(/[()]/)]) {
+    const known = BY_TERM.get(term.trim().toLowerCase());
+    if (known) return known;
+  }
+  return trimmed;
 }
 
 /** Office and people skills, left out of charts and short lists. */

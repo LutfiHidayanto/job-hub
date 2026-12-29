@@ -22,7 +22,7 @@ _SENIORITY = [
     (
         "senior",
         # Bare "staff" means an ordinary employee in Indonesian titles.
-        r"senior|sr|lead|principal|head|manager|director|architect|vp"
+        r"senior|sr|lead|principal|head(?! office)|manager|director|architect|vp"
         r"|staff(?: [\w-]+){0,3} engineer",
     ),
     ("mid", r"mid|mid[- ]level|intermediate"),
@@ -30,6 +30,8 @@ _SENIORITY = [
     ("fresh_graduate", r"fresh graduate|new grad|graduate|trainee|odp|entry[- ]level"),
     ("junior", r"junior|jr|associate"),
 ]
+# "Product Manager Intern" is an internship; "Internship Program Manager" is not.
+_MANAGER_INTERN = r"^magang\b|manager(?:\s+|\s*[-–(\[/]\s*)intern(?:ship)?\b(?!\s+\w)"
 # Places a user may list in Settings, with the other names listings use for them.
 PLACE_ALIASES = {
     "jakarta": ["dki jakarta"],
@@ -38,6 +40,7 @@ PLACE_ALIASES = {
     "central java": ["jawa tengah", "semarang", "solo", "surakarta"],
     "east java": ["jawa timur", "surabaya", "malang", "sidoarjo"],
 }
+_PROVINCES = {"west java", "jawa barat", "central java", "jawa tengah", "east java", "jawa timur"}
 _COMPANY_SUFFIXES = {"inc", "llc", "ltd", "limited", "gmbh", "corp", "co", "pt", "tbk", "pte"}
 
 
@@ -70,18 +73,30 @@ def place_matches(location: str | None, places: list[str]) -> bool:
 
 
 def place_key(location: str | None) -> str:
-    """The same city under different spellings gets one key, for the dedupe hash."""
+    """The same city under different spellings gets one key, for the dedupe hash.
+
+    Keep in step with placeKey() in web/src/lib/place.ts.
+    """
     if not location:
         return ""
     # Listings give the city before the province, so the first part that names a place wins.
-    for part in location.split(","):
+    parts = location.split(",")
+    for index, part in enumerate(parts):
         for key, aliases in PLACE_ALIASES.items():
             for name in (key, *aliases):
                 if _mentions_place(part, name):
+                    if name in _PROVINCES:
+                        # "Karawang, Jawa Barat" is not "Cirebon, Jawa Barat".
+                        return _city(parts[0]) if index else key
                     # Jakarta's districts and cities are one place; in other provinces,
                     # Bandung and Depok are different jobs.
                     return key if key in ("jakarta", "yogyakarta") else canonical(name)
     return canonical(location)
+
+
+def _city(part: str) -> str:
+    """"Kabupaten Karawang" and "Karawang" are one place."""
+    return re.sub(r"^(?:kota|kabupaten|kab) ", "", canonical(part))
 
 
 def geo_eligibility(regions: list[str]) -> str | None:
@@ -106,6 +121,8 @@ def timezone_overlap(utc_offsets: list[float]) -> bool | None:
 
 
 def seniority(title: str, stated: str | None) -> str | None:
+    if re.search(_MANAGER_INTERN, title.strip(), re.IGNORECASE):
+        return "intern"
     for text in (title, stated or ""):
         for level, pattern in _SENIORITY:
             if has_word(pattern, text):

@@ -27,7 +27,7 @@ import {
   parseFilters,
   FEED_REGIONS,
   SORTS,
-  SOURCE_NAMES,
+  FEED_SOURCES,
   TABS,
   type FeedFilters,
   type SearchParams,
@@ -73,7 +73,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
         <Filters filters={filters} />
       </div>
       <p className="text-sm text-muted-foreground">
-        {jobs.length === PAGE_LIMIT ? `Showing the newest ${PAGE_LIMIT} jobs` : `${jobs.length} jobs`}
+        {jobs.length === PAGE_LIMIT ? `Showing the ${filters.sort === "match" ? "best" : "newest"} ${PAGE_LIMIT} jobs` : `${jobs.length} jobs`}
       </p>
       {jobs.length === 0 ? (
         <Card className="p-6 text-sm text-muted-foreground">
@@ -93,7 +93,7 @@ async function Feed({ searchParams }: { searchParams: Promise<SearchParams> }) {
               const level = LEVELS[job.seniority ?? ""];
               const category = job.category === "other" ? null : CATEGORIES[job.category ?? ""];
               const experience = formatExperience(job.minYears, job.maxYears);
-              const source = SOURCE_NAMES[job.source] ?? job.source;
+              const source = FEED_SOURCES[job.source] ?? job.source;
               return (
                 <li
                   key={job.id}
@@ -177,7 +177,7 @@ function Filters({ filters }: { filters: FeedFilters }) {
   const field = "h-11 rounded-lg border bg-card px-3 text-sm md:h-9";
   const selects = [
     { name: "sort", all: "Newest", options: { match: SORTS.match } },
-    { name: "source", all: "All sources", options: SOURCE_NAMES },
+    { name: "source", all: "All sources", options: FEED_SOURCES },
     { name: "region", all: "All regions", options: FEED_REGIONS },
     { name: "level", all: "All levels", options: LEVELS },
     { name: "category", all: "All categories", options: CATEGORIES },

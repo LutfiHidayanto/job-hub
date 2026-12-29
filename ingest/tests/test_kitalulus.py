@@ -75,6 +75,12 @@ def test_builds_local_jobs():
         ("2 minggu lalu", "2026-12-07"),
         ("12 Des 2026", "2026-12-12"),
         ("1 Mei 2026", "2026-05-01"),
+        ("Baru saja", "2026-12-21"),
+        ("5 detik lalu", "2026-12-21"),
+        ("1 hari yang lalu", "2026-12-20"),
+        # Without a date these would pass the 30-day filter as new.
+        ("30+ hari lalu", "2026-11-21"),
+        ("1 tahun lalu", "2025-12-21"),
         ("kemarin?", None),
         ("3 Xyz 2026", None),
     ],

@@ -1,5 +1,5 @@
 /**
- * The city a listing's location names. Boards write districts, regencies and English names
+ * The cities a listing's location names. Boards write districts, regencies and English names
  * ("South Jakarta"), so each city lists the words that mean it. Extend as new places turn up.
  */
 const PLACES: Record<string, string[]> = {
@@ -47,9 +47,10 @@ const MATCHERS = Object.entries(PLACES).map(
   ([city, words]) => [city, new RegExp(`\\b(${words.join("|")})\\b`, "i")] as const,
 );
 
-export function cityOf(location: string | null): string | null {
-  if (!location) return null;
-  return MATCHERS.find(([, pattern]) => pattern.test(location))?.[0] ?? null;
+/** Every city the location names, as the Feed's city filter finds them. */
+export function citiesOf(location: string | null): string[] {
+  if (!location) return [];
+  return MATCHERS.filter(([, pattern]) => pattern.test(location)).map(([city]) => city);
 }
 
 /** The same words as a Postgres regular expression (\m and \M are its word edges). */

@@ -11,11 +11,11 @@ export const CLOSED_STAGES = ["Rejected", "Ghosted"];
 export const SALARY_PATTERN = "\\d{1,12}|\\d{1,3}([., ]\\d{3}){1,3}";
 
 export function parsePreferences(data: FormData) {
-  const lines = (name: string) => {
+  const lines = (name: string, max = 100) => {
     const value = data.get(name);
     if (typeof value !== "string") return [];
     const trimmed = value.split("\n").map((line) => line.trim().slice(0, 100));
-    return [...new Set(trimmed.filter(Boolean))].slice(0, 100);
+    return [...new Set(trimmed.filter(Boolean))].slice(0, max);
   };
   const checked = (name: string, options: Record<string, string>) =>
     data.getAll(name).filter((v): v is string => typeof v === "string" && Object.hasOwn(options, v));
@@ -31,7 +31,8 @@ export function parsePreferences(data: FormData) {
     remoteRegions: checked("remoteRegions", REGIONS),
     minSalaryIdr: Number(salary.replace(/\D/g, "")) || null,
     enabledSources: checked("enabledSources", SOURCE_NAMES),
-    blockedCompanies: lines("blockedCompanies"),
+    // The Block button adds to this list without a limit, so a save must not cut it at 100.
+    blockedCompanies: lines("blockedCompanies", 2000),
   };
 }
 
