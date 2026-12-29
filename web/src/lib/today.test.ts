@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addDays,
+  countLabel,
   deadlinesQuery,
   followUpQuery,
   nextActionsQuery,
@@ -66,6 +67,14 @@ describe("savedQuery", () => {
     expect(sql).toContain('"applied_at" is null');
     expect(params).toEqual(expect.arrayContaining(["saved", "Rejected", "Ghosted"]));
     expect(sql).toContain('"updated_at" asc');
+    // A card dragged past Applied before it was dated is not waiting for you.
+    expect(sql).toContain('"position" < (select');
+  });
+});
+
+describe("countLabel", () => {
+  it("says there may be more once a section is full", () => {
+    expect([0, 9, 10].map(countLabel)).toEqual(["0", "9", "10+"]);
   });
 });
 
@@ -76,6 +85,8 @@ describe("strongNewQuery", () => {
     expect(sql).toContain('"match_score" >= ');
     expect(sql).toContain('"created_at" >= ');
     expect(sql).toContain("desc");
+    // The week starts at midnight in Jakarta, not in the database's time zone.
+    expect(sql).toContain("at time zone 'Asia/Jakarta'");
   });
   it("asks for more than it shows, since blocked companies are dropped afterwards", () => {
     expect(params.some((p) => typeof p === "number" && p > 10)).toBe(true);

@@ -9,8 +9,8 @@ export function checkId(id: number): void {
 }
 
 /** Browsers post textarea line breaks as CRLF, which would count double against the limit. */
-function coverLetter(data: FormData): string | null {
-  const value = data.get("coverLetter");
+function longText(data: FormData, name: string): string | null {
+  const value = data.get(name);
   const text = typeof value === "string" ? value.replace(/\r\n/g, "\n").trim() : "";
   return text.slice(0, 10_000) || null;
 }
@@ -28,7 +28,7 @@ export function parseApplicationForm(data: FormData) {
     deadlineAt: date("deadlineAt"),
     nextActionDate: date("nextActionDate"),
     nextActionNote: text("nextActionNote", 500),
-    stageNotes: text("stageNotes", 10_000),
-    coverLetter: coverLetter(data),
+    stageNotes: longText(data, "stageNotes"),
+    coverLetter: longText(data, "coverLetter"),
   };
 }

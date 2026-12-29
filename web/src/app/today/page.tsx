@@ -7,7 +7,8 @@ import { PageShell } from "@/components/page-shell";
 import { Pill } from "@/components/pill";
 import { formatDate } from "@/lib/feed";
 import { daysBetween, relativeDays } from "@/lib/dates";
-import { getToday } from "@/lib/today";
+import { todayJakarta } from "@/lib/apply";
+import { countLabel, getToday } from "@/lib/today";
 
 export default function TodayPage() {
   return (
@@ -33,7 +34,7 @@ function Section({ title, hint, items }: { title: string; hint: string; items: I
       <div>
         <h2 className="flex items-center gap-2 font-semibold">
           {title}
-          <Pill tone="accent">{items.length}</Pill>
+          <Pill tone="accent">{countLabel(items.length)}</Pill>
         </h2>
         <p className="text-sm text-muted-foreground">{hint}</p>
       </div>
@@ -88,7 +89,7 @@ async function Dashboard() {
       hint: "Saved jobs still waiting for you, longest first.",
       items: data.saved.map((row) => ({
         ...row,
-        detail: `saved ${relativeDays(daysBetween(today, row.since.slice(0, 10)))}`,
+        detail: `saved ${relativeDays(daysBetween(today, todayJakarta(new Date(row.since))))}`,
       })),
     },
     {
@@ -117,7 +118,7 @@ async function Dashboard() {
         {sections.map((section) => (
           <a key={section.key} href={`#${section.key}`} className="rounded-xl focus-visible:outline-offset-2">
             <Card className="flex h-full flex-col gap-1 p-4 transition-colors hover:border-primary/40">
-              <span className="text-2xl font-semibold tabular-nums">{section.items.length}</span>
+              <span className="text-2xl font-semibold tabular-nums">{countLabel(section.items.length)}</span>
               <span className="text-xs text-muted-foreground">{section.title}</span>
             </Card>
           </a>
