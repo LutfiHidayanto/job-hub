@@ -17,5 +17,7 @@ date, never the text.
    that the app is unverified: it is your own script (**Advanced > Go to project**).
 7. The log shows `{"added":…,"skipped":…}`. Run `checkMail` again: `added` should be 0.
 
+8. After an hour or so, open **Executions** and check that a time-driven `checkMail` run completed.
+
 `401` in the log means the two tokens differ, or Vercel was not redeployed. `307` means the site
 does not have `/api/email` yet. To stop it, delete the trigger under **Triggers**.
