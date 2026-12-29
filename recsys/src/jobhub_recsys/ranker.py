@@ -83,8 +83,7 @@ def percentile(values: np.ndarray) -> np.ndarray:
     """Each value's rank scaled to 0..1 (0 for the lowest). Ties share the lower rank."""
     if len(values) < 2:
         return np.zeros(len(values))
-    order = np.argsort(np.argsort(values, kind="stable"), kind="stable")
-    return order / (len(values) - 1)
+    return np.searchsorted(np.sort(values), values, side="left") / (len(values) - 1)
 
 
 def _taste(embeddings: np.ndarray, kept: np.ndarray, dropped: np.ndarray) -> np.ndarray:

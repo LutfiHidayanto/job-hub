@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 from fakes import FakeEmbedder
 
+from jobhub_recsys import ranker
 from jobhub_recsys.evaluate import evaluate, markdown
 
 BASE = datetime(2026, 12, 1, tzinfo=UTC)
@@ -105,3 +106,17 @@ def test_markdown_table_has_a_header_and_a_row_per_ranker():
     text = markdown(evaluate(EvalStore(jobs, events), FakeEmbedder()))
     assert "| Ranker | NDCG@10 | P@10 | AUC |" in text
     assert text.count("\n| ") >= 5
+
+
+def test_later_events_do_not_reach_the_training_labels(monkeypatch):
+    jobs, events = make(40, kept_if=lambda i: i % 2 == 0)
+    # Job 2 was dismissed early; you moved it on the Board only after the test part began.
+    late = {"job_id": 2, "kind": "stage", "detail": "Applied", "at": BASE + timedelta(days=60)}
+    seen = []
+    train = ranker.train
+    monkeypatch.setattr(
+        ranker, "train", lambda x, rows, labels: seen.append(labels) or train(x, rows, labels)
+    )
+    evaluate(EvalStore(jobs, [*events, late]), FakeEmbedder())
+    assert len(seen[0]) == 28
+    assert seen[0][2] == (0, 1.0)

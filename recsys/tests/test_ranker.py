@@ -124,3 +124,8 @@ def test_final_scores_are_content_only_without_a_model_and_learned_at_full_trust
     assert ranker.final_scores(content, learned, 200).tolist() == [1.0, 0.0, 0.5]
     mixed = ranker.final_scores(content, learned, 100)
     assert mixed.tolist() == pytest.approx([0.5, 0.5, 0.5])
+
+
+def test_equal_scores_get_equal_percentiles():
+    assert ranker.percentile(np.array([1.0, 1.0, 1.0])).tolist() == [0.0, 0.0, 0.0]
+    assert ranker.percentile(np.array([2.0, 1.0, 2.0, 3.0, 0.0])).tolist() == [0.5, 0.25, 0.5, 1, 0]
