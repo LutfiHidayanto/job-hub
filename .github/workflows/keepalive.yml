@@ -12,6 +12,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: for w in ingest digest keepalive; do gh workflow enable "$w.yml" --repo "$GITHUB_REPOSITORY"; done
+      - run: for w in ingest ingest-daily digest keepalive; do gh workflow enable "$w.yml" --repo "$GITHUB_REPOSITORY"; done
         env:
           GH_TOKEN: ${{ github.token }}
