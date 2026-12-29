@@ -38,6 +38,14 @@ def test_geo_eligibility(regions, expected):
         ("Staff Software Development Engineer", None, "senior"),
         ("Staff Front-End Engineer", None, "senior"),
         ("Staff IT Support", None, None),
+        ("IT Support (Head Office)", None, None),
+        ("Head of Engineering", None, "senior"),
+        ("Product Manager Intern", "Intern", "intern"),
+        ("Project Manager (Internship)", None, "intern"),
+        ("Magang Product Manager", None, "intern"),
+        ("Internship Program Manager", None, "senior"),
+        ("Program Manager, Internship", None, "senior"),
+        ("Manager, Intern Programs", None, "senior"),
     ],
 )
 def test_seniority(title, stated, expected):

@@ -22,7 +22,7 @@ _SENIORITY = [
     (
         "senior",
         # Bare "staff" means an ordinary employee in Indonesian titles.
-        r"senior|sr|lead|principal|head|manager|director|architect|vp"
+        r"senior|sr|lead|principal|head(?! office)|manager|director|architect|vp"
         r"|staff(?: [\w-]+){0,3} engineer",
     ),
     ("mid", r"mid|mid[- ]level|intermediate"),
@@ -30,6 +30,8 @@ _SENIORITY = [
     ("fresh_graduate", r"fresh graduate|new grad|graduate|trainee|odp|entry[- ]level"),
     ("junior", r"junior|jr|associate"),
 ]
+# "Product Manager Intern" is an internship; "Internship Program Manager" is not.
+_MANAGER_INTERN = r"^magang\b|manager(?:\s+|\s*[-–(\[/]\s*)intern(?:ship)?\b(?!\s+\w)"
 # Places a user may list in Settings, with the other names listings use for them.
 PLACE_ALIASES = {
     "jakarta": ["dki jakarta"],
@@ -106,6 +108,8 @@ def timezone_overlap(utc_offsets: list[float]) -> bool | None:
 
 
 def seniority(title: str, stated: str | None) -> str | None:
+    if re.search(_MANAGER_INTERN, title.strip(), re.IGNORECASE):
+        return "intern"
     for text in (title, stated or ""):
         for level, pattern in _SENIORITY:
             if has_word(pattern, text):
