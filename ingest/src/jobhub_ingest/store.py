@@ -29,10 +29,15 @@ _FILL = text(f"""
         -- Without any text, "no" is only inferred from the years: it may fill a gap, not replace.
         fresh_grad = CASE WHEN n.fresh_grad IS TRUE OR n.has_text
                           THEN COALESCE(n.fresh_grad, jobs.fresh_grad)
-                          ELSE COALESCE(jobs.fresh_grad, n.fresh_grad) END
+                          ELSE COALESCE(jobs.fresh_grad, n.fresh_grad) END,
+        -- Boards extend deadlines. The same job on another board can close on another day.
+        deadline_at = CASE WHEN jobs.source = n.source AND jobs.source_job_id = n.source_job_id
+                           THEN COALESCE(n.deadline_at, jobs.deadline_at)
+                           ELSE jobs.deadline_at END
     FROM jsonb_to_recordset(CAST(:items AS jsonb)) AS n(
         id integer, dedupe_hash text, source text, source_job_id text, category text,
-        min_years integer, max_years integer, fresh_grad boolean, skills text[], has_text boolean)
+        min_years integer, max_years integer, fresh_grad boolean, skills text[], has_text boolean,
+        deadline_at timestamptz)
     WHERE jobs.id = n.id OR jobs.dedupe_hash = n.dedupe_hash
        OR (jobs.source = n.source AND jobs.source_job_id = n.source_job_id)
 """)
@@ -99,9 +104,10 @@ class DbStore:
 
     def fill_requirements(self, jobs: list[Job]) -> None:
         """Adds the details these listings state to the rows already stored for them."""
-        keys = ("dedupe_hash", "source", "source_job_id", *_REQUIREMENTS)
+        keys = ("dedupe_hash", "source", "source_job_id", "deadline_at", *_REQUIREMENTS)
         self.save_requirements([
-            job.model_dump(include=set(keys)) | {"has_text": bool(job.description_snippet)}
+            job.model_dump(mode="json", include=set(keys))
+            | {"has_text": bool(job.description_snippet)}
             for job in jobs
         ])
 

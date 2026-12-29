@@ -1,5 +1,6 @@
 import json
 from contextlib import contextmanager
+from datetime import UTC, datetime
 
 from factories import raw_job
 from sqlalchemy.dialects import postgresql
@@ -65,3 +66,17 @@ def test_all_listings_go_in_one_statement():
 
 def test_fill_requirements_with_nothing_to_fill_skips_the_database():
     DbStore(None).fill_requirements([])
+
+
+def test_a_new_deadline_is_saved_for_the_same_listing_only():
+    engine = FakeEngine(inserted=[])
+    deadline = datetime(2027, 1, 7, tzinfo=UTC)
+    DbStore(engine).fill_requirements([normalize(raw_job(deadline_at=deadline), {})])
+    [item] = json.loads(engine.params["items"])
+    assert item["deadline_at"].startswith("2027-01-07")
+    sql = " ".join(engine.sql[0].split())
+    # The same job on another board can close on another day.
+    assert (
+        "deadline_at = CASE WHEN jobs.source = n.source AND jobs.source_job_id = n.source_job_id"
+        " THEN COALESCE(n.deadline_at, jobs.deadline_at) ELSE jobs.deadline_at END"
+    ) in sql
