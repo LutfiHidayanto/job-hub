@@ -38,6 +38,7 @@ PLACE_ALIASES = {
     "central java": ["jawa tengah", "semarang", "solo", "surakarta"],
     "east java": ["jawa timur", "surabaya", "malang", "sidoarjo"],
 }
+_PROVINCES = {"west java", "jawa barat", "central java", "jawa tengah", "east java", "jawa timur"}
 _COMPANY_SUFFIXES = {"inc", "llc", "ltd", "limited", "gmbh", "corp", "co", "pt", "tbk", "pte"}
 
 
@@ -70,18 +71,30 @@ def place_matches(location: str | None, places: list[str]) -> bool:
 
 
 def place_key(location: str | None) -> str:
-    """The same city under different spellings gets one key, for the dedupe hash."""
+    """The same city under different spellings gets one key, for the dedupe hash.
+
+    Keep in step with placeKey() in web/src/lib/place.ts.
+    """
     if not location:
         return ""
     # Listings give the city before the province, so the first part that names a place wins.
-    for part in location.split(","):
+    parts = location.split(",")
+    for index, part in enumerate(parts):
         for key, aliases in PLACE_ALIASES.items():
             for name in (key, *aliases):
                 if _mentions_place(part, name):
+                    if name in _PROVINCES:
+                        # "Karawang, Jawa Barat" is not "Cirebon, Jawa Barat".
+                        return _city(parts[0]) if index else key
                     # Jakarta's districts and cities are one place; in other provinces,
                     # Bandung and Depok are different jobs.
                     return key if key in ("jakarta", "yogyakarta") else canonical(name)
     return canonical(location)
+
+
+def _city(part: str) -> str:
+    """"Kabupaten Karawang" and "Karawang" are one place."""
+    return re.sub(r"^(?:kota|kabupaten|kab) ", "", canonical(part))
 
 
 def geo_eligibility(regions: list[str]) -> str | None:
