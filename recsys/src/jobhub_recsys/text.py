@@ -67,7 +67,9 @@ def _text_pattern(skill: str) -> str:
         terms.append(rf"(?-i:(?<![\w+#]){name}(?=\s(?:Developer|Engineer|Programmer)\b))")
     elif not known.get("aliasesOnly"):
         terms.append(_word(known["name"]))
-    return "|".join(terms)
+    pattern = "|".join(terms)
+    # "guard rails" is not Rails.
+    return f"(?-i:{pattern})" if known.get("caseSensitive") else pattern
 
 
 def matched_skills(skills: list[str], text: str, job_skills: Sequence[str] = ()) -> list[str]:
@@ -81,8 +83,9 @@ def matched_skills(skills: list[str], text: str, job_skills: Sequence[str] = ())
 
 
 _COUNTRY = r"(?:the\s+)?(?:us|u\.s\.|usa|united states|canada|uk|united kingdom|eu|europe)"
-# Not "pt" or "et": "working hours at PT Maju Jaya" names a company.
-_ZONE = r"(?:est|edt|pst|pdt|cst|cdt|cet)"
+# "PT Maju Jaya" is a company, so PT counts only in capitals and with no name after it.
+_PT = r"PT(?!\.?\s+(?!Mon|Tue|Wed|Thu|Fri)[A-Z])"
+_ZONE = rf"(?:est|edt|pst|pdt|cst|cdt|cet|(?-i:ET|{_PT}))"
 
 # (pattern, note). Case is ignored, except where US, UK and EU must be capitals.
 _RULES = [
@@ -103,7 +106,7 @@ _RULES = [
     # "9am-5pm PT", but not "9am PT Maju Jaya".
     (
         r"\b(?:\d{1,2}(?::\d\d)?\s*(?:am|pm)?\s*(?:-|–|to)\s*)?\d{1,2}(?::\d\d)?\s*(?:am|pm)"
-        r"\s*(?-i:PT|ET)\b(?!\s+(?-i:[A-Z]))",
+        rf"\s*(?-i:ET|{_PT})\b",
         "timezone requirement",
     ),
     (rf"\b{_ZONE}\b[^.]{{0,15}}\b(?:hours|time\s*zone|overlap)\b", "timezone requirement"),

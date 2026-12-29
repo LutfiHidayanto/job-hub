@@ -1,3 +1,5 @@
+import pytest
+
 from jobhub_recsys.text import job_text, matched_skills, profile_facets, restriction_note
 
 
@@ -104,3 +106,23 @@ def test_a_province_is_not_the_java_language():
 
 def test_a_skill_is_found_in_the_text_under_its_other_names():
     assert matched_skills(["Node.js"], "We use NodeJS and React") == ["Node.js"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Must overlap at least 4 hours with ET",
+        "ET business hours required",
+        "Working hours: PT time zone",
+        "Core hours 9-5 PT",
+        "9am-5pm ET Monday to Friday",
+        "9am-5pm PT Monday to Friday",
+    ],
+)
+def test_pacific_and_eastern_hours_are_still_a_timezone(text):
+    assert restriction_note(text).startswith("Timezone requirement")
+
+
+def test_a_case_sensitive_skill_is_not_found_in_ordinary_words():
+    assert matched_skills(["Ruby"], "Build safety guard rails for LLM apps") == []
+    assert matched_skills(["ruby"], "Ruby on Rails developer") == ["ruby"]
