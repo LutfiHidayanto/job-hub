@@ -1,5 +1,6 @@
 """https://himalayas.app/jobs/api/search (20 jobs a page)."""
 
+import logging
 from functools import partial
 
 import httpx
@@ -7,6 +8,7 @@ import httpx
 from ..models import RawJob
 from ..runner import Source
 
+log = logging.getLogger(__name__)
 URL = "https://himalayas.app/jobs/api/search"
 # country=ID also returns jobs with no location restriction. The entry-level query
 # digs further back for the levels that are rare in the general one.
@@ -16,18 +18,27 @@ PAGES = 5
 
 def fetch(client: httpx.Client):
     seen = set()
+    failure: Exception | None = None
     for query in QUERIES:
         for page in range(1, PAGES + 1):
             params = {"country": "ID", "sort": "recent", "page": page} | query
-            response = client.get(URL, params=params)
-            response.raise_for_status()
-            jobs = response.json()["jobs"]
+            try:
+                response = client.get(URL, params=params)
+                response.raise_for_status()
+                jobs = response.json()["jobs"]
+            except (httpx.HTTPError, ValueError, KeyError) as error:
+                # The next search still runs; it finds jobs this one does not.
+                log.warning("Himalayas page %d of %s failed: %s", page, query, error)
+                failure = failure or error
+                break
             if not jobs:
                 break
             for item in jobs:
                 if item.get("guid") not in seen:
                     seen.add(item.get("guid"))
                     yield partial(parse, item)
+    if failure:
+        raise failure
 
 
 def _lowest(levels: list[str]) -> str | None:

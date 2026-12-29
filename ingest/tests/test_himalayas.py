@@ -51,3 +51,17 @@ def test_a_429_keeps_the_pages_already_read():
     assert next(items)().title == "Backend Developer"
     with pytest.raises(httpx.HTTPStatusError):
         next(items)
+
+
+def test_a_failed_general_search_does_not_cancel_the_entry_level_one():
+    def flaky(request):
+        entry_level = "seniority" in request.url.params
+        if not entry_level:
+            return httpx.Response(503)
+        jobs = [item()] if request.url.params["page"] == "1" else []
+        return httpx.Response(200, json={"jobs": jobs})
+
+    items = iter(SOURCE.fetch(client(flaky)))
+    assert next(items)().title == "Backend Developer"
+    with pytest.raises(httpx.HTTPStatusError):
+        next(items)
