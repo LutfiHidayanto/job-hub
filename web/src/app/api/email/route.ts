@@ -3,8 +3,8 @@ import { readBody, unauthorized } from "@/lib/clip-request";
 import { MAX_EMAILS, parseEmails } from "@/lib/email";
 import { saveSuggestions } from "@/lib/save-email";
 
-// 50 emails of 5000 characters each, escaped.
-const MAX_BODY = 600_000;
+// 50 emails of 5000 characters each, at up to 4 bytes a character.
+const MAX_BODY = 1_200_000;
 
 /**
  * The Gmail script posts job-like emails here. The proxy skips this path: EMAIL_TOKEN is the only guard.

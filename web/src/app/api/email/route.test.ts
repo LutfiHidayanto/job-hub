@@ -94,3 +94,11 @@ describe("POST /api/email", () => {
     expect(await (await send({ emails: [email] })).json()).toEqual({ added: 0, skipped: 1 });
   });
 });
+
+describe("large batches", () => {
+  it("accepts a full batch of long non-Latin emails", async () => {
+    mockDb([]);
+    const emails = Array.from({ length: 50 }, (_, i) => ({ ...email, messageId: `m${i}`, text: "好".repeat(5000) }));
+    expect((await send({ emails })).status).toBe(200);
+  });
+});

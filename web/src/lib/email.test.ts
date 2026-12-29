@@ -71,3 +71,54 @@ describe("parseEmails", () => {
     expect(parsed.text).toHaveLength(5000);
   });
 });
+
+describe("review fixes", () => {
+  it.each([
+    "We received your application. If you are not selected, we will keep your CV on file.",
+    "Lamaran kamu sudah kami terima. Jika kamu tidak lolos, data akan kami simpan.",
+    "Thank you for applying. We are reviewing you alongside other candidates.",
+    "Lamaran kamu sudah kami terima. Jika data tidak sesuai, hubungi kami.",
+    "Thank you for applying. If you are shortlisted, we will invite you\nto an interview.",
+  ])("reads an acknowledgement as received: %s", (text) => {
+    expect(classify("Your application", text)).toBe("received");
+  });
+
+  it.each([
+    ["interview", "Thank you for applying to Acme", "We would like to invite you to an interview on Monday."],
+    ["offer", "Interview", "We are pleased to offer you the role."],
+    ["rejected", "Update", "Thank you for applying. We will not be moving\nforward."],
+    ["rejected", "Update", "We won’t be proceeding with your application."],
+    ["rejected", "Update", "We have chosen another candidate."],
+    ["rejected", "Hasil", "Kualifikasi kamu belum sesuai dengan kebutuhan kami."],
+    ["interview", "Hello", "Please let us know if you can attend the interview on Tuesday."],
+    ["interview", "Hello", "Jika berkenan, mohon hadir wawancara hari Senin."],
+    ["interview", "Schedule your interviews", ""],
+    ["received", "Application submitted", ""],
+  ])("reads %s: %s %s", (kind, subject, text) => {
+    expect(classify(subject, text)).toBe(kind);
+  });
+
+  const apps = [
+    { id: 1, company: "Google", title: "Data Analyst" },
+    { id: 2, company: "XL", title: "Network Engineer" },
+  ];
+
+  it("needs the title too when a company is only named in the body", () => {
+    const email = { sender: "hr@other.example", subject: "Interview", text: "Your interview will be on Google Meet." };
+    expect(matchApplication(apps, email)).toBeNull();
+    expect(matchApplication(apps, { ...email, text: "Data Analyst at Google" })).toBe(1);
+  });
+
+  it("matches a two-letter company in the subject, not in the body", () => {
+    expect(matchApplication(apps, { sender: "hr@x.example", subject: "Interview at XL", text: "" })).toBe(2);
+    expect(matchApplication(apps, { sender: "hr@x.example", subject: "Shirts", text: "Network Engineer, size XL" })).toBeNull();
+  });
+
+  it("never leaves half an emoji at a cut", () => {
+    const [parsed] = parseEmails([
+      { messageId: "a", date: "2026-12-29", subject: `${"s".repeat(299)}😀`, from: "x\ud800y", text: "" },
+    ]);
+    expect(parsed.subject.endsWith("😀")).toBe(true);
+    expect(parsed.sender).toBe("xy");
+  });
+});
