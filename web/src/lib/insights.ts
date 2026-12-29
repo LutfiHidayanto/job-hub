@@ -7,7 +7,7 @@ import { jobs, searchPreferences } from "@/db/schema";
 
 import { todayJakarta } from "./apply";
 import { isBlockedCompany } from "./blocked";
-import { CITIES, cityOf, cityPattern } from "./cities";
+import { CITIES, citiesOf, cityPattern } from "./cities";
 import { addDays } from "./dates";
 import { CATEGORIES, TABS, type SearchParams } from "./feed";
 import { requireSession } from "./session";
@@ -109,11 +109,13 @@ function byWeek(rows: InsightRow[], now: Date) {
 
 export function summarize(rows: InsightRow[], mySkills: string[], now: Date = new Date()) {
   const cities = new Map<string, number>();
+  let withCity = 0;
   const companies = new Map<string, number>();
   const modes = { remote: 0, hybrid: 0, onsite: 0, unstated: 0 };
   for (const row of rows) {
-    const city = cityOf(row.location);
-    if (city) add(cities, city);
+    const named = citiesOf(row.location);
+    if (named.length) withCity += 1;
+    for (const city of named) add(cities, city);
     add(companies, row.company);
     const mode = row.workMode;
     modes[mode === "remote" || mode === "hybrid" || mode === "onsite" ? mode : "unstated"] += 1;
@@ -166,7 +168,7 @@ export function summarize(rows: InsightRow[], mySkills: string[], now: Date = ne
     years: { stated: buckets.reduce((sum, bucket) => sum + bucket.count, 0), buckets },
     fresh,
     salary: { local: pay(salaries.local), remote: pay(salaries.remote) },
-    cities: { stated: [...cities.values()].reduce((sum, n) => sum + n, 0), top: ranked(cities).slice(0, TOP_CITIES) },
+    cities: { stated: withCity, top: ranked(cities).slice(0, TOP_CITIES) },
     companies: ranked(companies).slice(0, TOP_COMPANIES),
     modes,
     weeks: byWeek(rows, now),

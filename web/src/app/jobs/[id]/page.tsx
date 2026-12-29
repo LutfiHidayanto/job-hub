@@ -10,7 +10,7 @@ import { MatchBadge } from "@/components/match-badge";
 import { OriginalLink } from "@/components/original-link";
 import { ApplyButton } from "@/components/triage";
 import { Button } from "@/components/ui/button";
-import { CATEGORIES, feedHref, FEED_REGIONS, formatDate, formatExperience, formatSalary, LEVELS, parseFilters, SOURCE_NAMES } from "@/lib/feed";
+import { CATEGORIES, feedHref, FEED_REGIONS, formatDate, formatExperience, formatSalary, LEVELS, parseFilters, FEED_SOURCES } from "@/lib/feed";
 import { getCvVersions, getPendingDocuments } from "@/lib/apply-db";
 import { draftLinks, fillTemplate, findEmail } from "@/lib/cover-letter";
 import { getJob } from "@/lib/jobs";
@@ -55,7 +55,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const letter = savedLetter?.trim() ? savedLetter : filled;
   const draft = email ? draftLinks({ to: email, subject: `Application for ${job.title}`, body: letter }) : null;
 
-  const source = SOURCE_NAMES[job.source] ?? job.source;
+  const source = FEED_SOURCES[job.source] ?? job.source;
   const formattedSalary = formatSalary(job.salaryMonthlyIdr, job.salaryRaw);
   const salary = formattedSalary === "—" ? null : formattedSalary;
   const facts: [string, React.ReactNode][] = [

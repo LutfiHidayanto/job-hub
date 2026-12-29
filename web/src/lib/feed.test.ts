@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { escapeLike, feedHref, formatDate, formatExperience, formatSalary, matchLabel, parseFilters, SORTS } from "./feed";
+import { escapeLike, feedHref, formatDate, formatExperience, formatSalary, matchLabel, parseFilters, SORTS, FEED_SOURCES, SOURCE_NAMES } from "./feed";
 
 describe("parseFilters", () => {
   it("keeps known values and takes the first of repeated ones", () => {
@@ -105,4 +105,10 @@ describe("place, pay and date filters", () => {
     const bad = parseFilters({ city: "Atlantis", mode: "boat", pay: "no", minpay: "-3", days: "5" });
     expect([bad.city, bad.mode, bad.pay, bad.minpay, bad.days]).toEqual(["", "", "", "", ""]);
   });
+});
+
+it("filters by JobStreet, which only the extension saves from, but offers no scraper for it", () => {
+  expect(parseFilters({ source: "jobstreet" }).source).toBe("jobstreet");
+  expect(FEED_SOURCES.jobstreet).toBe("JobStreet");
+  expect(SOURCE_NAMES).not.toHaveProperty("jobstreet");
 });

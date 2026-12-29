@@ -101,6 +101,11 @@ describe("place, company and date numbers", () => {
     expect(found.modes).toEqual({ remote: 1, hybrid: 1, onsite: 2, unstated: 0 });
   });
 
+  it("counts a job in two cities once in the total and for each city", () => {
+    const found = summarize([row({ location: "Jakarta, Bandung" })], [], now);
+    expect(found.cities).toEqual({ stated: 1, top: [{ name: "Bandung", count: 1 }, { name: "Jakarta", count: 1 }] });
+  });
+
   it("ranks the companies hiring most", () => {
     const found = summarize([row({ company: "B" }), row({ company: "A" }), row({ company: "B" })], [], now);
     expect(found.companies).toEqual([{ name: "B", count: 2 }, { name: "A", count: 1 }]);

@@ -11,7 +11,7 @@ import { getPendingDocuments } from "@/lib/apply-db";
 import { getApplication, listStages } from "@/lib/board";
 import { fillTemplate } from "@/lib/cover-letter";
 import { getKit } from "@/lib/kit";
-import { SOURCE_NAMES } from "@/lib/feed";
+import { FEED_SOURCES } from "@/lib/feed";
 import { MAX_DATE, MIN_DATE } from "@/lib/form";
 
 import { updateApplication } from "../actions";
@@ -49,7 +49,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         <p className="text-sm text-muted-foreground">
           {application.company} ·{" "}
           <OriginalLink href={application.applyUrl}>
-            {SOURCE_NAMES[application.source] ?? application.source}
+            {FEED_SOURCES[application.source] ?? application.source}
           </OriginalLink>
         </p>
         {application.matchReasons && application.matchReasons.length > 0 && (
