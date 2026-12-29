@@ -42,6 +42,36 @@ describe("fillForm", () => {
     expect(field(doc, "mine").value).toBe("Budi Santoso Putra");
   });
 
+  it.each([
+    "Why do you want to work at our company?",
+    "Home mailing address",
+    "Years of mobile development experience",
+    "How did you hear about us? (LinkedIn, friend, other)",
+    "Nama ibu kandung",
+    "Mother's maiden name",
+    "Nama ayah",
+    "Nama referensi",
+    "No HP referensi",
+    "Middle name",
+    "Project name",
+  ])("leaves %j blank, whatever kind of box it is", (label) => {
+    const doc = formWith(`<label>${label}<input name="a"></label><label>${label}<textarea name="b"></textarea></label>`);
+    fillForm(doc, profile);
+    expect([field(doc, "a").value, field(doc, "b").value]).toEqual(["", ""]);
+  });
+
+  it.each([
+    ["user_email", "budi@example.com"],
+    ["userEmail", "budi@example.com"],
+    ["e-mail", "budi@example.com"],
+    ["mobile", "+62 812 0000 0000"],
+    ["mobile_number", "+62 812 0000 0000"],
+  ])("still fills %s", (name, value) => {
+    const doc = formWith(`<input name="${name}">`);
+    fillForm(doc, profile);
+    expect(field(doc, name).value).toBe(value);
+  });
+
   it("keeps a title the site already set", () => {
     const doc = formWith('<input name="mail" type="email" title="Enter your work email">');
     fillForm(doc, profile);
