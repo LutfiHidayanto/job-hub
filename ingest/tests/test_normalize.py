@@ -44,6 +44,7 @@ def test_geo_eligibility(regions, expected):
         ("Project Manager (Internship)", None, "intern"),
         ("Magang Product Manager", None, "intern"),
         ("Internship Program Manager", None, "senior"),
+        ("Program Manager, Internship", None, "senior"),
         ("Manager, Intern Programs", None, "senior"),
     ],
 )

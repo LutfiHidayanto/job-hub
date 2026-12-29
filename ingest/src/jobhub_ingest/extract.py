@@ -61,11 +61,16 @@ _HISTORY_BEFORE = re.compile(
     r"|kami (?:telah|sudah|memiliki)|kontrak|contract)\b[^,]{0,25}$",
     re.IGNORECASE,
 )
-_HISTORY_AFTER = re.compile(r"^\s*(?:in business|contract|kontrak|degree)\b", re.IGNORECASE)
+# "1 year contract", but not "3 years contract management experience".
+_HISTORY_AFTER = re.compile(
+    r"^\s*(?:in business\b|(?:contract|kontrak|degree)\b(?!\s+(?:\w+\s+){0,2}experience))",
+    re.IGNORECASE,
+)
 # "With over 12 years of experience, Acme is a leading fintech" is about the company.
 _WITH_OVER = re.compile(r"\bwith (?:over|more than)\s*$", re.IGNORECASE)
 _COMPANY_AFTER = re.compile(
-    r"^\s*(?:of )?experience\b[^.,]{0,40},\s*(?!\s|you\b|the (?:ideal|successful)\b|candidates?\b)"
+    r"^\s*(?:of )?experience\b[^.,]{0,40},\s*"
+    r"(?!\s|you|th(?:is|e)\b|our ideal\b|candidate|applicant)"
     r"[^.,]{1,40}?\b(?:is|are|has)\b",
     re.IGNORECASE,
 )
@@ -93,11 +98,12 @@ _FRESH_NO = re.compile(
 )
 # "You will mentor new grads" says nothing about who may apply.
 _MENTORED = re.compile(
-    rf"\bmentor(?:ing)?\b(?! for\b| untuk\b)[^.\n]{{0,30}}{_FRESH}", re.IGNORECASE
+    rf"\bmentor(?:ing)?\b(?! for\b| untuk\b)[^.,;\n]{{0,30}}{_FRESH}", re.IGNORECASE
 )
-# A sentence end, but not the dot of "min.", "max.", "yrs." or "s.d.".
+# A sentence end, but not the dot of "min.", "max.", "s.d." or of "yrs." in mid-sentence.
 _BREAK = re.compile(
-    r"[\n•;]|(?<!min\.)(?<!max\.)(?<!maks\.)(?<!yrs\.)(?<!yr\.)(?<!thn\.)(?<!s\.d\.)(?<=[.!?])\s",
+    r"[\n•;]|(?<!min\.)(?<!max\.)(?<!maks\.)(?<!s\.d\.)(?<=[.!?])"
+    r"(?:(?<!yrs\.)(?<!yr\.)(?<!thn\.)|(?=\s(?-i:[A-Z])))\s",
     re.IGNORECASE,
 )
 

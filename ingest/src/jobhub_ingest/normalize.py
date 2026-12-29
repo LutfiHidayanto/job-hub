@@ -31,7 +31,7 @@ _SENIORITY = [
     ("junior", r"junior|jr|associate"),
 ]
 # "Product Manager Intern" is an internship; "Internship Program Manager" is not.
-_MANAGER_INTERN = r"^magang\b|manager\W+intern(?:ship)?\b(?!\s+\w)"
+_MANAGER_INTERN = r"^magang\b|manager(?:\s+|\s*[-–(\[/]\s*)intern(?:ship)?\b(?!\s+\w)"
 # Places a user may list in Settings, with the other names listings use for them.
 PLACE_ALIASES = {
     "jakarta": ["dki jakarta"],

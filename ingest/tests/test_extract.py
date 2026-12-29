@@ -225,6 +225,10 @@ def test_capitalised_english_words_are_not_skills(text):
         ("With over 5 years of experience, you are ready to lead", (5, None)),
         ("Bachelor's (4 year degree) or equivalent experience", (None, None)),
         ("Minimum 1 year contract", (None, None)),
+        ("Minimum 3 years contract management experience", (3, None)),
+        ("With over 5 years of experience in Java, this role is for you", (5, None)),
+        ("Kontrak 1 thn. Pengalaman min. 2 tahun", (2, None)),
+        ("Contract 1 yr. Minimum 3 years experience", (3, None)),
     ],
 )
 def test_find_years_in_common_wordings(text, expected):
@@ -276,6 +280,7 @@ def test_go_in_a_job_title_is_the_language():
         ("5+ years of experience. You will mentor new grads and interns.", False),
         ("Fresh graduates need not apply", False),
         ("Tidak diperuntukkan bagi fresh graduate", False),
+        ("You will get a mentor, fresh graduates welcome", True),
         ("We offer mentoring for fresh graduates", True),
     ],
 )
