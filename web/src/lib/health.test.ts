@@ -1,6 +1,7 @@
+import { drizzle } from "drizzle-orm/neon-http";
 import { describe, expect, it } from "vitest";
 
-import { summarize, type Run } from "./health";
+import { latestRunsQuery, recentRunsQuery, summarize, type Run } from "./health";
 
 const NOW = new Date("2026-12-21T12:00:00Z");
 
@@ -57,5 +58,20 @@ describe("summarize", () => {
 
   it("falls back to the source id for an unknown name", () => {
     expect(summarize([run("newboard")], [], NOW)[0].name).toBe("newboard");
+  });
+});
+
+describe("health queries", () => {
+  it("takes the newest run of each source, with no cut-off that could hide one that stopped", () => {
+    const { sql } = latestRunsQuery(drizzle.mock()).toSQL();
+    expect(sql).toContain('distinct on ("scrape_runs"."source")');
+    expect(sql).toContain('order by "scrape_runs"."source", "scrape_runs"."started_at" desc');
+    expect(sql).not.toContain("limit");
+  });
+
+  it("lists recent runs without the page watchers", () => {
+    const { sql, params } = recentRunsQuery(drizzle.mock()).toSQL();
+    expect(sql).toContain("not like");
+    expect(params).toEqual(["watch-%", 10]);
   });
 });
