@@ -47,7 +47,7 @@ export function checkEmailToken(header: string | null): boolean {
   return checkBearer("EMAIL_TOKEN", header);
 }
 
-function checkBearer(name: string, header: string | null): boolean {
+function checkBearer(name: "EXTENSION_TOKEN" | "EMAIL_TOKEN", header: string | null): boolean {
   const expected = setting(name, 32);
   if (!expected || !header?.startsWith("Bearer ")) return false;
   return sameString(header.slice("Bearer ".length), expected);
